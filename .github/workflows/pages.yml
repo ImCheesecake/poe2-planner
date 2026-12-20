@@ -1,0 +1,55 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - uses: actions/cache@v6
+        with:
+          path: .cache/emsdk
+          key: emsdk-7.0.3
+      - name: Install the WebAssembly compiler
+        run: |
+          [ -d .cache/emsdk ] || git clone --depth 1 --branch 7.0.3 https://github.com/emscripten-core/emsdk.git .cache/emsdk
+          python .cache/emsdk/emsdk.py install 7.0.3
+          python .cache/emsdk/emsdk.py activate 7.0.3
+      - run: npm ci
+      - run: npm run engine
+      - run: npm run check
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
