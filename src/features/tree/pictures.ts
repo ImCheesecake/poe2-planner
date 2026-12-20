@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { classPicture } from '@/domain/pictures'
 import frameSheet from '@/pictures/frame.webp'
@@ -15,8 +15,9 @@ async function loadPicture(src: string) {
   await picture.decode()
   return picture
 }
+/** Nothing to load while the character isn't open yet. */
 const usePicture = (src: string) =>
-  useQuery({ queryKey: ['picture', src], queryFn: () => loadPicture(src) }).data
+  useQuery({ queryKey: ['picture', src], queryFn: src ? () => loadPicture(src) : skipToken }).data
 export const useIconSheet = () => usePicture(iconSheet)
 
 /**
@@ -45,6 +46,6 @@ export function useTreePictures(model: TreeModel | undefined, face: string): Tre
     icons,
     frames: usePicture(frameSheet),
     stone: usePicture(stoneTile),
-    face: usePicture(classPicture(face)),
+    face: usePicture(face && classPicture(face)),
   }
 }
