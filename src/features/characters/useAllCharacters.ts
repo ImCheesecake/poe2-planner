@@ -8,17 +8,21 @@ const comesWithPage = queryOptions({
   queryKey: ['characters.json'],
   queryFn: async ({ signal }): Promise<Character[]> => {
     const response = await fetch(`${import.meta.env.BASE_URL}characters.json`, { signal })
-    return response.ok ? response.json() : []
+    if (response.ok) return response.json()
+    const said = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(
+      said.error ?? `The characters that come with this page didn't load (${response.status}).`
+    )
   },
   refetchOnWindowFocus: 'always',
   structuralSharing: true,
 })
 
 export function useAllCharacters() {
-  const { data: own = [], isPending } = useQuery(comesWithPage)
+  const { data: own = [], isPending, error } = useQuery(comesWithPage)
   const added = useCharacters((state) => state.added)
   useEffect(() => {
     for (const { id, version } of own) followVersion(id, version)
   }, [own])
-  return { characters: [...own, ...added], added, isPending }
+  return { characters: [...own, ...added], added, isPending, problem: error?.message }
 }
