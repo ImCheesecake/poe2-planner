@@ -110,17 +110,7 @@ local skill, calculate, current, state, addSituation
 
 -- The skill the stats are about. An item can grant it, so it can be missing while another item is on. An item can also
 -- bring one you have already: the copy with your supports counts.
-local function findSkill(name)
-	name = name or skill
-	local at, found
-	for index, group in ipairs(build.skillsTab.socketGroupList) do
-		local label = group.displayLabel or ""
-		if (label == name or label:sub(1, #name + 1) == name .. ",") and (not found or #group.gemList > #found.gemList) then
-			at, found = index, group
-		end
-	end
-	return at, found
-end
+local function findSkill(name) return lib.findSkill(name or skill) end
 
 -- Damage a second holds everything the skill does: its hits, what burns, bleeds and poisons, and what culling saves.
 -- Where PoB2 has no damage a second, or it misleads, it is the damage of one hit.

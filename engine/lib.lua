@@ -53,6 +53,18 @@ local function findSkillGroups()
 	return groups
 end
 
+-- The group of a skill, which PoB2 names after its gems with the skill first. The one with the most gems, if there are more.
+function lib.findSkill(name)
+	local at, found
+	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		local label = group.displayLabel or ""
+		if (label == name or label:sub(1, #name + 1) == name .. ",") and (not found or #group.gemList > #found.gemList) then
+			at, found = index, group
+		end
+	end
+	return at, found
+end
+
 -- GGG lists a skill from an item at the item's highest level. The game gives the level your own level allows.
 local function capSkillLevels()
 	for _, group in ipairs(build.skillsTab.socketGroupList) do
@@ -127,6 +139,8 @@ function lib.loadCharacter()
 	build.configTab:BuildModList()
 	lib.refresh()
 	lib.skillGroups = findSkillGroups()
+	-- A code says which skill the build is about, and an import doesn't.
+	if lib.request.main then build.mainSocketGroup = lib.findSkill(lib.request.main) or build.mainSocketGroup end
 end
 
 -- Calls visit(name, calculate, output) with each of the profile's skills as the main skill.
