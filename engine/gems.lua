@@ -1,0 +1,205 @@
+-- Skills and supports: which fit, what they say, and putting them on and off without changing the build.
+local gems = {}
+
+-- The game has gems that can't be found any more. PoB2 keeps them, without a tier.
+local function canBeFound(gem)
+	local effect = gem.grantedEffect
+	return not (effect.fromItem or effect.fromTree or effect.legacy or effect.hidden) and (effect.isLineage or (gem.Tier or 0) > 0)
+end
+
+function gems.levelFor(effect, highest, characterLevel)
+	local level = math.min(highest or 1, #effect.levels)
+	while level > 1 and (effect.levels[level].levelRequirement or 0) > characterLevel do
+		level = level - 1
+	end
+	return level
+end
+
+function gems.instance(gem, level)
+	return {
+		level = level or gem.naturalMaxLevel, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+		gemId = gem.id, nameSpec = gem.name, skillId = gem.grantedEffectId, gemData = gem,
+		-- PoB2 only fills this in on a rebuild. Without it a what-if leaves out the attributes the support needs.
+		supportEffect = gem.grantedEffect.support and { grantedEffect = gem.grantedEffect } or nil,
+	}
+end
+
+function gems.isSupport(entry)
+	local effect = entry.gemData and entry.gemData.grantedEffect or entry.grantedEffect
+	return effect and effect.support
+end
+
+-- The skill in a group, and its parts when it has more than one, like the projectile and the explosion of Bonestorm.
+function gems.partsOf(group)
+	for _, entry in ipairs(group.gemList) do
+		local effect = entry.gemData and entry.gemData.grantedEffect or entry.grantedEffect
+		if effect and not effect.support then
+			local names = {}
+			for index, set in ipairs(effect.statSets or {}) do names[index] = set.label end
+			return entry, effect, #names > 1 and names or nil
+		end
+	end
+end
+
+-- Makes the damage of a skill be about one of its parts. PoB2 counts one at a time, and starts with the first.
+function gems.choosePart(group, part)
+	local entry, effect, names = gems.partsOf(group)
+	-- A new table, because the copy of the group that everything goes back to holds the same one.
+	if names and names[part] then entry.statSet = { [effect.id] = part } end
+end
+
+-- Runs a question while the group holds other gems, then puts the old ones back.
+function gems.with(group, list, run)
+	local old, shown = group.gemList, group.displayGemList
+	group.gemList = list
+	local ok, result = pcall(run)
+	group.gemList, group.displayGemList = old, shown
+	if not ok then error(result, 0) end
+	return result
+end
+
+-- The group's gems with one support out and one in. Without a place to put it, it goes last.
+function gems.swapped(group, out, put)
+	local list, done = {}, put == nil
+	for _, entry in ipairs(group.gemList) do
+		if out and entry.gemId == out and gems.isSupport(entry) then
+			if not done then list[#list + 1] = gems.instance(data.gems[put]) end
+			out, done = nil, true
+		else
+			list[#list + 1] = entry
+		end
+	end
+	if not done then list[#list + 1] = gems.instance(data.gems[put]) end
+	return list
+end
+
+function gems.holds(list, id)
+	for _, entry in ipairs(list) do
+		if entry.gemId == id then return true end
+	end
+	return false
+end
+
+function gems.supports(group)
+	local list = {}
+	for _, entry in ipairs(group.gemList) do
+		if gems.isSupport(entry) then list[#list + 1] = entry end
+	end
+	return list
+end
+
+-- Two supports of one family can't be on the same skill.
+function gems.sameFamily(a, b)
+	for _, one in ipairs(a.grantedEffect.gemFamily or {}) do
+		for _, other in ipairs(b.grantedEffect.gemFamily or {}) do
+			if one == other then return true end
+		end
+	end
+	return a == b
+end
+
+function gems.fits(support, group)
+	for _, active in ipairs(group.displaySkillList or {}) do
+		if calcLib.canGrantedEffectSupportActiveSkill(support.grantedEffect, active) then return true end
+	end
+	return false
+end
+
+function gems.fitting(group)
+	local list = {}
+	for _, gem in pairs(data.gems) do
+		if gem.grantedEffect.support and canBeFound(gem) and gems.fits(gem, group) then list[#list + 1] = gem end
+	end
+	table.sort(list, function(a, b) return a.name < b.name end)
+	return list
+end
+
+function gems.skills()
+	local list = {}
+	for _, gem in pairs(data.gems) do
+		local effect = gem.grantedEffect
+		if not effect.support and canBeFound(gem) and (effect.levels[1].levelRequirement or 0) <= build.characterLevel then
+			list[#list + 1] = gem
+		end
+	end
+	table.sort(list, function(a, b) return a.name < b.name end)
+	return list
+end
+
+-- What the gem says in the game.
+function gems.lines(gem)
+	local lines, effect = {}, gem.grantedEffect
+	for _, set in ipairs(effect.statSets or {}) do
+		local stats = calcLib.buildSkillInstanceStats(gems.instance(gem), effect, set)
+		for _, line in ipairs(build.data.describeStats(stats, set.statDescriptionScope)) do
+			lines[#lines + 1] = line
+		end
+	end
+	return lines
+end
+
+-- Calls visit(name, what PoB2 makes of it) for every stat of a gem.
+local function eachStat(gem, visit)
+	for _, set in ipairs(gem.grantedEffect.statSets or {}) do
+		for _, list in ipairs({ set.constantStats or {}, set.stats or {} }) do
+			for _, stat in ipairs(list) do
+				local name, value = stat, nil
+				if type(stat) == "table" then name, value = stat[1], stat[2] end
+				-- A stat that was turned off in the game stays in its data with a zero.
+				if value ~= 0 then visit(name, set.statMap[name]) end
+			end
+		end
+	end
+end
+
+-- Not situations: how many supports a skill has and which weapons are out is something you test.
+local function isChoice(var) return var == "SupportCount" or var:find("^WeaponSet") end
+
+-- What a count is when the situation is there: one skill of an element, not all of them.
+local COUNTS = { DifferentElementalSkillUsedRecently = 1 }
+
+-- The situations a support waits for, as PoB2 names them: FullMana for you, enemy:Bleeding for the enemy, count:Rage=10 for
+-- something you need enough of.
+function gems.situations(gem)
+	local found, seen = {}, {}
+	local function add(name, var)
+		if not seen[name] and not isChoice(var) then seen[name] = true found[#found + 1] = name end
+	end
+	local function look(value, onEnemy)
+		if type(value) ~= "table" or seen[value] then return end
+		seen[value] = true
+		-- PoB2 puts a debuff on the enemy, so what it waits for is about the enemy as well.
+		for _, tag in ipairs(value) do
+			onEnemy = onEnemy or type(tag) == "table" and tag.effectType == "Debuff"
+		end
+		local var = value.varList and value.varList[1] or value.var
+		if (value.type == "Condition" or value.type == "ActorCondition" and value.actor == "enemy") and not value.neg then
+			for _, name in ipairs(value.varList or { value.var }) do
+				add(((onEnemy or value.type == "ActorCondition") and "enemy:" or "") .. name, name)
+			end
+		elseif value.type == "MultiplierThreshold" and value.threshold and not value.actor and not value.upper then
+			add("count:" .. var .. "=" .. value.threshold, var)
+		elseif value.type == "Multiplier" and COUNTS[var] then
+			add("count:" .. var .. "=" .. COUNTS[var], var)
+		end
+		for _, inner in pairs(value) do look(inner, onEnemy) end
+	end
+	eachStat(gem, function(_, map) look(map) end)
+	return found
+end
+
+-- Whether a support has a stat about damage that PoB2 can't read, so its number misses something.
+local ABOUT_SOMETHING_ELSE = { "leech", "radius", "stun", "duration", "guard", "rage", "redirected", "roll", "armour_break", "daze", "regeneration", "can_only" }
+function gems.missesDamage(gem)
+	local misses = false
+	eachStat(gem, function(name, map)
+		if map or not name:find("damage") then return end
+		for _, word in ipairs(ABOUT_SOMETHING_ELSE) do
+			if name:find(word) then return end
+		end
+		misses = true
+	end)
+	return misses
+end
+
+return gems

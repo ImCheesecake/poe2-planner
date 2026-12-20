@@ -1,0 +1,1094 @@
+-- Keeps PoB2 open on one character. Every line on stdin is a question about a set of changes, on top of what the character has.
+lib = dofile(os.getenv("POE2_LUA") .. "/lib.lua")
+tree = dofile(os.getenv("POE2_LUA") .. "/tree.lua")
+local function own(name) return dofile(os.getenv("POE2_LUA") .. "/" .. name .. ".lua") end
+local gems, points, flasks, bases = own("gems"), own("points"), own("flasks"), own("bases")
+lib.loadCharacter()
+local refresh, wear, acts = own("refresh"), own("wear"), own("acts")
+local skills, strongest = own("skills")(gems, refresh), own("strongest")(gems)
+flasks.listen()
+local dkjson = require("dkjson")
+local ATTRIBUTES = { { "Strength", "Str" }, { "Dexterity", "Dex" }, { "Intelligence", "Int" } }
+local STATS = { "TotalDPS", "AverageDamage", "AverageHit", "PreEffectiveCritChance", "CritMultiplier", "Speed", "TriggerTime", "Cooldown", "LifeCost", "LifePercentCost", "ManaCost", "AreaOfEffectRadiusMetres", "AccuracyHitChance", "TotalDotDPS", "CullMultiplier",
+	"Life", "EnergyShield", "Mana", "Spirit", "SpiritUnreserved", "TotalEHP", "Evasion", "Armour", "LifeRegenRecovery", "ManaRegenRecovery", "FireResist", "ColdResist", "LightningResist", "ChaosResist", "Str", "Dex", "Int", "ReqStr", "ReqDex", "ReqInt",
+	"Ward", "MovementSpeedMod", "LifeFlask", "LifeFlaskTime", "LifeFlaskUses", "ManaFlask", "ManaFlaskTime", "ManaFlaskUses" }
+-- What belongs to the main skill, and is gone when that skill is.
+local OF_SKILL = {}
+for index = 1, 15 do OF_SKILL[STATS[index]] = true end
+local config = build.configTab.input
+
+local ACT = acts.start()
+local START_SET = build.itemsTab.activeItemSet.weaponSet
+local spec, tab = build.spec, build.itemsTab
+local startTree, startItems, trialItems, startSkills = spec:CreateUndoState(), {}, {}, build.skillsTab:CreateUndoState()
+for name, slot in pairs(tab.slots) do
+	startItems[name] = slot.selItemId
+end
+local startGroups = {}
+for _, group in ipairs(build.skillsTab.socketGroupList) do
+	startGroups[group.displayLabel or ""] = true
+end
+
+local function read(raw)
+	-- PoB2 stops on text that only starts like an item.
+	local ok, item = pcall(function() return new("Item"):Item(raw) end)
+	return ok and item.base and item or nil
+end
+
+local function listLines(item)
+	local lines = {}
+	for _, kind in ipairs(bases.LINES) do
+		for index, line in ipairs(item[kind] or {}) do
+			local text = line.range and itemLib.applyRange(line.line, line.range, line.valueScalar, line.corruptedRange) or line.line
+			lines[#lines + 1] = { kind = kind, index = index, text = text, unread = line.extra ~= nil }
+		end
+	end
+	return lines
+end
+
+-- The item without the lines in off, and with the texts in add.
+local function edit(raw, off, add)
+	local item = read(raw)
+	local lines = listLines(item)
+	for index = #lines, 1, -1 do
+		if off[index] then
+			table.remove(item[lines[index].kind], lines[index].index)
+		end
+	end
+	local text = item:BuildRaw()
+	for _, line in ipairs(add) do
+		text = text .. "\n" .. line
+	end
+	return read(text)
+end
+
+local function isAvailable(slot)
+	if slot.nodeId then
+		return build.spec.allocNodes[slot.nodeId] ~= nil
+	elseif slot.weaponSet then
+		return slot.weaponSet <= build.itemsTab:GetWeaponSetCount()
+	end
+	return type(slot.shown) ~= "function" or slot.shown()
+end
+
+local function worn(slot)
+	return build.itemsTab.items[slot.selItemId]
+end
+
+-- How many lines of an item PoB2 can't read.
+local function unreadIn(item)
+	local count = 0
+	for _, line in ipairs(item and listLines(item) or {}) do count = count + (line.unread and 1 or 0) end
+	return count
+end
+
+local function nameOf(item)
+	return item and (item.title or item.name)
+end
+
+local function slotsFor(item)
+	local slots = {}
+	for _, slot in ipairs(build.itemsTab.orderedSlots) do
+		local there = worn(slot)
+		if isAvailable(slot) and not slot.inactive and (there or not slot.slotName:find("Swap")) and build.itemsTab:IsItemValidForSlot(item, slot.slotName) then
+			slots[#slots + 1] = slot
+		end
+	end
+	return slots
+end
+
+local function with(set, key, value)
+	local copy = {}
+	for index, entry in pairs(set) do
+		copy[index] = entry
+	end
+	copy[key] = value
+	return copy
+end
+
+local skill, calculate, current, state, addSituation
+
+-- The skill the stats are about. An item can grant it, so it can be missing while another item is on. An item can also
+-- bring one you have already: the copy with your supports counts.
+local function findSkill(name)
+	name = name or skill
+	local at, found
+	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		local label = group.displayLabel or ""
+		if (label == name or label:sub(1, #name + 1) == name .. ",") and (not found or #group.gemList > #found.gemList) then
+			at, found = index, group
+		end
+	end
+	return at, found
+end
+
+-- Damage a second holds everything the skill does: its hits, what burns, bleeds and poisons, and what culling saves.
+-- Where PoB2 has no damage a second, or it misleads, it is the damage of one hit.
+local function isPerSecond(output) return lib.request.profile.metric ~= "AverageDamage" and not output.isAverage and (output.TotalDPS or 0) ~= 0 end
+local function ownDamage(output) return isPerSecond(output) and output.CombinedDPS or output.AverageDamage or 0 end
+-- What one minion of the skill does a second.
+local function minionDamage(output) return output.Minion and output.Minion.CombinedDPS or 0 end
+-- A skill that only brings minions is as good as one of them.
+local function isOfMinion(output) return ownDamage(output) == 0 and minionDamage(output) > 0 end
+local function damageOf(output)
+	if output.skillIsMissing then return 0 end
+	return isOfMinion(output) and minionDamage(output) or ownDamage(output)
+end
+
+local function change(new, old)
+	local function one(a, b) return math.floor(lib.percent(a or 0, b or 0) * 10 + 0.5) / 10 end
+	return { one(damageOf(new), damageOf(old)), one(new.TotalEHP, old.TotalEHP) }
+end
+
+local function shortages(new, old)
+	local found = {}
+	for _, names in ipairs(ATTRIBUTES) do
+		local has, needs = new[names[2]] or 0, new["Req" .. names[2]] or 0
+		if has < needs and (old[names[2]] or 0) >= (old["Req" .. names[2]] or 0) then
+			found[#found + 1] = { names[1], has, needs }
+		end
+	end
+	return found
+end
+
+local function stats(output)
+	local result = {}
+	for _, name in ipairs(STATS) do
+		local value = not (output.skillIsMissing and OF_SKILL[name]) and output[name]
+		result[name] = type(value) == "number" and value == value and math.abs(value) < 1e12 and value or nil
+	end
+	-- Crits that do nothing extra. The gem says so, PoB2 writes it as no damage at all.
+	if result.CritMultiplier == 0 then result.CritMultiplier = 1 end
+	result.damage = damageOf(output)
+	result.per = (isPerSecond(output) or isOfMinion(output)) and "second" or "hit"
+	return result
+end
+
+-- The stats that are different, as plain numbers. What gems ask of your attributes can be left out.
+local function moved(new, old, noNeeds)
+	local a, b, diff = stats(new), stats(old), {}
+	for name, value in pairs(a) do
+		if type(value) == "number" and math.abs(value - (b[name] or 0)) > 1e-6 and not (noNeeds and name:find("^Req")) then diff[name] = value - (b[name] or 0) end
+	end
+	return diff
+end
+
+local function reset()
+	-- PoB2 goes on working in the table it gets, so without a copy the start would collect the choices on attribute
+	-- nodes from everything tried.
+	local fresh = with(startTree, "hashOverrides", copyTable(startTree.hashOverrides, true))
+	spec:RestoreUndoState(fresh)
+	for name, id in pairs(startItems) do
+		if tab.slots[name].selItemId ~= id then
+			tab.slots[name]:SetSelItemId(id)
+		end
+	end
+	for _, item in ipairs(trialItems) do wear.forget(item) end
+	trialItems = {}
+	build.skillsTab:RestoreUndoState(startSkills)
+	startSkills = build.skillsTab:CreateUndoState()
+end
+
+local function toSet(list)
+	local set = {}
+	for _, index in ipairs(list or {}) do
+		set[index] = true
+	end
+	return set
+end
+
+local function taken()
+	local ids = {}
+	for id, node in pairs(spec.allocNodes) do
+		ids[id] = node
+	end
+	return ids
+end
+
+local function minus(a, b)
+	local list = {}
+	for id, node in pairs(a) do
+		if not b[id] then list[#list + 1] = node end
+	end
+	return list
+end
+
+-- The text of the item a question is about: pasted, or worn by the character before any change.
+local function source(entry)
+	if entry.text then
+		local item = read(entry.text)
+		return item and item:BuildRaw()
+	end
+	local there = tab.items[startItems[entry.slot] or 0]
+	return there and there:BuildRaw()
+end
+
+-- A skill instead of one you have, or next to them. The stats stay about the main skill, unless that is the one replaced.
+local function trySkill(entry, done)
+	local gem, index, old = data.gems[entry.gem]
+	if entry.instead then
+		index, old = findSkill(entry.instead)
+		if not old then return "You don't have " .. entry.instead .. " any more." end
+	end
+	local wasMain = old and index == findSkill()
+	done.name, done.instead, done.level = gem.name, entry.instead, skills.put(gem, old)
+	if wasMain then skill = gem.name end
+end
+
+-- Takes a node and the way to it. Returns why not, when it can't.
+local function takeNode(node, colour, option)
+	local path = points.path(node, colour)
+	if not path then return "Can't be reached with " .. (colour or "normal") .. " points." end
+	points.take(node, path, colour, option)
+end
+
+-- Why an off hand can't go on.
+local function noRoom(slot) return "It doesn't go with " .. nameOf(worn(wear.mainHand(slot))) .. "." end
+
+local function applyChange(entry)
+	local before, done = taken(), { name = entry.name, kind = entry.kind }
+	if entry.kind == "skill" then
+		local problem = trySkill(entry, done)
+		if problem then return { kind = "skill", name = entry.name, error = problem } end
+	elseif entry.kind == "support" then
+		local _, group = findSkill(entry.skill)
+		if not group then return { kind = "support", name = entry.name, error = "You don't have " .. entry.skill .. " any more." } end
+		group.gemList = gems.swapped(group, entry.out, entry.put)
+		build.skillsTab:ProcessSocketGroup(group)
+		done.name, done.group, done.put, done.out = data.gems[entry.put or entry.out].name, group, entry.put, entry.out
+	elseif entry.kind == "item" then
+		local slot, raw = tab.slots[entry.slot], source(entry)
+		if not slot or not raw then return { kind = "item", error = "This item can't go there." } end
+		local item, socket = edit(raw, toSet(entry.off), entry.add or {}), slot.nodeId and spec.nodes[slot.nodeId]
+		if socket and not socket.alloc then
+			local problem = takeNode(socket)
+			if problem then return { kind = "item", error = problem } end
+			done.added, done.removed = minus(taken(), before), {}
+		end
+		if not wear.fits(slot, item) then return { kind = "item", name = nameOf(item), error = noRoom(slot) } end
+		trialItems[#trialItems + 1] = item
+		done.slot, done.old, done.stops = slot, worn(slot), wear.stops(slot, item)
+		wear.put(slot, item)
+		done.name = nameOf(item)
+	else
+		local node = spec.nodes[entry.id]
+		if not node then return { kind = entry.kind, error = "PoB2 doesn't know this node." } end
+		done.name = node.dn
+		if entry.kind == "take" and not node.alloc then
+			local problem = takeNode(node, entry.colour, entry.option)
+			if problem then return { kind = "take", name = node.dn, error = problem } end
+			done.name, done.colour = node.dn, node.ascendancyName and "ascendancy" or lib.COLOUR_NAMES[node.allocMode or 0]
+		elseif entry.kind == "refund" and node.alloc then
+			done.colour = node.ascendancyName and "ascendancy" or lib.COLOUR_NAMES[node.allocMode or 0]
+			tree.refund(node)
+		end
+		done.added, done.removed = minus(taken(), before), minus(before, taken())
+	end
+	return done
+end
+
+-- The part of each skill that its damage is about, by the name of the skill.
+local which = {}
+
+-- In the browser a click can stop a question that takes long. From then on nothing is measured any more.
+local isStopped = false
+local function goOn()
+	isStopped = isStopped or pageStops ~= nil and pageStops()
+	if isStopped then error("stopped", 0) end
+end
+
+local function measure()
+	goOn()
+	points.dropReservations()
+	refresh()
+	local index = findSkill()
+	if build.mainSocketGroup ~= (index or 1) then
+		build.mainSocketGroup = index or 1
+		refresh()
+	end
+	-- After the refresh, because a skill that was just put in has no name before it.
+	for name, part in pairs(which) do
+		local _, group = findSkill(name)
+		if group then gems.choosePart(group, part) end
+	end
+	local whatIf, output = build.calcsTab.calcs.getMiscCalculator(build)
+	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+	flasks.add(output)
+	output.set = group and build.skillsTab:GetSocketGroupWeaponSet(group)
+	output.skillIsMissing = index == nil or nil
+	calculate = function(override)
+		goOn()
+		-- PoB2 0.26.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
+		GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
+		local result = flasks.add(whatIf(override), override)
+		result.skillIsMissing = index == nil or nil
+		return result
+	end
+	return output
+end
+
+-- Whether something is true with one of the weapon sets out.
+local function inAnySet(isTrue)
+	local out = tab.activeItemSet.weaponSet
+	local ok, found = pcall(function()
+		for number = 1, tab:GetWeaponSetCount() do
+			tab.activeItemSet.weaponSet = number
+			if isTrue() then return true end
+		end
+	end)
+	tab.activeItemSet.weaponSet = out
+	if not ok then error(found, 0) end
+	return found
+end
+
+-- Measures what a question puts on for a moment, and leaves the what-ifs about the rest alone.
+local function measureApart()
+	local before = calculate
+	local ok, output = pcall(measure)
+	calculate = before
+	if not ok then error(output, 0) end
+	return output
+end
+
+-- Makes a situation true, like FullMana for you, enemy:Bleeding for the enemy, count:Rage=10 or use:Charm 1. Returns how
+-- to end it again.
+function addSituation(name)
+	local used = tab.slots[name:match("^use:(.+)") or ""]
+	if used then
+		used.active = true
+		return function() used.active = false end
+	end
+	local what, count = name:match("^count:(%w+)=(%d+)$")
+	if what then
+		build.configTab.modList:NewMod("Multiplier:" .. what, "BASE", tonumber(count), "Config")
+		return function() table.remove(build.configTab.modList) end
+	end
+	local enemy = name:match("^enemy:(.+)")
+	local list = enemy and build.configTab.enemyModList or build.configTab.modList
+	list:NewMod("Condition:" .. (enemy or name), "FLAG", true, "Config")
+	return function() table.remove(list) end
+end
+
+local function withGems(group, list)
+	return gems.with(group, list, function() return calculate({}) end)
+end
+
+-- What one list of supports gives over another in each of these situations.
+local function gainsIn(names, group, list, old)
+	local found = {}
+	for _, name in ipairs(names) do
+		local undo = addSituation(name)
+		local ok, gain = pcall(function()
+			local new, before = withGems(group, list), withGems(group, old)
+			return { name = name, worth = change(new, before), damage = damageOf(new) - damageOf(before), diff = moved(new, before) }
+		end)
+		undo()
+		if ok then found[#found + 1] = gain end
+	end
+	return found
+end
+
+-- The situations where a support gives something, when it gives nothing as things are now. Pass the gain if it is known.
+local function waitsFor(gem, group, list, without, gain)
+	local found = {}
+	local function measured(gemList) return withGems(group, gemList) end
+	local always = gain or change(measured(list), measured(without))
+	if always[1] ~= 0 or always[2] ~= 0 then return nil end
+	for _, gain in ipairs(gainsIn(gems.situations(gem), group, list, without)) do
+		if gain.worth[1] ~= 0 or gain.worth[2] ~= 0 then found[#found + 1] = gain end
+	end
+	table.sort(found, function(a, b) return a.damage > b.damage end)
+	return found[1] and found
+end
+
+-- What the supports you use on the main skill wait for. They are there because they work, so that counts.
+local yours = {}
+local function waitsOfYours(id)
+	if not yours[id] then
+		yours[id] = {}
+		measure()
+		local _, group = findSkill()
+		for _, entry in ipairs(group and gems.supports(group) or {}) do
+			local waits = waitsFor(entry.gemData, group, group.gemList, gems.swapped(group, entry.gemId, nil))
+			if waits and waits[1].damage > 0 then table.insert(yours[id], waits[1].name) end
+		end
+	end
+	return yours[id]
+end
+
+-- The situations that count by themselves: with assume those of your own supports, and those of what you test. skip says
+-- which ones not to count.
+local function assumed(request, id)
+	local found, on, skip = {}, {}, {}
+	for _, name in ipairs(request.when or {}) do on[name] = true end
+	for _, name in ipairs(request.skip or {}) do skip[name] = true end
+	local function add(names)
+		for _, name in ipairs(names) do
+			if not on[name] then
+				on[name] = true
+				found[#found + 1] = { name = name, on = not skip[name] }
+			end
+		end
+	end
+	if request.assume then add(waitsOfYours(id)) end
+	for _, entry in ipairs(request.changes or {}) do add(entry.needs or {}) end
+	return found
+end
+
+-- Puts PoB2 in the state a question is about, once for all questions about the same state.
+local now = {}
+local function enter(request)
+	local key = dkjson.encode({ request.skill, request.act, request.when or {}, request.changes or {}, request.set or 0, request.assume or false, request.skip or {}, request.which or {} })
+	if state and state.key == key then return end
+	state = nil
+	skill, which = request.skill, request.which or {}
+	tab.activeItemSet.weaponSet = request.set or START_SET
+	for name, slot in pairs(tab.slots) do
+		if flasks.isUsed(name) then slot.active = false end
+	end
+	local act = request.act or ACT
+	config.resistancePenalty = -10 * (act - 1)
+	for _, quest in ipairs(data.questRewards) do
+		if quest.useConfig and quest.Stat then
+			config[acts.nameOf(quest)] = quest.Act <= math.min(act, math.max(ACT, act < 7 and ACT or 6))
+		end
+	end
+	build.configTab:BuildModList()
+	for _, name in ipairs(request.when or {}) do
+		addSituation(name)
+	end
+	reset()
+	local id = skill .. act .. table.concat(request.when or {}, ",") .. (request.set or "") .. dkjson.encode(which)
+	local counted = assumed(request, id)
+	for _, situation in ipairs(counted) do
+		if situation.on then
+			addSituation(situation.name)
+			id = id .. "," .. situation.name
+		end
+	end
+	now[id] = now[id] or measure()
+	if now[id].skillIsMissing then error({ said = "PoB2 doesn't list the skill " .. skill .. "." }) end
+	-- A main hand goes first, whatever you tested first: it decides what fits in the other hand.
+	local done, later = {}, {}
+	for index, entry in ipairs(request.changes or {}) do
+		if entry.kind == "item" and (entry.slot or ""):find("^Weapon 2") then later[#later + 1] = index else done[index] = applyChange(entry) end
+	end
+	for _, index in ipairs(later) do done[index] = applyChange(request.changes[index]) end
+	current = measure()
+	state = { key = key, request = request, done = done, now = now[id], act = act, ways = {}, counted = counted }
+end
+
+-- A timeless jewel rewrites the nodes around it, and a what-if leaves those as they are.
+local function rewritesNodes(item)
+	return item and item.jewelData and item.jewelData.conqueredBy ~= nil or false
+end
+
+-- PoB2 keeps the skill of a node in a what-if without that node.
+local function bringSkills(nodes)
+	for _, node in ipairs(nodes or {}) do
+		if (node.grantedSkills or {})[1] then return true end
+	end
+	return false
+end
+
+-- The same question with other lists of tests. Takes longer than what-ifs, but nothing is left out.
+local function measuredWith(lists)
+	local asked, found = state.request, {}
+	for index, changes in pairs(lists) do
+		enter(with(asked, "changes", changes))
+		found[index] = current
+	end
+	enter(asked)
+	return found
+end
+
+local function ids(nodes)
+	local list, set, attributes = {}, {}, 0
+	for _, node in ipairs(nodes or {}) do
+		list[#list + 1] = node.id
+		set[node] = true
+		attributes = attributes + (node.isAttribute and 1 or 0)
+	end
+	return list, set, attributes
+end
+
+-- What a swap of supports gives in the situations that one of them waits for, on either side of the swap.
+local function swapWaits(group, list, old)
+	local names, seen = {}, {}
+	local function look(one, other)
+		for index, entry in ipairs(one) do
+			if gems.isSupport(entry) and not gems.holds(other, entry.gemId) then
+				local without = { unpack(one) }
+				table.remove(without, index)
+				for _, gain in ipairs(waitsFor(entry.gemData, group, one, without) or {}) do
+					if not seen[gain.name] then names[#names + 1], seen[gain.name] = gain.name, true end
+				end
+			end
+		end
+	end
+	look(list, old)
+	look(old, list)
+	return names[1] and gainsIn(names, group, list, old)
+end
+
+local OPS = {}
+
+-- The parts of the main skill that do damage, when there is something to choose.
+local function partsWithDamage()
+	local _, group = findSkill()
+	local entry, _, names = gems.partsOf(group or { gemList = {} })
+	local found, was = {}, entry and entry.statSet
+	for index, name in ipairs(names or {}) do
+		gems.choosePart(group, index)
+		if damageOf(calculate({})) > 0 then found[#found + 1] = { id = index, name = name } end
+		entry.statSet = was
+	end
+	return #found > 1 and found or nil
+end
+
+-- Everything before and after the changes, and what each change is worth on its own.
+function OPS.try()
+	-- An item or a skill can change which skills you have and which weapons they work with, so everything is measured
+	-- again without it. The rest goes through PoB2's what-ifs.
+	local others = {}
+	for index, done in ipairs(state.done) do
+		if done.slot or done.level or bringSkills(done.added) or bringSkills(done.removed) then
+			others[index] = { unpack(state.request.changes) }
+			table.remove(others[index], index)
+		end
+	end
+	local without = measuredWith(others)
+	local result = { set = current.set, now = stats(state.now), after = stats(current), total = change(current, state.now), act = state.act, counted = state.counted, changes = {}, added = {}, removed = {}, short = shortages(current, state.now), missing = current.skillIsMissing or nil, minion = isOfMinion(current) or nil, sets = tab:GetWeaponSetCount() }
+	for index, done in ipairs(state.done) do
+		local entry = { kind = done.kind, name = done.name, error = done.error, slot = done.slot and done.slot.slotName }
+		local rest = without[index]
+		if done.group then
+			local before = gems.swapped(done.group, done.put, done.out)
+			rest = withGems(done.group, before)
+			entry.instead, entry.skill = done.put and done.out and data.gems[done.out].name, done.group.displayLabel
+			entry.waits = swapWaits(done.group, done.group.gemList, before)
+			-- The approved page still reads this one.
+			entry.lost = done.out and waitsFor(data.gems[done.out], done.group, before, done.put and gems.swapped(done.group, done.put, nil) or done.group.gemList)
+		elseif done.level then
+			entry.instead, entry.level = done.instead, done.level
+		elseif done.slot then
+			entry.points = done.added and #done.added > 0 and #done.added or nil
+			entry.unread = unreadIn(worn(done.slot))
+			entry.old, entry.stops, entry.loses = nameOf(done.old), done.stops, wear.loses(done.old, worn(done.slot))
+		elseif done.added then
+			local added, addedSet, attributes = ids(done.added)
+			local removed, removedSet = ids(done.removed)
+			entry.points, entry.attributes, entry.colour = #added - #removed, attributes, done.colour
+			entry.added, entry.removed = added, removed
+			if not rest and #added + #removed > 0 then
+				rest = calculate({ addNodes = removedSet, removeNodes = addedSet })
+			end
+		end
+		if rest then entry.worth, entry.without = change(current, rest), stats(rest) end
+		result.changes[index] = entry
+	end
+	result.groups = {}
+	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		local supports = {}
+		for position, entry in ipairs(gems.supports(group)) do supports[position] = { id = entry.gemId, name = entry.nameSpec } end
+		local hits = false
+		for _, active in ipairs(group.displaySkillList or {}) do hits = hits or active.skillTypes[SkillType.Damage] or active.skillTypes[SkillType.Attack] or active.minion ~= nil end
+		local name, gem = group.displayLabel or "", group.gemList[1]
+		result.groups[index] = { name = name, supports = supports, hits = hits, level = gem and gem.level, new = not startGroups[name] or nil, spare = findSkill(name) ~= index or nil }
+	end
+	result.parts = partsWithDamage()
+	local start = toSet(startTree.hashList)
+	result.colours, result.points, result.sockets = {}, points.count(), {}
+	for id, node in pairs(spec.allocNodes) do
+		if not start[id] then result.added[#result.added + 1] = id end
+		if not start[id] and (node.allocMode or 0) > 0 then result.colours[tostring(id)] = node.allocMode end
+		local slot = tab.sockets[id]
+		if slot then result.sockets[#result.sockets + 1] = { slot = slot.slotName, id = id, item = nameOf(worn(slot)), on = worn(slot) and worn(slot).baseName } end
+	end
+	table.sort(result.sockets, function(a, b) return a.id < b.id end)
+	result.charms = current.mods:Sum("BASE", nil, "CharmLimit")
+	for id in pairs(start) do
+		if not spec.allocNodes[id] then result.removed[#result.removed + 1] = id end
+	end
+	return result
+end
+
+local function whatIfTaken(node, path, colour, option)
+	return points.as(node, path, colour, option, function(set) return calculate({ addNodes = set }) end)
+end
+
+-- What taking this node and the way to it gives, or what giving it back costs.
+function OPS.node(request)
+	local node = spec.nodes[request.id]
+	if not node then return {} end
+	if node.alloc then
+		local _, set = ids(node.depends)
+		local output = calculate({ removeNodes = set })
+		return { points = -#node.depends, worth = change(output, current), diff = moved(output, current) }
+	end
+	local path = points.path(node, request.colour)
+	if not path then return { blocked = true } end
+	local _, _, attributes = ids(path)
+	local output = whatIfTaken(node, path, request.colour)
+	return { points = #path, attributes = attributes, worth = change(output, current), diff = moved(output, current) }
+end
+
+-- Every notable and keystone you can reach with that many points of one colour.
+function OPS.near(request)
+	local found = {}
+	for id, node in pairs(spec.nodes) do
+		if id % request.parts == request.part and (node.type == "Notable" or node.type == "Keystone") and tree.isPlain(node) and not node.alloc and (node.pathDist or 999) <= request.points and points.takes(node, request.colour) then
+			local path = points.path(node, request.colour)
+			if path and #path <= request.points then
+				local output = whatIfTaken(node, path, request.colour)
+				found[#found + 1] = { id = node.id, name = node.dn, points = #path, worth = change(output, current), diff = moved(output, current) }
+			end
+		end
+	end
+	return { near = found }
+end
+
+local function toNodes(list)
+	local set = {}
+	for _, node in ipairs(list) do set[node] = true end
+	return set
+end
+
+-- The nodes that were taken to test this one, or nil when it's yours.
+local function wayOfTest(node)
+	for _, done in ipairs(state.done) do
+		for _, added in ipairs(done.added or {}) do
+			if added == node then return done.added end
+		end
+	end
+end
+
+-- Every node of your ascendancy you don't have, one line per option you can choose.
+function OPS.ascendancy()
+	local found = {}
+	for _, node in pairs(spec.nodes) do
+		local options, chosen = points.options(node), points.chosen(node)
+		local path = points.isOwnAscendancy(node) and (node.alloc and (#options > 0 and {}) or not node.alloc and points.path(node))
+		-- Another option on a node you are testing takes the place of the first one, with the way to it.
+		local way, before = path and node.alloc and wayOfTest(node) or path, current
+		if way ~= path then before = calculate({ removeNodes = toNodes(way) }) end
+		for index = 1, path and math.max(1, #options) or 0 do
+			local option = options[index]
+			if not node.alloc or option.id ~= chosen then
+				local output = whatIfTaken(node, path, nil, option and option.id)
+				found[#found + 1] = { id = node.id, name = spec.tree.nodes[node.id].dn or node.dn, option = option and option.id, choice = option and option.name, text = option and option.text or node.sd, small = node.type == "Normal" or nil, points = #way, worth = change(output, before), diff = moved(output, before) }
+			end
+		end
+	end
+	return { near = found }
+end
+
+-- The way to a jewel socket you don't have yet.
+local function wayTo(slot)
+	local node = slot.nodeId and spec.nodes[slot.nodeId]
+	if not node or node.alloc then return {} end
+	state.ways[node.id] = state.ways[node.id] or { path = points.path(node) }
+	return state.ways[node.id].path
+end
+
+local function inSlot(slot, item)
+	if item and (rewritesNodes(item) or rewritesNodes(worn(slot))) then
+		local changes = { unpack(state.request.changes or {}) }
+		changes[#changes + 1] = { kind = "item", slot = slot.slotName, text = item:BuildRaw() }
+		return measuredWith({ changes })[1]
+	end
+	if wear.needsItOn(slot, item) then return wear.with(slot, item, measureApart) end
+	local way, set = ids(wayTo(slot))
+	return calculate({ repSlotName = slot.slotName, repItem = item, addNodes = way[1] and set or nil })
+end
+
+-- The sockets a jewel fits in that you can reach with that many points, and the one that was asked for.
+local REACH = 8
+local function socketsFor(item, chosen)
+	local slots = {}
+	for id, slot in pairs(tab.sockets) do
+		local node = spec.nodes[id]
+		if node and not node.alloc and tree.isPlain(node) and tab:IsItemValidForSlot(item, slot.slotName) then
+			local way = wayTo(slot)
+			if way and (#way <= REACH or slot.slotName == chosen) then slots[#slots + 1] = slot end
+		end
+	end
+	return slots
+end
+
+-- The item, the slots it fits, and the slot where it does most.
+local function place(request)
+	local raw = source(request)
+	if not raw then return nil, "PoB2 can't read that. Copy an item in the game with Ctrl+C." end
+	local item, best = edit(raw, toSet(request.off), request.add or {}), nil
+	local slots = request.slot and item.type ~= "Jewel" and { tab.slots[request.slot] } or slotsFor(item)
+	if request.slot and slots[1] and not wear.fits(slots[1], item) then return nil, noRoom(slots[1]) end
+	if item.type == "Jewel" then
+		for _, slot in ipairs(socketsFor(item, request.slot)) do slots[#slots + 1] = slot end
+		if #slots == 0 then return nil, "There is no jewel socket within " .. REACH .. " points." end
+	end
+	if #slots == 0 then return nil, "You can't use " .. nameOf(item) .. ": it doesn't fit a slot you have." end
+	for _, slot in ipairs(slots) do
+		local output = inSlot(slot, item)
+		local score = math.max(damageOf(output), 1) * output.TotalEHP
+		if slot.slotName == request.slot then score = math.huge end
+		if not best or score > best.score then
+			best = { slot = slot, output = output, score = score }
+		end
+	end
+	best.raw, best.item, best.slots = raw, item, slots
+	return best
+end
+
+-- What each line adds to the item. A line that is switched off shows what it would add.
+local function worthOfLines(raw, off, add, slot, total)
+	local lines = listLines(read(raw))
+	for index, line in ipairs(lines) do
+		local other = inSlot(slot, edit(raw, with(off, index, not off[index] or nil), add))
+		line.off = off[index] or false
+		line.worth = line.off and change(other, total) or change(total, other)
+		line.diff = line.off and moved(other, total) or moved(total, other)
+		line.needed = not line.off and shortages(other, total) or {}
+		line.kind, line.index = nil, nil
+	end
+	local all = listLines(edit(raw, off, add))
+	for index, text in ipairs(add) do
+		local kept = {}
+		for position, other in ipairs(add) do
+			if position ~= index then kept[#kept + 1] = other end
+		end
+		local line = all[#all - #add + index]
+		local other = inSlot(slot, edit(raw, off, kept))
+		lines[#lines + 1] = { text = text, added = index, off = false, worth = change(total, other), diff = moved(total, other), needed = {}, unread = not line or line.unread }
+	end
+	return lines
+end
+
+function OPS.item(request)
+	local best, problem = place(request)
+	if not best then return { error = problem } end
+	local item, there = best.item, worn(best.slot)
+	local choices = {}
+	for index, slot in ipairs(best.slots) do
+		local output = inSlot(slot, item)
+		choices[index] = { slot = slot.slotName, points = slot.nodeId and #wayTo(slot) or nil, worn = nameOf(worn(slot)), worth = change(output, current), diff = moved(output, current) }
+	end
+	local level = item.requirements and item.requirements.level or 0
+	return {
+		name = nameOf(item), base = item.title and item.baseName, on = item.baseName, rarity = item.rarity, type = item.type, level = level, tooHigh = level > build.characterLevel,
+		slot = best.slot.slotName, stops = wear.stops(best.slot, item), points = best.slot.nodeId and #wayTo(best.slot) or nil, stats = stats(best.output), instead = nameOf(there), worth = change(best.output, current), diff = moved(best.output, current), short = shortages(best.output, current), choices = choices,
+		sockets = item.itemSocketCount or 0, lines = worthOfLines(best.raw, toSet(request.off), request.add or {}, best.slot, best.output),
+	}
+end
+
+local function shape(text)
+	return (text:gsub("%(?[%d%.]+%-?[%d%.]*%)?", "#"))
+end
+
+-- Whether a dropped item can have this stat. PoB2 also tags items with the Genesis Tree, whose stats only come from that tree.
+local function canRoll(item, mod)
+	for index, key in ipairs(mod.weightKey) do
+		if item.base.tags[key] and not key:find("^genesis_tree") then
+			return mod.weightVal[index] > 0
+		end
+	end
+	return false
+end
+
+-- The best tier of every stat that can roll on an item at your level.
+local function rolls(item)
+	local best = {}
+	for _, mod in pairs(item.affixes or {}) do
+		if (mod.type == "Prefix" or mod.type == "Suffix") and canRoll(item, mod) and math.floor(mod.level * 0.8) <= build.characterLevel then
+			local key = mod.type .. shape(table.concat(mod, "\n"))
+			if not best[key] or best[key].level < mod.level then
+				best[key] = mod
+			end
+		end
+	end
+	return best
+end
+
+-- The lines of a stat as the game writes them, and at their lowest roll.
+local function linesOf(mod)
+	local names, low = {}, {}
+	for index, text in ipairs(mod) do
+		names[index], low[index] = text, text:gsub("%((%-?[%d%.]+)%-(%-?[%d%.]+)%)", "%1")
+	end
+	return names, low
+end
+
+-- What could go in a slot: every charm or flask base at your level, or every stat a new jewel can have.
+-- A jewel counts with the way to its socket, like when you put it there. alone is what its stat gives in an empty one.
+function OPS.bases(request)
+	local slot = tab.slots[request.slot]
+	local type = slot.nodeId and "Jewel" or request.slot:match("^%a+")
+	local blanks, found, seen = bases.blank(type, ({ ["Flask 1"] = "Life", ["Flask 2"] = "Mana" })[request.slot]), {}, {}
+	for _, blank in ipairs(blanks) do
+		local item = read(blank.raw)
+		if type ~= "Jewel" then
+			local output = inSlot(slot, item)
+			found[#found + 1] = { name = blank.name, raw = blank.raw, level = blank.level, text = blank.text, when = blank.when, worth = change(output, current), diff = moved(output, current), stats = stats(output) }
+		else
+			local empty = inSlot(slot, nil)
+			for key, mod in pairs(rolls(item)) do
+				if seen[key] then
+					seen[key].on[#seen[key].on + 1] = blank.name
+				else
+					local names, low = linesOf(mod)
+					local output = inSlot(slot, edit(blank.raw, {}, low))
+					seen[key] = { name = table.concat(names, ", "), raw = blank.raw, add = low, level = mod.level, kind = mod.type, on = { blank.name }, worth = change(output, current), diff = moved(output, current), alone = moved(output, empty) }
+					found[#found + 1] = seen[key]
+				end
+			end
+		end
+	end
+	return { bases = found, slot = request.slot, points = slot.nodeId and #wayTo(slot) or nil }
+end
+
+-- Every stat that can roll on this item and that you can wear at your level, at its lowest roll.
+function OPS.look(request)
+	local place, problem = place(request)
+	if not place then return { error = problem } end
+	local raw, off, add, slot, total, item = place.raw, toSet(request.off), request.add or {}, place.slot, place.output, place.item
+	local best, found = rolls(item), {}
+	local lines = listLines(read(raw))
+	for _, mod in pairs(best) do
+		local without, rest, names, low = off, {}, linesOf(mod)
+		for _, text in ipairs(low) do
+			for position, line in ipairs(lines) do
+				if shape(line.text) == shape(text) then
+					without = with(without, position, true)
+				end
+			end
+		end
+		for _, text in ipairs(add) do
+			if shape(text) ~= shape(low[1]) then
+				rest[#rest + 1] = text
+			end
+		end
+		for _, text in ipairs(low) do
+			rest[#rest + 1] = text
+		end
+		local output = inSlot(slot, edit(raw, without, rest))
+		local gain = change(output, total)
+		local diff = moved(output, total)
+		if gain[1] >= 0.1 or gain[2] >= 0.1 or request.all and next(diff) then
+			local gone = {}
+			for position in pairs(without) do gone[#gone + 1] = position end
+			found[#found + 1] = { text = table.concat(names, ", "), add = rest, off = gone, level = mod.level, kind = mod.type, worth = gain, diff = diff }
+		end
+	end
+	table.sort(found, function(a, b)
+		local first, second = a.worth[1] + a.worth[2], b.worth[1] + b.worth[2]
+		if first ~= second then return first > second end
+		return a.text < b.text
+	end)
+	return { look = found, slot = slot.slotName }
+end
+
+-- What each support on a skill gives now: the difference without it.
+function OPS.sockets(request)
+	local _, group = findSkill(request.on)
+	if not group then return { error = "You don't have " .. request.on .. "." } end
+	local found = {}
+	for index, entry in ipairs(gems.supports(group)) do
+		local without = gems.swapped(group, entry.gemId, nil)
+		local rest = withGems(group, without)
+		found[index] = { id = entry.gemId, name = entry.nameSpec, tier = entry.gemData.Tier, lineage = entry.gemData.grantedEffect.isLineage or nil, lines = gems.lines(entry.gemData), misses = gems.missesDamage(entry.gemData) or nil, worth = change(current, rest), diff = moved(current, rest) }
+		found[index].waits = waitsFor(entry.gemData, group, group.gemList, without)
+	end
+	return { sockets = found }
+end
+
+-- Every support that fits a skill, put in the place of request.out, or in an empty socket without it. All, or one part of them.
+function OPS.supports(request)
+	local _, group = findSkill(request.on)
+	if not group then return { error = "You don't have " .. request.on .. "." } end
+	local on, found, without = gems.supports(group), {}, gems.swapped(group, request.out, nil)
+	local rest = withGems(group, without)
+	local fitting = gems.fitting(group)
+	for position = (request.part or 0) + 1, #fitting, request.parts or 1 do
+		local gem = fitting[position]
+		local entry = { id = gem.id, name = gem.name, tier = gem.Tier, lineage = gem.grantedEffect.isLineage or nil, colour = gem.grantedEffect.color, lines = gems.lines(gem), misses = gems.missesDamage(gem) or nil }
+		for _, other in ipairs(on) do
+			if other.gemId == gem.id then entry.on = true end
+			if other.gemId ~= request.out and gems.sameFamily(other.gemData, gem) then entry.clash = other.gemData.name end
+		end
+		local list = request.out == gem.id and group.gemList or gems.swapped(group, request.out, gem.id)
+		if not entry.clash then
+			local output = withGems(group, list)
+			entry.worth, entry.diff, entry.damage = change(output, current), moved(output, current), damageOf(output)
+			entry.alone, entry.gives = change(output, rest), moved(output, rest)
+			entry.waits = waitsFor(gem, group, list, without, entry.alone)
+			if entry.waits and request.out and request.out ~= gem.id then
+				local names, gives = {}, {}
+				for index, gain in ipairs(entry.waits) do names[index], gives[gain.name] = gain.name, gain.damage end
+				entry.waits = gainsIn(names, group, list, group.gemList)
+				for _, gain in ipairs(entry.waits) do gain.gives = gives[gain.name] end
+			end
+		end
+		found[#found + 1] = entry
+	end
+	return { supports = found, damage = damageOf(current) }
+end
+
+-- Whether two sets hold the same supports, give or take their tier.
+local function isAlike(set, other)
+	for _, gem in ipairs(set) do
+		local has = false
+		for _, there in ipairs(other) do has = has or there == gem or gems.sameFamily(there, gem) end
+		if not has then return false end
+	end
+	return #set == #other
+end
+
+-- The strongest sets for a skill. In parts the page gets one answer per size, and only the last one has the sets.
+function OPS.best(request)
+	local _, group = findSkill(request.on)
+	local bare, size = {}, request.part and request.part + 1 or request.size
+	for _, entry in ipairs(group.gemList) do
+		if not gems.isSupport(entry) then bare[#bare + 1] = entry end
+	end
+	local function listOf(set)
+		local list = {}
+		for index, entry in ipairs(bare) do list[index] = entry end
+		for _, gem in ipairs(set) do list[#list + 1] = gems.instance(gem) end
+		return list
+	end
+	local function score(set)
+		local output = withGems(group, listOf(set))
+		return request.by == "surv" and output.TotalEHP or damageOf(output), output
+	end
+	local key = dkjson.encode({ state.key, request.on, request.tier, request.lineage or false, request.by or false })
+	-- The ones you have can always be in it, also a Lineage one.
+	local sets, pool = strongest(key, group, size, score, function(gem)
+		return gems.holds(group.gemList, gem.id) or (request.lineage or not gem.grantedEffect.isLineage) and (gem.Tier or 0) <= request.tier
+	end)
+	if size < request.size then return { size = size } end
+	local found, shown = {}, {}
+	for _, set in ipairs(sets) do
+		local double = #found == 3 or not set.output
+		for _, other in ipairs(shown) do double = double or isAlike(set.gems, other) end
+		if not double then
+			shown[#shown + 1] = set.gems
+			local names = {}
+			for position, gem in ipairs(set.gems) do names[position] = { id = gem.id, name = gem.name, tier = gem.Tier } end
+			found[#found + 1] = { gems = names, worth = change(set.output, current), diff = moved(set.output, current), damage = damageOf(set.output), waits = swapWaits(group, listOf(set.gems), group.gemList) }
+		end
+	end
+	return { best = found, pool = pool }
+end
+
+-- Every skill you don't have and could use at your level: instead of request.on with the supports it can take over, or next to yours.
+-- The stats are about the main skill, so a skill that takes its place is measured itself.
+function OPS.others(request)
+	local index, old
+	if request.on then
+		index, old = findSkill(request.on)
+		if not old then return { error = "You don't have " .. request.on .. " any more." } end
+	end
+	local isMain, wanted = old and index == findSkill() or false, {}
+	for position, gem in ipairs(gems.skills()) do
+		if position % request.parts == request.part and not findSkill(gem.name) then wanted[#wanted + 1] = gem end
+	end
+	local function about(gem, more)
+		more.id, more.name, more.level, more.tags, more.kind, more.text = gem.id, gem.name, gems.levelFor(gem.grantedEffect, gem.naturalMaxLevel, build.characterLevel), gem.tagString, gem.gemType, gem.grantedEffect.description
+		more.weapons = gem.weaponRequirements
+		return more
+	end
+	if old then old.enabled = false end
+	local bare = not isMain and calculate({})
+	if old then old.enabled = true end
+	local function isWorth(place)
+		if not isMain then return next(moved(calculate({}), bare, true)) ~= nil end
+		return inAnySet(function()
+			local output = calculate({ mainSocketGroup = place })
+			return damageOf(output) > 0
+		end)
+	end
+	local found, rest = skills.each(wanted, old, isWorth, function(gem, level, place)
+		local itself = calculate({ mainSocketGroup = place })
+		local output = isMain and itself or calculate({})
+		return about(gem, { damage = ownDamage(itself), per = stats(itself).per, minion = minionDamage(itself), diff = moved(output, current), short = shortages(output, current) })
+	end)
+	for index, gem in ipairs(rest) do rest[index] = about(gem, {}) end
+	return { skills = found, rest = rest, main = isMain, without = bare and moved(bare, current) or nil }
+end
+
+-- Every unique that fits a slot, with its rolls in the middle.
+function OPS.uniques(request)
+	local slot, found = tab.slots[request.slot], {}
+	for position, unique in ipairs(bases.uniques(slot.slotName)) do
+		local item, ok, output = position % request.parts == request.part and read(unique.raw), false, nil
+		if item then ok, output = pcall(inSlot, slot, item) end
+		if ok then
+			local lines, unread = {}, {}
+			for index, line in ipairs(listLines(item)) do
+				lines[index] = line.text
+				if line.unread then unread[#unread + 1] = line.text end
+			end
+			found[#found + 1] = {
+				name = item.title, base = item.baseName, raw = unique.raw, lines = lines, unread = unread, version = unique.version, level = unique.level, tooHigh = unique.level > build.characterLevel,
+				diff = moved(output, current), worth = change(output, current), short = shortages(output, current), stops = wear.stops(slot, item),
+			}
+		end
+	end
+	local other = wear.mainHand(slot)
+	return { uniques = found, loses = wear.loses(worn(slot)), next = other and nameOf(worn(other)) }
+end
+
+-- Every skill you could use at your level, without supports, next to your own skill without supports.
+function OPS.skills(request)
+	local list, index, own = build.skillsTab.socketGroupList, findSkill(request.on)
+	local bare = {}
+	for _, entry in ipairs(own.gemList) do
+		if not gems.isSupport(entry) then bare[#bare + 1] = entry end
+	end
+	local function about(output)
+		return { damage = ownDamage(output), hit = output.AverageDamage, all = output.CombinedDPS, minion = output.Minion and output.Minion.CombinedDPS, speed = output.Speed, cooldown = output.Cooldown, mana = output.ManaCost, life = output.LifeCost, spirit = output.SpiritReserved }
+	end
+	local result = { own = about(gems.with(own, bare, function() return calculate({}) end)), skills = {} }
+	for position, gem in ipairs(gems.skills()) do
+		if position % request.parts == request.part then
+			local level = gems.levelFor(gem.grantedEffect, gem.naturalMaxLevel, build.characterLevel)
+			local group = { label = "", enabled = true, gemList = { gems.instance(gem, level) } }
+			list[#list + 1] = group
+			build.skillsTab:ProcessSocketGroup(group)
+			local ok, output = pcall(calculate, { mainSocketGroup = #list })
+			list[#list] = nil
+			local entry = ok and about(output) or { failed = tostring(output) }
+			entry.id, entry.name, entry.level, entry.tags, entry.kind, entry.text = gem.id, gem.name, level, gem.tagString, gem.gemType, gem.grantedEffect.description
+			entry.weapons = gem.weaponRequirements
+			result.skills[#result.skills + 1] = entry
+		end
+	end
+	return result
+end
+
+-- These are about the character as it is, so nothing has to be put on or measured first.
+local shown = own("shown")({ worn = worn, nameOf = nameOf, listLines = listLines }, gems, findSkill)
+
+lib.answer({ ready = true })
+for line in io.stdin:lines() do
+	local request = dkjson.decode(line)
+	local started = os.clock()
+	local ok, result = pcall(function()
+		if shown[request.op] then
+			reset()
+			state = nil
+			return shown[request.op]()
+		end
+		enter(request)
+		return OPS[request.op](request)
+	end)
+	if isStopped then
+		state, isStopped = nil, false
+		result = { stopped = true }
+	elseif not ok then
+		state = nil
+		result = { error = type(result) == "table" and result.said or "PoB2 stopped on this: " .. tostring(result) }
+	end
+	result.seconds = os.clock() - started
+	lib.answer(result)
+end
