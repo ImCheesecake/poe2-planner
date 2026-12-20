@@ -135,6 +135,9 @@ return function(items, gems, findSkill)
 		return { enemy = enemy, level = build.characterLevel, class = spec.curClassName, ascendancy = spec.curAscendClassName ~= "None" and spec.curAscendClassName or nil, items = worn, skills = list, main = main, set = tab.activeItemSet.weaponSet }
 	end
 
+	-- The build the way PoB2 saves it: the text inside a PoB code.
+	function shown.code() return { xml = build:SaveDB("code") } end
+
 	local TYPES = { Normal = 0, Notable = 1, Keystone = 2, Socket = 3, AscendClassStart = 4, ClassStart = 5 }
 	-- Some nodes are only there with another one taken, like those of the Oracle.
 	local function isUnlocked(node)
