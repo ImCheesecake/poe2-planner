@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.cache/
+src/engine/built/
+coverage/
+test-results/
+playwright-report/
+*.local
+*.log
+.DS_Store

@@ -1,0 +1,9 @@
+{
+  "path": ["src", "engine", "tools"],
+  "minLines": 10,
+  "threshold": 0,
+  "reporters": ["console"],
+  "ignore": ["**/built/**", "**/components/ui/**", "**/data/**", "**/*.json"],
+  "absolute": false,
+  "gitignore": true
+}

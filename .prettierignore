@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cache/
+public/
+src/engine/built/
+src/data/
+package-lock.json
