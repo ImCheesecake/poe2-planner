@@ -49,6 +49,9 @@ The PoB2 version is in `pob.json`. `tools/pob.py` fetches it from PoB2's reposit
   went in that socket". `engine/host/` makes PoB2's LuaJIT code run on plain Lua 5.2 in WebAssembly.
 - `src/engine/` runs that in a web worker and asks it questions one at a time.
 - `src/features/` is the page, in React with TanStack Query, Zustand and shadcn/ui.
+- `public/characters.json` lists characters that come with the page, next to the ones a visitor pastes. It is empty
+  here. A server of your own can fill it with characters imported in PoB2: `Own` in `src/stores/characters.ts` says what
+  each one needs.
 
 ## Licence
 
