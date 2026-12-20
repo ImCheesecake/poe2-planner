@@ -53,9 +53,9 @@ class Problem(Exception):
 
 
 def count_trap_damage(source):
-    """PoB2 0.26.0 does not tag trap explosions as traps, so "Trap Damage" does nothing to them."""
+    """PoB2 0.26.0 does not tag trap explosions as traps, so "Trap Damage" does nothing to them. 0.27.0 does it itself."""
     if "SkillType.TriggeredByTrap" in source:
-        raise Problem("PoB2 now handles TriggeredByTrap itself. Check that trap damage counts, then remove the patch in pob.py.")
+        return source
     if source.count(TRAP_CHECK) != 1:
         raise Problem(f"PoB2 changed {TRAP_FILE}: the trap damage patch in pob.py no longer fits.")
     return source.replace(TRAP_CHECK, TRAP_CHECK_FIXED)
