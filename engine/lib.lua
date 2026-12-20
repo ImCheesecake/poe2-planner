@@ -103,8 +103,12 @@ end
 local function openCode(text)
 	loadBuildFromXML(text)
 	if not build.spec then lib.fail("PoB2 can't open this code.") end
-	-- Skills go by their own name here, not by one that was typed in PoB2.
-	for _, group in ipairs(build.skillsTab.socketGroupList) do group.label = "" end
+	for _, group in ipairs(build.skillsTab.socketGroupList) do
+		-- Skills go by their own name here, not by one that was typed in PoB2.
+		group.label = ""
+		-- PoB2 makes the groups for thorns and explosions without room for supports, and a code forgets that.
+		if group.source == "Thorns" or group.source == "Explode" then group.noSupports = true end
+	end
 end
 
 function lib.loadCharacter()
