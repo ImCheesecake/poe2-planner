@@ -1,0 +1,43 @@
+import type { OwnSkill, Shortage, WornItem } from '@/engine/types'
+
+export const count = (amount: number, what: string) => `${amount} ${what}${amount === 1 ? '' : 's'}`
+
+export const listed = (names: string[]) =>
+  names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+
+export const sentences = (parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' ')
+
+export const sayShortage = (short: Shortage[]) =>
+  short.map(([name, has, needs]) => `${name} ${has}, you need ${needs}`).join('. ')
+
+/** Lines PoB2 can't read do something in the game, but not in these numbers. */
+export const sayNotCounted = (lines: number) => (lines ? `${count(lines, 'line')} not counted` : '')
+
+export type Matches = (text: string) => boolean
+
+const OTHER_FORMS: Record<string, string> = { freeze: '(freez|frozen)' }
+/** Finds words that start with what was typed. Nothing for less than two letters. */
+export function search(typed: string): Matches | null {
+  const word = typed.trim().toLowerCase()
+  if (word.length < 2) return null
+  const pattern = new RegExp(
+    `(?<!\\w)${OTHER_FORMS[word] ?? word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+    'i'
+  )
+  return (text) => pattern.test(text)
+}
+
+export const textOfItem = (item: WornItem) =>
+  [item.name, item.base, ...item.grants, ...item.implicit, ...item.mods, ...item.runeMods].join(
+    '\n'
+  )
+export const textOfSkill = (skill: OwnSkill) =>
+  [skill.name, skill.text, ...skill.gems.map((gem) => gem.name)].join('\n')
+
+export const shortDate = (time: number) =>
+  new Date(time).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })

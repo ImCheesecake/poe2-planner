@@ -1,0 +1,183 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource/alegreya/latin-400.css';
+@import '@fontsource/alegreya-sc/latin-400.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-md: 760px;
+  --breakpoint-lg: 1180px;
+  --breakpoint-2xl: 1800px;
+
+  --font-sans: 'Alegreya', serif;
+  --font-heading: 'Alegreya SC', serif;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.5rem;
+}
+
+/* Colours measured from the game's art. */
+:root {
+  color-scheme: dark;
+
+  --background: #100f0b;
+  --foreground: #e1ddc8;
+  --card: #1a1913;
+  --card-foreground: #e1ddc8;
+  --popover: #0c0b08;
+  --popover-foreground: #e1ddc8;
+  --primary: #ceb27a;
+  --primary-foreground: #100f0b;
+  --secondary: #292519;
+  --secondary-foreground: #e1ddc8;
+  --muted: #292519;
+  --muted-foreground: #a69d87;
+  --accent: #3a3424;
+  --accent-foreground: #e1ddc8;
+  --destructive: #e39a5c;
+  --border: #37321f;
+  --input: #5c5338;
+  --ring: #ceb27a;
+  --radius: 0.625rem;
+
+  --sunk: #0d0c09;
+  --brass: #8a7440;
+  --button-top: #2d281a;
+  --button-bottom: #211e14;
+
+  --better: #9fc27e;
+  --worse: #e39a5c;
+  --testing: #b0bdd6;
+
+  --gem: #6fd0bd;
+  --modifier: #a6a6ff;
+  --rune: #b4d6f5;
+  --notable: #f1e6c4;
+  --rare: #f4f08a;
+  --unique: #e08c4a;
+
+  --rare-edge: #6e6230;
+  --unique-edge: #8a4a1e;
+  --magic-edge: #3d4480;
+
+  --fire: #e8906a;
+  --cold: #8db9dd;
+  --lightning: #e6cf72;
+  --chaos: #c98fcf;
+
+  --points-red: #e25c4e;
+  --points-green: #6ec86e;
+  --points-blue: #40a0ff;
+  --points-ascendancy: #b9a6d3;
+  --planned-red: #f3aaa0;
+  --planned-green: #aadfa4;
+  --planned-blue: #9fd0ff;
+  --given-back: #8a5a3c;
+  --tree: #090a12;
+  --tree-line: #4a4434;
+}
+
+@theme inline static {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sunk: var(--sunk);
+  --color-brass: var(--brass);
+  --color-button-top: var(--button-top);
+  --color-button-bottom: var(--button-bottom);
+  --color-better: var(--better);
+  --color-worse: var(--worse);
+  --color-testing: var(--testing);
+  --color-gem: var(--gem);
+  --color-modifier: var(--modifier);
+  --color-rune: var(--rune);
+  --color-notable: var(--notable);
+  --color-rare: var(--rare);
+  --color-unique: var(--unique);
+  --color-rare-edge: var(--rare-edge);
+  --color-unique-edge: var(--unique-edge);
+  --color-magic-edge: var(--magic-edge);
+  --color-fire: var(--fire);
+  --color-cold: var(--cold);
+  --color-lightning: var(--lightning);
+  --color-chaos: var(--chaos);
+  --color-points-normal: var(--primary);
+  --color-points-red: var(--points-red);
+  --color-points-green: var(--points-green);
+  --color-points-blue: var(--points-blue);
+  --color-points-ascendancy: var(--points-ascendancy);
+  --color-planned-red: var(--planned-red);
+  --color-planned-green: var(--planned-green);
+  --color-planned-blue: var(--planned-blue);
+  --color-given-back: var(--given-back);
+  --color-tree: var(--tree);
+  --color-tree-line: var(--tree-line);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.6);
+  --radius-lg: calc(var(--radius) * 0.6);
+  --radius-xl: var(--radius);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background 2xl:text-[112.5%];
+  }
+  body {
+    @apply font-sans text-base leading-snug text-foreground;
+    font-variant-numeric: lining-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading leading-tight text-primary;
+  }
+  a {
+    @apply text-primary hover:text-white;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* A button that stands out from the panel, also when it is one of a group. */
+@utility raised {
+  @apply border-input bg-linear-to-b from-button-top to-button-bottom text-muted-foreground hover:border-muted-foreground hover:text-white aria-pressed:border-primary aria-pressed:text-primary;
+}
+@utility panel {
+  @apply rounded-xl border bg-card px-3.5 py-2.5 2xl:px-5 2xl:py-3.5;
+}
+@utility scrolls {
+  overflow: auto;
+  scrollbar-color: var(--accent) transparent;
+}
+/* The least a finger needs. */
+@utility tappable {
+  @apply max-md:min-h-11;
+}
