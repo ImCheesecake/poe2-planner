@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -10,4 +11,5 @@ export default defineConfig({
   worker: { format: 'es' },
   server: { host: '127.0.0.1', port: 8941, strictPort: true },
   preview: { host: '127.0.0.1', port: 8941, strictPort: true },
+  test: { include: ['src/**/*.test.ts'] },
 })
