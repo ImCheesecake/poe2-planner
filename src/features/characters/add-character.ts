@@ -3,14 +3,20 @@ import { looksLikeCode, ninjaPageOf } from '@/domain/pob-code'
 import { closeEngine } from '@/engine/engines'
 import { pobQuery, queryClient } from '@/engine/queries'
 import type { Me } from '@/engine/types'
-import { removeCharacter, saveCharacter, useCharacters, type Character } from '@/stores/characters'
+import {
+  removeCharacter,
+  saveCharacter,
+  useCharacters,
+  type Character,
+  type Pasted,
+} from '@/stores/characters'
 import { openCharacter, usePage } from '@/stores/page'
 import { changePlan, planOf, removePlan } from '@/stores/plans'
 
 interface Adding {
   isOpen: boolean
   /** The character that gets a new code, or nothing for a new one. */
-  updates?: Character
+  updates?: Pasted
   code: string
   link: string
   problem: string
@@ -30,7 +36,7 @@ export const useAdding = create<Adding>(() => CLOSED)
 export const startAdding = () => useAdding.setState({ ...CLOSED, isOpen: true })
 export const stopAdding = () => useAdding.setState(CLOSED)
 /** Its page on poe.ninja opens at once, because that is where the new code is. */
-export function startUpdating(character: Character) {
+export function startUpdating(character: Pasted) {
   useAdding.setState({ ...CLOSED, isOpen: true, updates: character, link: character.link ?? '' })
   if (character.link) window.open(character.link, '_blank', 'noreferrer')
 }

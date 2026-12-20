@@ -28,16 +28,38 @@ export function* filesIn(pack: Uint8Array): Generator<[path: string, bytes: Uint
   }
 }
 
+/** GGG's answer to an import in PoB2, with the PoB2 options that character is measured with. */
+export interface Imported {
+  imported: object
+  options: Record<string, string | number | boolean>
+  /** The skill the build is about. A code says it, an import doesn't. */
+  main: string
+  /** PoB2's number for damage. AverageDamage is one hit, for skills a cooldown holds back, like traps. */
+  metric: string
+}
+/** What PoB2 opens: the text inside a PoB code, or an import. */
+export type Build = { xml: string } | Imported
+
 interface Options {
   makeLua: typeof makeLuaType
   wasmBinary?: Uint8Array
   /** PoB2 and the engine, see tools/pack.py. */
   pack: ArrayBuffer
-  /** The text inside a PoB code. */
-  build: string
+  build: Build
 }
 export interface Pob {
   ask: (question: Question, shouldStop?: () => boolean) => Promise<AnyAnswer>
+}
+
+/** What engine/lib.lua opens. An import is a file, like the one PoB2 writes. */
+function requestFor(files: { writeFile: (path: string, text: string) => void }, build: Build) {
+  if ('xml' in build) return { code: build.xml, profile: { skills: [], pob_config: {} } }
+  files.writeFile('/import.json', JSON.stringify(build.imported))
+  return {
+    character: '/import.json',
+    main: build.main,
+    profile: { skills: [], pob_config: build.options, metric: build.metric },
+  }
 }
 
 /** PoB2 with one character open. */
@@ -63,8 +85,7 @@ export async function openPob({ makeLua, wasmBinary, pack, build }: Options): Pr
     lua.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
     lua.FS.writeFile(path, bytes, { canOwn: true })
   }
-  const profile = { skills: [], pob_config: {} }
-  lua.FS.writeFile('/request.json', JSON.stringify({ code: build, profile }))
+  lua.FS.writeFile('/request.json', JSON.stringify(requestFor(lua.FS, build)))
   lua.FS.chdir('/pob')
 
   /** PoB2 stops now and then to give others a turn. Then there is no answer yet. */

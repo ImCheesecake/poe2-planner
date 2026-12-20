@@ -2,7 +2,7 @@ import { wrap } from 'comlink'
 import PQueue from 'p-queue'
 import { isStopped, type Question } from './pob'
 import type { Answer, Operation } from './types'
-import type { PobWorker } from './worker'
+import type { Opens, PobWorker } from './worker'
 
 /** The numbers of the whole go before every list. */
 const FIRST = 1e9
@@ -27,7 +27,7 @@ function countRounds() {
  * PoB2 does one thing at a time, so a click may not wait for a list you have left behind: what is asked last goes first,
  * and a long question that is running stops for it and runs again later.
  */
-export function startEngine(code: string) {
+export function startEngine(opens: Opens) {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   const api = wrap<PobWorker>(worker)
   const stopAsking = () => void api.stop()
@@ -39,7 +39,7 @@ export function startEngine(code: string) {
   worker.addEventListener('error', () => {
     broken.reject(new Error('PoB2 could not start in this browser. Reload the page to try again.'))
   })
-  const opened = queue.add(() => Promise.race([api.open(code), broken.promise]))
+  const opened = queue.add(() => Promise.race([api.open(opens), broken.promise]))
   for (const promise of [opened, broken.promise]) promise.catch(() => {})
 
   async function run<O extends Operation>(

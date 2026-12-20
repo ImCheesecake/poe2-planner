@@ -1,27 +1,35 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Imported } from '@/engine/pob'
 
-export interface Character {
+interface About {
   id: string
-  /** Another one after every new code. */
+  /** Another one after every new code or import. */
   version: string
-  code: string
   name: string
   class: string
   ascendancy: string
   /** Level and main skill. */
   about: string
   time: number
+}
+/** A character that came as a PoB code. */
+export interface Pasted extends About {
+  code: string
   /** Its page on poe.ninja. */
   link?: string
-  /** It comes with the page, and gets its new imports by itself. */
-  isImport?: boolean
-  /** Words to look for on its tree. */
-  words?: string[]
+  isImport?: false
 }
+/** A character imported in PoB2 on the computer that serves the page. It comes with the page, and gets its new imports by itself. */
+export interface Own extends About, Imported {
+  isImport: true
+  /** Words to look for on its tree. */
+  words: string[]
+}
+export type Character = Pasted | Own
 
 interface Characters {
-  added: Character[]
+  added: Pasted[]
 }
 /** The characters that came as a code. They stay in this browser. */
 export const useCharacters = create<Characters>()(
@@ -32,7 +40,7 @@ addEventListener('storage', ({ key }) => {
   if (key === useCharacters.persist.getOptions().name) void useCharacters.persist.rehydrate()
 })
 
-export const saveCharacter = (character: Character) =>
+export const saveCharacter = (character: Pasted) =>
   useCharacters.setState(({ added }) => ({
     added: added.some(({ id }) => id === character.id)
       ? added.map((each) => (each.id === character.id ? character : each))

@@ -17,7 +17,8 @@ const find = (typed: string) => changePage({ find: typed })
 
 export function TreeSearch() {
   const typed = usePage((page) => page.find)
-  const { words = [] } = useBuild().character
+  const { character } = useBuild()
+  const words = character.isImport ? character.words : []
   return (
     <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-1.5 *:pointer-events-auto">
       <div className="flex max-w-full flex-wrap items-center gap-1.5 max-md:w-full">
