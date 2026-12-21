@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAnswerInParts } from '@/build/answers'
+import { partsOfList, useAnswerInParts } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
 import { NEW_SOCKETS } from '@/build/skills'
 import { GemPicture } from '@/components/Sprite'
@@ -125,15 +125,19 @@ interface SkillGroupsProps {
 }
 function SkillGroups(props: SkillGroupsProps) {
   const { tested, others, instead, title, restTitle, onStop, onTest } = props
-  const { picked } = useBuild()
+  const build = useBuild()
   const [typed, setTyped] = useState('')
   const all = useAnswerInParts('others', { on: instead }, PARTS, { tests: others, about: instead })
   const matches = search(typed)
   const fits = ({ name, tags, text }: SkillOption) =>
     !matches || matches([name, tags, text].join('\n'))
-  // In the place of one of yours, its numbers are in the columns of the one there now.
+  // In the place of one of yours, its numbers are those of that place, in the columns of the one there now.
   const there = tested ?? instead
-  const onto = there && skillPartsOf(picked).find((part) => part.skill === there)
+  const onto =
+    there &&
+    (instead
+      ? partsOfList(build, there)[0]
+      : skillPartsOf(build.picked).find((part) => part.skill === there))
   const placed = (skill: SkillOption): SkillOption =>
     onto ? moveOnto(skill, skill.name, onto) : skill
   const found = all.answers
