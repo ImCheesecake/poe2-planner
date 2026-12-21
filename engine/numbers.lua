@@ -62,20 +62,31 @@ local function fromRow(row, cell, section, column)
 	local digits, key, unit = cell.format:match("{(%d+):output:([%w_]+)}([%%sm]?)")
 	if not key then return end
 	local about = add(key, { digits = tonumber(digits), unit = unit ~= "" and unit or nil })
-	about.section, about.column = about.section or section.label, about.column or column
+	about.section = about.section or section.label
 	-- The Calcs tab knows whether it is about the skill or about you.
 	about.of = section.of
-	label(about, row)
+	label(about, { label = column and row.label .. ", " .. column or row.label, flag = row.flag, notFlag = row.notFlag })
 end
 
+local function cellsOf(row)
+	local count = 0
+	for _, cell in ipairs(row) do
+		if type(cell) == "table" and type(cell.format) == "string" then count = count + 1 end
+	end
+	return count
+end
+
+-- The heads over the columns, like Physical and Fire, stand in the first part of a block and go for the parts under it.
+-- A row with a single number spans them.
 for _, block in ipairs(LoadModule("Modules/CalcSections")) do
-	local of = block[4] == colorCodes.OFFENCE and "skill" or "you"
+	local of, heads = block[4] == colorCodes.OFFENCE and "skill" or "you", nil
 	for _, part in ipairs(block[5]) do
-		local section, heads = { label = plain(part.label or ""), of = of }, nil
+		local section = { label = plain(part.label or ""), of = of }
 		for _, row in ipairs(part.data or {}) do
 			if type(row) == "table" and type(row.label) == "string" then
+				local isSpread = cellsOf(row) > 1
 				for index, cell in ipairs(row) do
-					if type(cell) == "table" and type(cell.format) == "string" then fromRow(row, cell, section, heads and heads[index]) end
+					if type(cell) == "table" and type(cell.format) == "string" then fromRow(row, cell, section, isSpread and heads and heads[index]) end
 				end
 			elseif type(row) == "table" and type(row[1]) == "table" and type(row[1].format) == "string" then
 				heads = {}
@@ -253,7 +264,7 @@ function numbers.catalogue()
 	local list = {}
 	for index, key in ipairs(order) do
 		local about = names[key]
-		list[index] = { key = key, name = numbers.nameFor(key, {}), section = about.section or "", column = about.column, of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar }
+		list[index] = { key = key, name = numbers.nameFor(key, {}), section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar }
 	end
 	return list
 end

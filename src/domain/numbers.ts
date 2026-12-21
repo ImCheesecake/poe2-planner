@@ -12,7 +12,6 @@ export interface NumberInfo {
   name: string
   /** The section of PoB2's Calcs tab. */
   section: string
-  column?: string
   of: 'skill' | 'you'
   digits: number
   unit?: string
