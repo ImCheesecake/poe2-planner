@@ -22,8 +22,8 @@ Codes and tests stay in your browser. Nothing is sent anywhere. Remove, next to 
 ## What the numbers leave out
 
 - Cooldowns and area are not part of damage per hit.
-- PoB2 counts one part of a skill at a time, like the projectile or the explosion. Each part is a number of its own,
-  and a skill's supports are measured on every part of it that does damage.
+- PoB2 counts one part of a skill at a time, like the projectile or the explosion, or one spell in Spellslinger. Each
+  part is a number of its own, and a skill's supports are measured on every part of it that does damage.
 - Flasks and charms aren't counted in the table.
 - One change to PoB2 (`tools/pob.py`): survival counts every hit instead of skipping some.
 
