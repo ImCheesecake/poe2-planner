@@ -47,7 +47,8 @@ const aboutOf = (me: Me, link: string) => ({
   name: (link && ninjaNameOf(link)) || me.ascendancy || me.class,
   class: me.class,
   ascendancy: me.ascendancy,
-  about: `Level ${me.level}, ${me.main}`,
+  level: me.level,
+  main: me.main,
 })
 function problemWith(me: Me, old?: Character) {
   if (!me.skills.length) return 'This build has no skills, so there is nothing to measure.'

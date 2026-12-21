@@ -9,8 +9,9 @@ interface About {
   name: string
   class: string
   ascendancy: string
-  /** Level and main skill. */
-  about: string
+  level: number
+  /** The main skill the build names. */
+  main: string
   time: number
 }
 /** A character that came as a PoB code. */
@@ -31,9 +32,23 @@ export type Character = Pasted | Own
 interface Characters {
   added: Pasted[]
 }
+type Version0 = Omit<Pasted, 'level' | 'main'> & { about?: string }
+/** Before you could pick the main skill, the line under the name was saved as it was written. */
+const fromVersion0 = ({ about = '', ...character }: Version0): Pasted => {
+  const [, level = '0', main = ''] = /^Level (\d+), (.*)$/.exec(about) ?? []
+  return { ...character, level: Number(level), main }
+}
+
 /** The characters that came as a code. They stay in this browser. */
 export const useCharacters = create<Characters>()(
-  persist((): Characters => ({ added: [] }), { name: 'poe2-planner.characters' })
+  persist((): Characters => ({ added: [] }), {
+    name: 'poe2-planner.characters',
+    version: 1,
+    migrate: (saved, version) => {
+      const { added = [] } = (saved ?? {}) as { added?: Version0[] }
+      return { added: version < 1 ? added.map(fromVersion0) : (added as Pasted[]) }
+    },
+  })
 )
 /** Another tab can have added one in the meantime. */
 addEventListener('storage', ({ key }) => {

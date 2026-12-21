@@ -1,9 +1,9 @@
 import { Toggle } from '@base-ui/react/toggle'
-import { NameAndNote } from '@/components/NameAndNote'
 import { classPicture } from '@/domain/pictures'
 import type { Character } from '@/stores/characters'
 import { openCharacter } from '@/stores/page'
 import { stopAdding } from './add-character'
+import { CharacterName } from './CharacterName'
 
 /** With many characters the row scrolls, and the one that is open has to be in view. */
 const showInRow = (tab: HTMLElement | null) => {
@@ -33,9 +33,8 @@ export const CharacterTabs = ({ characters, open }: { characters: Character[]; o
             alt=""
             className="size-10.5 object-cover max-md:size-8"
           />
-          <NameAndNote
-            name={character.name}
-            note={character.about}
+          <CharacterName
+            character={character}
             nameClass="font-heading text-xl group-aria-pressed:text-primary max-md:text-lg"
           />
         </Toggle>

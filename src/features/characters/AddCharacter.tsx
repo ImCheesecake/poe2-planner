@@ -1,11 +1,11 @@
 import { XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { NameAndNote } from '@/components/NameAndNote'
 import { PanelHeader, Status } from '@/components/Panel'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { useCharacters } from '@/stores/characters'
+import { CharacterName } from './CharacterName'
 import { dropCharacter, stopAdding, submitCode, typeCode, useAdding } from './add-character'
 
 const BUILDS = 'https://poe.ninja/poe2/builds'
@@ -147,7 +147,7 @@ function Added() {
       <ul className="divide-y">
         {added.map((character) => (
           <li key={character.id} className="flex items-center justify-between gap-3 py-1.5">
-            <NameAndNote name={character.name} note={character.about} />
+            <CharacterName character={character} />
             <Button
               variant="outline"
               aria-label={`Remove ${character.name}`}
