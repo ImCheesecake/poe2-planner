@@ -16,7 +16,7 @@ import { inGroups } from '@/domain/names'
 import { subtract, writeChange, writeValue, type NumberInfo, type Values } from '@/domain/numbers'
 import { stop } from '@/domain/tests'
 import type { Numbers } from '@/engine/types'
-import { usePointed } from '@/stores/pointed'
+import { NumberHelp } from './NumberHelp'
 import { TestName } from './TestName'
 
 const TONES = {
@@ -70,7 +70,6 @@ const NumbersRow = ({ name, columns, cell, end, className }: NumbersRowProps) =>
 export function NumbersTable({ numbers }: { numbers: Numbers }) {
   const { tests, picked, names, isCurrent } = useBuild()
   const changeTests = useChangeTests()
-  const preview = usePointed(({ pointed }) => (isCurrent ? pointed?.preview : undefined))
   const { now, after } = numbers
   const groups = inGroups(
     picked.filter((id) => names.infoOf(id)),
@@ -133,6 +132,7 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
               )}
             >
               {names.nameOf(id).name}
+              <NumberHelp id={id} name={names.nameOf(id).name} />
             </TableHead>
           ))}
           <TableHead className="h-auto">
@@ -148,10 +148,7 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
             name={<TestName test={test} measured={measured} diff={diff} />}
             columns={columns}
             cell={changeIn(diff)}
-            className={cn(
-              preview?.gone.includes(test.id) && 'line-through opacity-40',
-              !isCurrent && 'opacity-45'
-            )}
+            className={cn(!isCurrent && 'opacity-45')}
             end={
               <Button
                 variant="ghost"
@@ -164,25 +161,16 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
             }
           />
         ))}
-        {preview ? (
-          <NumbersRow
-            name={`Pointing at ${preview.name}`}
-            columns={columns}
-            cell={changeIn(preview.diff)}
-            className="bg-muted italic *:bg-muted"
-          />
-        ) : (
-          <TableRow className="border-0 hover:bg-transparent">
-            <TableCell
-              colSpan={span}
-              className="border-t border-dashed p-0 text-muted-foreground italic"
-            >
-              <span className="in-view block px-2 py-1 whitespace-normal">
-                Point at a support, an item or a node to see what it changes here.
-              </span>
-            </TableCell>
-          </TableRow>
-        )}
+        <TableRow className="border-0 hover:bg-transparent">
+          <TableCell
+            colSpan={span}
+            className="border-t border-dashed p-0 text-muted-foreground italic"
+          >
+            <span className="in-view block px-2 py-1 whitespace-normal">
+              Pick a row below to test it. Each test gets a row here.
+            </span>
+          </TableCell>
+        </TableRow>
         {tests.length > 0 && (
           <NumbersRow
             name="With your tests"

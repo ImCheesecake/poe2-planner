@@ -5,7 +5,7 @@ import { ChangeText, toneClass } from '@/components/ChangeText'
 import { movesOf } from '@/domain/moves'
 import { writeChange, writeValue } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
-import { pointing, type Preview } from '@/stores/pointed'
+import { pointing } from '@/stores/pointed'
 import { useMeasuredFrom, useShownColumns } from './list'
 
 export interface OptionRowProps {
@@ -28,8 +28,6 @@ export interface OptionRowProps {
   isDimmed?: boolean
   nameClass?: string
   card?: ReactNode
-  /** For the table, while the mouse is on it. */
-  preview?: Preview | false
   /** Its node on the tree. */
   node?: number
   onPick?: () => void
@@ -40,14 +38,10 @@ export function OptionRow(row: OptionRowProps) {
   const { name, moves = {}, state, onPick } = row
   const { names } = useBuild()
   const { columns, hasPoints, skill } = useShownColumns()
-  const { makePreview, base } = useMeasuredFrom()
+  const { base } = useMeasuredFrom()
   const isTested = state === 'tested'
   const isYours = state === 'yours'
-  // What you test already has its own row in the table.
-  const preview =
-    row.preview ??
-    (!isTested && !isYours && typeof name === 'string' && makePreview(name, moves.diff))
-  const about = { card: row.card, node: row.node, preview: preview || undefined }
+  const about = { card: row.card, node: row.node }
   const chips = isYours ? [] : movesOf(moves, [], names).filter((id) => !columns.includes(id))
   const hasBelow = chips.length > 0 || !!row.warn || !!row.notes?.length || !!row.text
   return (

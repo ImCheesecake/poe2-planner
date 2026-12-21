@@ -24,7 +24,7 @@ interface ItemStatsProps {
 }
 /** What each line of the item gives you, and what else could be on it. */
 export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
-  const { numbers, picked, names } = useBuild()
+  const { picked, names } = useBuild()
   const socketName = useSocketName()
   const testItem = useTestItem()
   const [typed, setTyped] = useState('')
@@ -101,7 +101,6 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
             }
             side={line.off && 'Taken off'}
             moves={line}
-            preview={false}
             warn={
               line.unread
                 ? "PoB2 doesn't count this."
@@ -143,9 +142,6 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
               </span>
             }
             moves={other}
-            preview={
-              numbers && { name: other.text, diff: other.diff, from: numbers.after, gone: [] }
-            }
             onPick={() => put({ off: other.off, add: other.add })}
           />
         ))}

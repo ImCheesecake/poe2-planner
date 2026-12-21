@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import type { Moves } from '@/engine/types'
 import { changePage } from '@/stores/page'
 import { changePlan } from '@/stores/plans'
+import { NumberHelp } from '@/features/numbers/NumberHelp'
 import { AddNumber } from './AddNumber'
 import { useSortBy } from './columns'
 import { ListViewContext, useShownColumns, type ListView } from './list'
@@ -92,8 +93,9 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
           const { name } = names.nameOf(id)
           const isExtra = extra.includes(id)
           return (
-            <span key={id} className="relative flex flex-col items-end">
+            <span key={id} className="relative flex items-end justify-end">
               {head(id, name, names.sayName(id))}
+              <NumberHelp id={id} name={name} />
               {isExtra && (
                 <Button
                   variant="ghost"

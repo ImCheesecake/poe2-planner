@@ -6,7 +6,6 @@ import { supportsOn, type Test } from '@/domain/tests'
 import type { SupportSet } from '@/engine/types'
 import { ComingGroup, OptionGroup } from '../list/OptionGroup'
 import { OptionRow } from '../list/OptionRow'
-import { useMeasuredFrom } from '../list/list'
 import { usePutSupport } from './usePutSupport'
 
 interface SupportSetsProps {
@@ -46,7 +45,6 @@ interface SetRowProps extends Omit<SupportSetsProps, 'sets'> {
 function SetRow({ skill, sockets, set, bare, open }: SetRowProps) {
   const { gems, waits } = set
   const { tests, picked } = useBuild()
-  const { makePreview } = useMeasuredFrom()
   const { change } = usePutSupport(skill, open)
   const has = (id?: string) => gems.some((gem) => gem.id === id)
   const filled = sockets.filter(({ gem }) => gem)
@@ -71,7 +69,6 @@ function SetRow({ skill, sockets, set, bare, open }: SetRowProps) {
         ...better.map((wait) => `${sayWait(wait)}.`),
         ...(lost.length ? [`Takes out ${lost.join(', ')}.`] : []),
       ]}
-      preview={!isIn && makePreview('This set', set.diff)}
       onPick={isYours ? undefined : () => change(isIn ? bare : putSet(tests, skill, sockets, gems))}
     />
   )
