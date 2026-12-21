@@ -722,7 +722,8 @@ end
 function OPS.numbers()
 	local found = {}
 	for index, group in ipairs(build.skillsTab.socketGroupList) do
-		local name = group.displayLabel
+		-- PoB2 names a group after every skill in it, like "Spellslinger, Skyfall". The page knows it by the first.
+		local name = group.displayLabel and group.displayLabel:match("^[^,]+")
 		local entry, _, parts = gems.partsOf(group)
 		if name and entry and findSkill(name) == index then
 			local before = partOf(name)
