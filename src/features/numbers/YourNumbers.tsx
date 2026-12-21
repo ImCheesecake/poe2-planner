@@ -42,7 +42,7 @@ export function YourNumbers({ className }: { className?: string }) {
         </Status>
       )}
       {numbers && !error && (
-        <div className="min-h-0 scrolls">
+        <div className="@container min-h-0 scrolls">
           <NumbersTable numbers={numbers} />
         </div>
       )}

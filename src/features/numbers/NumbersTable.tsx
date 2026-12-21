@@ -175,9 +175,11 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
           <TableRow className="border-0 hover:bg-transparent">
             <TableCell
               colSpan={span}
-              className="border-t border-dashed px-2 py-1 text-muted-foreground italic"
+              className="border-t border-dashed p-0 text-muted-foreground italic"
             >
-              Point at a support, an item or a node to see what it changes here.
+              <span className="in-view block px-2 py-1 whitespace-normal">
+                Point at a support, an item or a node to see what it changes here.
+              </span>
             </TableCell>
           </TableRow>
         )}
