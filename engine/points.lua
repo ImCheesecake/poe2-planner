@@ -25,7 +25,7 @@ local function unchoose(node)
 	build.spec:ReplaceNode(node, build.spec.tree.nodes[node.id])
 end
 
--- PoB2 0.26.0 can't read "Chosen Skill has ... no Reservation" (Target: Cadigan's Forge) and would take Spirit for the skill.
+-- PoB2 0.27.0 can't read "Chosen Skill has ... no Reservation" (Target: Cadigan's Forge) and would take Spirit for the skill.
 -- It reads every node again after a change in the tree, so this comes before each measurement.
 function points.dropReservations()
 	for _, node in pairs(build.spec.allocNodes) do

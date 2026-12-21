@@ -1,4 +1,4 @@
--- Damage that supports give and PoB2 0.26.0 doesn't read. The key is the game's name for the stat, the value is what it does
+-- Damage that supports give and PoB2 0.27.0 doesn't read. The key is the game's name for the stat, the value is what it does
 -- in PoB2's words. Left out: what depends on a count nobody can know, like a bonus per trap or per metre.
 local function mod(name, type, flags, keywords, ...)
 	return { name = name, type = type, flags = flags or 0, keywordFlags = keywords or 0, ... }
@@ -16,8 +16,6 @@ return {
 	["support_long_fuse_detonation_damage_+%_final"] = { mod("Damage", "MORE") },
 	["support_attack_skills_elemental_damage_+%_final"] = { mod("ElementalDamage", "MORE", ModFlag.Attack) },
 	["support_chain_reaction_damage_+%_final"] = { mod("Damage", "MORE", 0, KeywordFlag.Trap) },
-	["support_stronger_ignites_hit_damage_+%_final"] = { mod("Damage", "MORE", ModFlag.Hit) },
-	["support_stronger_ignites_ignite_effect_+%_final"] = { mod("AilmentMagnitude", "MORE", 0, KeywordFlag.Ignite) },
 	-- what the enemy takes
 	["pinned_enemies_have_physical_damage_taken_+%"] = { mod("PhysicalDamageTaken", "INC", 0, 0, debuff("Sitting Duck"), you("Pinned")) },
 	["support_physical_damage_taken_while_bleeding_+%"] = { mod("PhysicalDamageTaken", "INC", 0, 0, debuff("Open Wound"), you("Bleeding")) },

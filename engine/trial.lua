@@ -378,7 +378,7 @@ local function measure()
 	if also[1] then output.also = alsoOf({}) end
 	calculate = function(override)
 		goOn()
-		-- PoB2 0.26.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
+		-- PoB2 0.27.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
 		GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
 		local result = flasks.add(whatIf(override), override)
 		result.skillIsMissing = index == nil or nil

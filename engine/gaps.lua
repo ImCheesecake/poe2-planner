@@ -1,4 +1,4 @@
--- What PoB2 0.26.0 leaves out of the game's data. Every part looks whether it is still needed, so a PoB2 that fills a gap
+-- What PoB2 0.27.0 leaves out of the game's data. Every part looks whether it is still needed, so a PoB2 that fills a gap
 -- itself is left alone.
 local gaps = {}
 
@@ -11,8 +11,9 @@ local function countHazardDamage()
 	end
 end
 
--- 323 damage parts of player skills come without flags, and PoB2 only fills in that they are attacks. "Area Damage" then does nothing
--- to a trap, and "Spell Damage" nothing to Eternal Screams. The game's own stats and tags say what they are.
+-- Damage parts of player skills that come without flags, which PoB2 only fills in as attacks: 323 in PoB2 0.26.0, where "Area
+-- Damage" did nothing to a trap, and 2 in 0.27.0, Minion Instability and Midnight Zenith. The game's own stats and tags say what
+-- they are.
 local STAT_FLAGS = { is_area_damage = "area", base_is_projectile = "projectile" }
 local function fillFlags()
 	for _, skill in pairs(data.skills) do
