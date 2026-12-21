@@ -51,6 +51,11 @@ describe('writeValue', () => {
     expect(writeValue(info({ digits: 1, scale: 'pc', unit: '%' }), 0.089)).toBe('8.9%')
     expect(writeValue(info({ digits: 0, scale: 'mod', unit: '%' }), 1.25)).toBe('25%')
   })
+  it('writes a time of a minute or more in minutes, hours or days', () => {
+    const time = info({ digits: 2, unit: 's' })
+    expect(writeValue(time, 59.994)).toBe('59.99 s')
+    expect(writeValue(time, 592097.2)).toBe('6.9 days')
+  })
 })
 
 describe('writeChange', () => {
@@ -65,6 +70,10 @@ describe('writeChange', () => {
       text: '-0.33 s',
       tone: 'better',
     })
+  })
+  it('writes a long time in minutes, hours or days', () => {
+    const time = info({ better: 'down', digits: 2, unit: 's' })
+    expect(writeChange(time, -212547.71)).toEqual({ text: '-2.5 days', tone: 'better' })
   })
 })
 

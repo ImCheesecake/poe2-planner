@@ -1,3 +1,5 @@
+import { writeLongTime } from './times'
+
 /**
  * Every number PoB2 shows for a build, by id: "Key" for the character, "Skill|part|Key" for a part of a skill, and
  * "Skill|part|minion:Key" for one of its minions. The names, sections and ways of writing come from PoB2 (engine/numbers.lua).
@@ -97,8 +99,10 @@ const digitsOf = (info: NumberInfo, value: number) =>
     maximumFractionDigits: info.digits,
   })
 
-export const writeValue = (info: NumberInfo, value: number) =>
-  digitsOf(info, scaled(info, value)) + unitOf(info)
+const amountOf = (info: NumberInfo, value: number) =>
+  (info.unit === 's' && writeLongTime(value)) || digitsOf(info, value) + unitOf(info)
+
+export const writeValue = (info: NumberInfo, value: number) => amountOf(info, scaled(info, value))
 
 export interface Change {
   text: string
@@ -106,9 +110,9 @@ export interface Change {
 }
 /** A change as it is shown. The text is empty when it rounds to nothing. */
 export function writeChange(info: NumberInfo, value = 0): Change {
-  const digits = digitsOf(info, Math.abs(scaledChange(info, value)))
-  if (!/[1-9]/.test(digits)) return { text: '' }
-  const text = (value > 0 ? '+' : '-') + digits + unitOf(info)
+  const size = Math.abs(scaledChange(info, value))
+  if (!/[1-9]/.test(digitsOf(info, size))) return { text: '' }
+  const text = (value > 0 ? '+' : '-') + amountOf(info, size)
   if (!info.better) return { text }
   return { text, tone: value > 0 === (info.better === 'up') ? 'better' : 'worse' }
 }

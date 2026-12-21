@@ -1,6 +1,7 @@
 import type { OwnSkill, Shortage, WornItem } from '@/engine/types'
 
-export const count = (amount: number, what: string) => `${amount} ${what}${amount === 1 ? '' : 's'}`
+export const count = (amount: number, what: string) =>
+  `${amount.toLocaleString('en-US')} ${what}${amount === 1 ? '' : 's'}`
 
 export const listed = (names: string[]) =>
   names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
