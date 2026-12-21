@@ -14,8 +14,8 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
 
 /**
  * A column for each number you picked, or put in the lists, that any of these rows moves, and one for each number most rows
- * move, so that is said once instead of under every row. A list about a skill also has one for the damage of each part of
- * it, as the table has for the main skill. None for a number you took out. The columns of one part of a skill stand
+ * move, so that is said once instead of under every row. A list about a skill opens with the damage of each part of it,
+ * as the table opens with the main skill's. None for a number you took out. The columns of one part of a skill stand
  * together, with room between parts.
  */
 export function useListView(
@@ -30,7 +30,7 @@ export function useListView(
     : skillPartsOf([...picked, ...extra]).filter((part) => part.skill === skill)
   const damage = about.skill ? parts.map((part) => `${prefixOf(part)}damage`) : []
   const isShown = (id: string) => !hidden.includes(id)
-  const moved = [...new Set([...picked, ...damage, ...extra])]
+  const moved = [...new Set([...damage, ...picked, ...extra])]
     .filter(isShown)
     .filter(movesIn(names, rows))
   const chosen = byGroup(moved, names)
