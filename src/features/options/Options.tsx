@@ -1,5 +1,5 @@
 import { useBuild } from '@/build/build'
-import { usePage, type Selection } from '@/stores/page'
+import { isItemBesideTree, usePage, type Selection } from '@/stores/page'
 import { ItemOptions } from './items/ItemOptions'
 import { NodeOptions } from './nodes/NodeOptions'
 import { ExtraSkillOptions, SkillInsteadOptions } from './SkillOptions'
@@ -26,7 +26,7 @@ export function Options() {
   const chosen = usePage((page) => page.selection)
   const isOwn = chosen?.kind !== 'skill' || me.skills.some(({ name }) => name === chosen.instead)
   const selection = isOwn ? chosen : null
-  if (view === 'tree' && selection?.kind !== 'item') return <NodeOptions />
+  if (view === 'tree' && !isItemBesideTree({ view, selection })) return <NodeOptions />
   const shown = selection ?? { kind: 'supports', skill: main }
   const key = keyOf(shown)
   switch (shown.kind) {

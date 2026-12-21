@@ -71,6 +71,10 @@ export const usePage = create<Page>()(
   )
 )
 
+/** Next to the tree only the list of an item you clicked takes the place of the nodes. */
+export const isItemBesideTree = ({ view, selection }: Pick<Page, 'view' | 'selection'>) =>
+  view === 'tree' && selection?.kind === 'item'
+
 export function changePage(change: Partial<Page>) {
   unpoint()
   usePage.setState(change)

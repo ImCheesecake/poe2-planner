@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { Panel, Status } from '@/components/Panel'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
-import { changePage, usePage } from '@/stores/page'
+import { changePage, isItemBesideTree, usePage } from '@/stores/page'
 import { OPTIONS_ID } from '../open-place'
 
 interface OptionListProps {
@@ -44,7 +44,7 @@ interface OptionHeaderProps {
   children?: ReactNode
 }
 export function OptionHeader({ title, note, picture, children }: OptionHeaderProps) {
-  const isBesideTree = usePage(({ view, selection }) => view === 'tree' && !!selection)
+  const isBesideTree = usePage(isItemBesideTree)
   useEffect(() => {
     usePage.setState({ listTitle: title })
   }, [title])
