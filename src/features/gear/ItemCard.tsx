@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
 import { useLooseItem } from '@/build/answers'
 import { useBuild } from '@/build/build'
-import { differencesOf, sayDifference, sayDifferences } from '@/domain/stats'
+import { sayMoves } from '@/domain/moves'
+import type { Names } from '@/domain/names'
 import { itemIn } from '@/domain/tests'
 import { sayShortage } from '@/domain/words'
 import type { MeasuredItem, Rarity, WornItem } from '@/engine/types'
@@ -10,14 +11,13 @@ import { wornIn } from './worn'
 
 const rarityOf = (rarity: string) => rarity.toLowerCase() as Rarity
 
-const lineWorth = ({ lines }: MeasuredItem) =>
+const lineWorth = ({ lines }: MeasuredItem, picked: string[], names: Names) =>
   new Map(
-    lines
-      .filter(({ unread, diff }) => unread || differencesOf(diff).length)
-      .map(({ text, unread, diff }) => [
-        text,
-        unread ? "PoB2 doesn't count this" : sayDifferences(diff),
-      ])
+    lines.flatMap((line): [string, string][] => {
+      if (line.unread) return [[line.text, "PoB2 doesn't count this"]]
+      const says = sayMoves(line, picked, names)
+      return says.length ? [[line.text, says.join(', ')]] : []
+    })
   )
 
 /** The line between the parts, in the colour of the rarity. */
@@ -57,7 +57,8 @@ const Part = ({ lines, worth, rarity, className }: PartProps) =>
 
 /** An item you wear, the way the game shows it, with what each line does for you. */
 function WornCard({ item, measured }: { item: WornItem; measured?: MeasuredItem }) {
-  const part = { worth: measured && lineWorth(measured), rarity: item.rarity }
+  const { picked, names } = useBuild()
+  const part = { worth: measured && lineWorth(measured, picked, names), rarity: item.rarity }
   return (
     <Card look={item.rarity} name={item.name} base={item.base}>
       <div className="flex flex-col text-muted-foreground">
@@ -88,20 +89,21 @@ const Hints = ({ lines }: { lines: ReactNode[] }) => (
 )
 
 function MeasuredCard({ item }: { item: MeasuredItem }) {
+  const { picked, names } = useBuild()
   const rarity = rarityOf(item.rarity)
   return (
     <Card look={rarity} name={item.name} base={item.base}>
       {item.level > 0 && <span className="text-muted-foreground">Requires Level {item.level}</span>}
       <Part
         lines={item.lines.map(({ text }) => text)}
-        worth={lineWorth(item)}
+        worth={lineWorth(item, picked, names)}
         rarity={rarity}
         className="text-modifier"
       />
       <Hints
         lines={[
           `Instead of ${item.instead || 'nothing'}`,
-          ...differencesOf(item.diff).map(sayDifference),
+          ...sayMoves(item, picked, names),
           sayShortage(item.short),
         ].filter(Boolean)}
       />

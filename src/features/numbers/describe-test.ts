@@ -1,6 +1,5 @@
 import { CAUTION, isJewel, POINTS } from '@/domain/game'
 import { sayWaitAgainst } from '@/domain/situations'
-import type { Diff } from '@/domain/stats'
 import type { Test } from '@/domain/tests'
 import { count, sayNotCounted } from '@/domain/words'
 import type { Change, Measurement } from '@/engine/types'
@@ -9,7 +8,8 @@ interface About {
   /** The skill the numbers are about. */
   main: string
   measured?: Measurement
-  diff?: Diff
+  /** What the test does to the damage of that skill. */
+  damage?: number
   socketName: (slot: string) => string
 }
 
@@ -35,9 +35,7 @@ function sayChange({ change, replaces }: Test, about: About) {
   switch (change.kind) {
     case 'support': {
       const place = replaces ? `instead of ${replaces}` : 'in an empty socket'
-      const waits = (about.measured?.waits ?? []).map((wait) =>
-        sayWaitAgainst(wait, about.diff?.damage)
-      )
+      const waits = (about.measured?.waits ?? []).map((wait) => sayWaitAgainst(wait, about.damage))
       return [change.skill === about.main ? place : `${place} on ${change.skill}`, ...waits].join(
         '. '
       )

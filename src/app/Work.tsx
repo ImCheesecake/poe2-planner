@@ -1,10 +1,10 @@
 import { cn } from 'cn'
 import { useBuild } from '@/build/build'
 import { Gear } from '@/features/gear/Gear'
+import { YourNumbers } from '@/features/numbers/YourNumbers'
 import { PastedItems } from '@/features/gear/PastedItems'
 import { Options } from '@/features/options/Options'
 import { Skills } from '@/features/skills/Skills'
-import { StatDifferences } from '@/features/stats/StatDifferences'
 import { Tree } from '@/features/tree/Tree'
 import { usePage } from '@/stores/page'
 import { usePasteItems } from './usePasteAnywhere'
@@ -27,7 +27,7 @@ export function Work() {
         LAYOUTS[view]
       )}
     >
-      <StatDifferences className="[grid-area:table]" />
+      <YourNumbers className="[grid-area:table]" />
       <div className="flex min-h-0 flex-col gap-2.5 [grid-area:left] lg:[container-type:size]">
         <Gear />
         <PastedItems />

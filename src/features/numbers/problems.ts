@@ -1,6 +1,5 @@
 import type { Build } from '@/build/build'
 import { POINTS, SPENDS } from '@/domain/game'
-import { isOtherDamage } from '@/domain/stats'
 import { groupOf, skillInstead } from '@/domain/tests'
 import { count, listed, sayShortage, sentences } from '@/domain/words'
 import type { Numbers } from '@/engine/types'
@@ -22,12 +21,13 @@ function sayTooManyPoints({ points }: Numbers) {
   const { one, most } = POINTS[over]
   return `That is ${count(points[over] ?? 0, one)}, the game gives ${most}.`
 }
-function sayMissingDamage({ now, after, missing }: Numbers, { main, setup }: Build) {
-  if (missing) return ''
-  if (!after.damage) return `PoB2 has no damage number for ${main}.`
+function sayMissingDamage({ now, after, per, prefix, missing }: Numbers, { main, setup }: Build) {
+  const damage = `${prefix}damage`
+  if (missing || !(damage in now || damage in after)) return ''
+  if (!after[damage]) return `PoB2 has no damage number for ${main}.`
   return (
-    isOtherDamage(after, now) &&
-    `PoB2 counts ${main} a ${after.per} and ${setup.skill} a ${now.per}, so there is no difference in damage.`
+    per.now !== per.after &&
+    `PoB2 counts ${main} a ${per.after} and ${setup.skill} a ${per.now}, so there is no difference in damage.`
   )
 }
 

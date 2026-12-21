@@ -1,7 +1,7 @@
 import { useBuild } from '@/build/build'
 import { GemPicture } from '@/components/Sprite'
 import { CAUTION } from '@/domain/game'
-import { isOtherDamage, type Stats } from '@/domain/stats'
+import type { Values } from '@/domain/numbers'
 import { sayShortage, sentences } from '@/domain/words'
 import type { SkillOption } from '@/engine/types'
 import { TextCard } from '@/features/card/Card'
@@ -9,12 +9,12 @@ import { OptionRow } from './list/OptionRow'
 
 const whole = (value: number) => Math.round(value).toLocaleString('en-US')
 
-/** What it does itself, when the column doesn't say that. */
+/** What it does itself, when no column says that. */
 function sayOwnDamage({ damage, per, minion }: SkillOption, isInColumn: boolean) {
   if (damage) return !isInColumn && `Does ${whole(damage)} damage a ${per} itself.`
   return !!minion && `One of its minions does ${whole(minion)} damage a second.`
 }
-function warningFor({ name, short, diff, weapons }: SkillOption, now?: Stats) {
+function warningFor({ name, short, diff, weapons }: SkillOption, now?: Values) {
   const taken = diff?.SpiritUnreserved ?? 0
   const left = (now?.SpiritUnreserved ?? 0) + taken
   return sentences([
@@ -27,25 +27,28 @@ function warningFor({ name, short, diff, weapons }: SkillOption, now?: Stats) {
 
 interface SkillOptionRowProps {
   skill: SkillOption
-  instead?: string
   isTested: boolean
+  /** A column shows its damage. */
+  isInColumn?: boolean
   onPick: () => void
 }
-export function SkillOptionRow({ skill, instead, isTested, onPick }: SkillOptionRowProps) {
-  const { setup, numbers } = useBuild()
-  const { name, level, text, diff, per } = skill
-  const now = numbers?.now
-  const isMain = instead === setup.skill
-  const isOther = !!now && isOtherDamage({ per }, now)
+export function SkillOptionRow({
+  skill,
+  isTested,
+  isInColumn = false,
+  onPick,
+}: SkillOptionRowProps) {
+  const { numbers } = useBuild()
+  const { name, level, text } = skill
   return (
     <OptionRow
       name={name}
       picture={<GemPicture name={name} className="size-8.5" />}
-      diff={isMain && isOther ? { ...diff, damage: 0 } : diff}
+      moves={skill}
       state={isTested ? 'tested' : undefined}
       side={isTested ? 'Testing' : `Level ${level}`}
-      warn={warningFor(skill, now)}
-      text={sentences([sayOwnDamage(skill, isMain && !isOther), text])}
+      warn={warningFor(skill, numbers?.now)}
+      text={sentences([sayOwnDamage(skill, isInColumn), text])}
       card={<TextCard look="gem" name={name} about={`Level ${level}`} lines={[text]} />}
       onPick={onPick}
     />

@@ -1,4 +1,6 @@
 import { createContext, use } from 'react'
+import type { Names } from '@/domain/names'
+import type { Sidebar, SkillNumbers } from '@/domain/numbers'
 import type { Test } from '@/domain/tests'
 import type { Me, Numbers } from '@/engine/types'
 import type { Character } from '@/stores/characters'
@@ -14,6 +16,15 @@ export interface Build {
   setup: Setup
   /** The skill the numbers are about, with your tests. */
   main: string
+  /** The numbers you picked, by id, named after a skill that takes the place of yours. */
+  picked: string[]
+  /** The numbers only the lists show. */
+  extra: string[]
+  names: Names
+  /** Every part of every skill, with your tests. */
+  skills?: SkillNumbers[]
+  /** The numbers of the character PoB2's sidebar shows. */
+  you?: Sidebar
   /** The last numbers of the whole. */
   numbers?: Numbers
   /** Whether those are the numbers of what you test now. */

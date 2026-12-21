@@ -1,5 +1,4 @@
 import type { Wait } from '@/engine/types'
-import { differenceOf } from './stats'
 
 /** PoB2's names for a situation, where its own words don't read well. */
 const SITUATIONS: Record<string, string> = {
@@ -49,12 +48,11 @@ export const saySituation = (name: string) =>
     .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
     .toLowerCase()
 
-/** What a support does once its situation is there. */
-export function sayWait({ name, damage, worth }: Wait) {
-  const [, survival] = worth
-  const gain =
-    differenceOf({ damage }, 'damage').text ||
-    (survival ? `${survival > 0 ? '+' : ''}${survival}% survival` : 'Nothing')
+const whole = (value: number) => Math.round(Math.abs(value)).toLocaleString('en-US')
+/** What a support does to the damage of its skill once its situation is there. */
+export function sayWait({ name, damage = 0 }: Wait) {
+  const rounded = Math.round(damage)
+  const gain = rounded ? `Damage ${rounded > 0 ? '+' : '-'}${whole(damage)}` : 'No more damage'
   return `${gain} with ${saySituation(name)}`
 }
 

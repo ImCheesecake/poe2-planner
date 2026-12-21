@@ -188,18 +188,19 @@ function gems.situations(gem)
 	return found
 end
 
--- Whether a support has a stat about damage that PoB2 can't read, so its number misses something.
-local ABOUT_SOMETHING_ELSE = { "leech", "radius", "stun", "duration", "guard", "rage", "redirected", "roll", "armour_break", "daze", "regeneration", "can_only" }
-function gems.missesDamage(gem)
-	local misses = false
-	eachStat(gem, function(name, map)
-		if map or not name:find("damage") then return end
-		for _, word in ipairs(ABOUT_SOMETHING_ELSE) do
-			if name:find(word) then return end
+-- The game's lines for what a gem does that PoB2 has no meaning for, in its maps or ours (unread.lua), about anything.
+function gems.unread(gem)
+	local lines, effect = {}, gem.grantedEffect
+	for _, set in ipairs(effect.statSets or {}) do
+		local missing, any = {}, false
+		for name, value in pairs(calcLib.buildSkillInstanceStats(gems.instance(gem), effect, set)) do
+			if value ~= 0 and not set.statMap[name] and not data.skillStatMap[name] then missing[name], any = value, true end
 		end
-		misses = true
-	end)
-	return misses
+		if any then
+			for _, line in ipairs(build.data.describeStats(missing, set.statDescriptionScope)) do lines[#lines + 1] = line end
+		end
+	end
+	return lines[1] and lines or nil
 end
 
 return gems

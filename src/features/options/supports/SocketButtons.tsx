@@ -1,27 +1,26 @@
 import { cn } from 'cn'
 import { useBuild } from '@/build/build'
-import { toneClass } from '@/components/DifferenceText'
+import { toneClass } from '@/components/ChangeText'
 import { GemPicture } from '@/components/Sprite'
 import { NameAndNote } from '@/components/NameAndNote'
+import { movesOf } from '@/domain/moves'
+import type { Names } from '@/domain/names'
+import { writeChange } from '@/domain/numbers'
 import { sayWait } from '@/domain/situations'
 import type { Socket } from '@/domain/sockets'
-import { differencesOf, sayDifference } from '@/domain/stats'
 import type { Support } from '@/engine/types'
 import { SupportCard } from '@/features/skills/SupportCard'
 import { changePage } from '@/stores/page'
 import { pointing } from '@/stores/pointed'
 
-export const sayNothing = (skill: string, main: string) =>
-  skill === main ? 'No number in PoB2' : `Doesn't change ${main}`
-
-/** The most important thing a support does for you. */
-function worthOf(support: Support | undefined, nothing: string) {
+/** The first number you picked that a support moves, or else the first PoB2 would show. */
+function worthOf(support: Support | undefined, skill: string, picked: string[], names: Names) {
   const wait = support?.waits?.[0]
   if (wait) return { text: sayWait(wait) }
-  const gains = differencesOf(support?.diff)
-  const first = gains.find(({ key }) => key === 'damage' || key === 'TotalEHP') ?? gains[0]
-  if (first) return { text: sayDifference(first), tone: first.tone }
-  return { text: support ? nothing : '' }
+  const [first] = support ? movesOf(support, picked, names) : []
+  if (!first) return { text: support ? 'No number PoB2 counts' : '' }
+  const change = writeChange(names.infoOf(first)!, support?.diff?.[first])
+  return { text: `${names.sayName(first, skill)} ${change.text}`, tone: change.tone }
 }
 
 interface SocketButtonsProps {
@@ -33,7 +32,7 @@ interface SocketButtonsProps {
 }
 /** The sockets of the skill. The list below is about the one that is pressed. */
 export function SocketButtons({ skill, sockets, open, worth }: SocketButtonsProps) {
-  const { main } = useBuild()
+  const { picked, names } = useBuild()
   return (
     <div
       role="group"
@@ -42,7 +41,7 @@ export function SocketButtons({ skill, sockets, open, worth }: SocketButtonsProp
     >
       {sockets.map(({ key, gem, test }) => {
         const support = worth.find(({ id }) => id === gem?.id)
-        const { text, tone } = gem ? worthOf(support, sayNothing(skill, main)) : { text: '' }
+        const { text, tone } = gem ? worthOf(support, skill, picked, names) : { text: '' }
         return (
           <button
             key={key}

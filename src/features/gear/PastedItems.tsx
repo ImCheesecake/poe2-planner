@@ -2,14 +2,15 @@ import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
 import { useLooseItems } from '@/build/answers'
 import { useBuild } from '@/build/build'
-import { DifferenceText } from '@/components/DifferenceText'
+import { ChangeText } from '@/components/ChangeText'
 import { ItemImage } from '@/components/ItemImage'
 import { NameAndNote } from '@/components/NameAndNote'
 import { Status } from '@/components/Panel'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { itemPicture } from '@/domain/pictures'
-import { differenceOf } from '@/domain/stats'
+import { movesOf } from '@/domain/moves'
+import { writeChange } from '@/domain/numbers'
 import { count, sayNotCounted, sayShortage } from '@/domain/words'
 import type { MeasuredItem } from '@/engine/types'
 import { openPlace } from '@/features/options/open-place'
@@ -85,9 +86,10 @@ function sayAbout(item?: MeasuredItem) {
 }
 
 function PastedRow({ item, measured }: { item: PastedItem; measured?: MeasuredItem }) {
-  const { tests } = useBuild()
+  const { tests, picked, names } = useBuild()
   const pasteItem = usePasteItem()
   const isDimmed = useDimmed(item.text)
+  const moved = measured ? movesOf(measured, picked, names).slice(0, 2) : []
   const tested = tests.find((test) => test.pasted === item.id)
   const name = measured?.name ?? item.text.match(/Rarity: .*\n(.*)/)?.[1] ?? 'Item'
   const picture = measured && itemPicture(measured.name, measured.on)
@@ -116,13 +118,11 @@ function PastedRow({ item, measured }: { item: PastedItem; measured?: MeasuredIt
         </span>
         <NameAndNote name={name} note={sayAbout(measured)} />
         <span className="grid justify-items-end leading-tight">
-          {(['damage', 'TotalEHP'] as const).map((key) => (
-            <DifferenceText
-              key={key}
-              stat={key}
-              difference={differenceOf(measured?.diff, key)}
-              className="min-h-[1.2em]"
-            />
+          {moved.map((id) => (
+            <span key={id}>
+              <ChangeText change={writeChange(names.infoOf(id)!, measured?.diff?.[id])} />{' '}
+              <span className="text-muted-foreground">{names.nameOf(id).name}</span>
+            </span>
           ))}
         </span>
       </button>

@@ -1,13 +1,13 @@
 import type { FocusEvent, PointerEvent, ReactNode } from 'react'
 import { create } from 'zustand'
-import type { Diff, Stats } from '@/domain/stats'
+import type { Values } from '@/domain/numbers'
 
 /** What a change would do to the table, while you point at it. */
 export interface Preview {
   name: string
-  diff?: Diff
+  diff?: Values
   /** The numbers it is measured from. */
-  from: Stats
+  from: Values
   /** The tests it would replace. */
   gone: string[]
 }

@@ -1,0 +1,195 @@
+import { cn } from 'cn'
+import { XIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useBuild, useChangeTests } from '@/build/build'
+import { ChangeText } from '@/components/ChangeText'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { inGroups } from '@/domain/names'
+import { subtract, writeChange, writeValue, type NumberInfo, type Values } from '@/domain/numbers'
+import { stop } from '@/domain/tests'
+import type { Numbers } from '@/engine/types'
+import { usePointed } from '@/stores/pointed'
+import { TestName } from './TestName'
+
+const TONES = {
+  fire: 'text-fire',
+  cold: 'text-cold',
+  lightning: 'text-lightning',
+  chaos: 'text-chaos',
+}
+const CELL = 'border-t px-2.5 py-1 text-right whitespace-nowrap'
+const NAME = 'sticky left-0 z-1 bg-card text-left'
+
+interface Column {
+  id: string
+  info: NumberInfo
+}
+const valueIn = (values: Values) => (column: Column) =>
+  column.id in values ? writeValue(column.info, values[column.id]!) : ''
+const changeIn = (diff?: Values) => (column: Column) => (
+  <ChangeText change={writeChange(column.info, diff?.[column.id])} />
+)
+
+const valueAndChange = (values: Values, diff: Values) => (column: Column) => (
+  <>
+    {valueIn(values)(column)}
+    <span className="block text-sm font-normal">{changeIn(diff)(column)}</span>
+  </>
+)
+
+interface NumbersRowProps {
+  name: ReactNode
+  columns: Column[]
+  cell: (column: Column) => ReactNode
+  end?: ReactNode
+  className?: string
+}
+const NumbersRow = ({ name, columns, cell, end, className }: NumbersRowProps) => (
+  <TableRow className={cn('border-0 hover:bg-transparent', className)}>
+    <TableHead scope="row" className={cn(CELL, NAME, 'h-auto truncate font-normal')}>
+      {name}
+    </TableHead>
+    {columns.map((column) => (
+      <TableCell key={column.id} className={CELL}>
+        {cell(column)}
+      </TableCell>
+    ))}
+    <TableCell className={cn(CELL, 'p-0')}>{end}</TableCell>
+  </TableRow>
+)
+
+/** The numbers you picked: now, what each test changes, what you point at, and all your tests together. */
+export function NumbersTable({ numbers }: { numbers: Numbers }) {
+  const { tests, picked, names, isCurrent } = useBuild()
+  const changeTests = useChangeTests()
+  const preview = usePointed(({ pointed }) => (isCurrent ? pointed?.preview : undefined))
+  const { now, after } = numbers
+  const groups = inGroups(
+    picked.filter((id) => names.infoOf(id)),
+    names
+  )
+  const columns = groups.flatMap(({ ids }) => ids.map((id) => ({ id, info: names.infoOf(id)! })))
+  const rows = tests.map((test, index) => {
+    const measured = isCurrent ? numbers.changes[index] : undefined
+    return {
+      test,
+      measured,
+      diff: measured?.without && subtract(after, measured.without, names.isNever),
+    }
+  })
+  const total = subtract(after, now, names.isNever)
+  const span = columns.length + 2
+
+  return (
+    <Table
+      className="table-fixed border-separate border-spacing-0 tabular-nums"
+      style={{ width: `calc(var(--name) + ${columns.length} * var(--column) + 2rem)` }}
+    >
+      <colgroup>
+        <col className="w-(--name)" />
+        {columns.map(({ id }) => (
+          <col key={id} className="w-(--column)" />
+        ))}
+        <col className="w-8" />
+      </colgroup>
+      <TableHeader>
+        {groups.some(({ group }) => group) && (
+          <TableRow className="border-0 hover:bg-transparent">
+            <TableHead className={cn(NAME, 'h-auto')} />
+            {groups.map(({ group, ids }) => (
+              <TableHead
+                key={ids[0]}
+                colSpan={ids.length}
+                className={cn(
+                  'h-auto px-2.5 pb-0.5 text-center leading-tight font-normal whitespace-normal text-foreground',
+                  group && 'border-b'
+                )}
+              >
+                {group}
+              </TableHead>
+            ))}
+            <TableHead className="h-auto" />
+          </TableRow>
+        )}
+        <TableRow className="border-0 hover:bg-transparent">
+          <TableHead className={cn(NAME, 'h-auto')}>
+            <span className="sr-only">What you test</span>
+          </TableHead>
+          {columns.map(({ id, info }) => (
+            <TableHead
+              key={id}
+              title={names.sayName(id)}
+              className={cn(
+                'h-auto px-2.5 pt-1 pb-1.5 text-right align-bottom text-sm leading-tight font-normal whitespace-normal text-muted-foreground',
+                info.tone && TONES[info.tone]
+              )}
+            >
+              {names.nameOf(id).name}
+            </TableHead>
+          ))}
+          <TableHead className="h-auto">
+            <span className="sr-only">Stop testing</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <NumbersRow name="Now" columns={columns} cell={valueIn(now)} />
+        {rows.map(({ test, measured, diff }) => (
+          <NumbersRow
+            key={test.id}
+            name={<TestName test={test} measured={measured} diff={diff} />}
+            columns={columns}
+            cell={changeIn(diff)}
+            className={cn(
+              preview?.gone.includes(test.id) && 'line-through opacity-40',
+              !isCurrent && 'opacity-45'
+            )}
+            end={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Stop testing ${test.name}`}
+                onClick={() => changeTests(stop(tests, test))}
+              >
+                <XIcon />
+              </Button>
+            }
+          />
+        ))}
+        {preview ? (
+          <NumbersRow
+            name={`Pointing at ${preview.name}`}
+            columns={columns}
+            cell={changeIn(preview.diff)}
+            className="bg-muted italic *:bg-muted"
+          />
+        ) : (
+          <TableRow className="border-0 hover:bg-transparent">
+            <TableCell
+              colSpan={span}
+              className="border-t border-dashed px-2 py-1 text-muted-foreground italic"
+            >
+              Point at a support, an item or a node to see what it changes here.
+            </TableCell>
+          </TableRow>
+        )}
+        {tests.length > 0 && (
+          <NumbersRow
+            name="With your tests"
+            columns={columns}
+            cell={valueAndChange(after, total)}
+            className="bg-muted font-semibold *:bg-muted"
+          />
+        )}
+      </TableBody>
+    </Table>
+  )
+}

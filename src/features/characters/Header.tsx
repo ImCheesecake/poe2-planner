@@ -1,13 +1,10 @@
-import { SelectField } from '@/components/SelectField'
 import { ToggleButtons } from '@/components/ToggleButtons'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import { useBuild } from '@/build/build'
-import { ACTS } from '@/domain/game'
 import { shortDate } from '@/domain/words'
 import type { Character } from '@/stores/characters'
 import { changePage, usePage, type View } from '@/stores/page'
-import { changePlan } from '@/stores/plans'
 import { startAdding, startUpdating, useAdding } from './add-character'
 import { CharacterTabs } from './CharacterTabs'
 
@@ -38,9 +35,8 @@ export function Header({ characters, open, isComplete }: HeaderProps) {
 }
 
 function BuildTools() {
-  const { character, plan, numbers } = useBuild()
+  const { character } = useBuild()
   const view = usePage((page) => page.view)
-  const act = plan.act ?? numbers?.act
   return (
     <>
       <ToggleButtons
@@ -50,18 +46,7 @@ function BuildTools() {
         value={view}
         onChange={(next) => changePage({ view: next, selection: null })}
       />
-      {act && (
-        <label className="ml-auto flex items-center gap-2 text-muted-foreground max-md:ml-0">
-          Resistances as in
-          <SelectField
-            label="Resistances as in"
-            choices={ACTS.map((label, index) => ({ value: index + 1, label }))}
-            value={act}
-            onChange={(next) => changePlan(character.id, { act: next })}
-          />
-        </label>
-      )}
-      <span className="flex items-center gap-2.5 text-sm text-muted-foreground">
+      <span className="ml-auto flex items-center gap-2.5 text-sm text-muted-foreground max-md:ml-0">
         {character.isImport ? 'Imported' : 'Added'} {shortDate(character.time)}
         {!character.isImport && (
           <Button variant="outline" onClick={() => startUpdating(character)}>

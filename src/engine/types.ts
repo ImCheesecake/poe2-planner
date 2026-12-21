@@ -1,4 +1,4 @@
-import type { Diff, Stats } from '@/domain/stats'
+import type { NumberInfo, Per, Sidebar, SkillNumbers, SkillPart, Values } from '@/domain/numbers'
 
 /** The questions PoB2 answers, and its answers. engine/trial.lua has a function for each one. */
 
@@ -23,6 +23,10 @@ export interface Measured {
   when?: string[]
   skip?: string[]
   which?: Record<string, number>
+  /** Other parts of skills whose numbers are wanted too. */
+  also?: SkillPart[]
+  /** PoB2's choice of enemy, like Boss. */
+  enemy?: string
   changes: Change[]
 }
 interface InParts {
@@ -62,6 +66,8 @@ export interface Me {
   enemy: string
   items: Record<string, WornItem>
   skills: OwnSkill[]
+  /** Every number PoB2 shows, with its name and way of writing. */
+  numbers: NumberInfo[]
 }
 
 type Rect = [x: number, y: number, width: number, height: number]
@@ -96,11 +102,15 @@ export interface SkillGroup {
 export interface Wait {
   name: string
   damage?: number
-  worth: [damage: number, survival: number]
+}
+/** What a change does: every number that moved, and the ones PoB2's own tooltip would show, in its order. */
+export interface Moves {
+  diff?: Values
+  shown?: string[]
 }
 export interface Measurement {
   name: string
-  without?: Stats
+  without?: Values
   error?: string
   waits?: Wait[]
   loses?: string[]
@@ -115,8 +125,15 @@ export interface Measurement {
   colour?: PointColour
 }
 export interface Numbers {
-  now: Stats
-  after: Stats
+  now: Values
+  after: Values
+  per: { now: Per; after: Per }
+  /** The part of the skill the numbers are about, as its ids begin: "Exsanguinate|1|". */
+  prefix: string
+  enemy: string
+  enemies: { value: string; label: string }[]
+  /** The boxes ticked in the character's PoB2 settings, with PoB2's words. */
+  ticked: { name: string; label: string; on: boolean }[]
   act: number
   set: number
   sets: number
@@ -127,7 +144,6 @@ export interface Numbers {
   missing?: boolean
   changes: Measurement[]
   groups: SkillGroup[]
-  parts?: { id: number; name: string }[]
   counted: { name: string; on: boolean }[]
   sockets: { id: number; slot: string; item?: string; on?: string }[]
   points: Record<'normal' | 'ascendancy', number> & Partial<Record<PointColour, number>>
@@ -137,46 +153,43 @@ export interface Numbers {
   short: Shortage[]
 }
 
-export interface Support {
+export interface Support extends Moves {
   id: string
   name: string
   tier?: number
   lineage?: boolean
   lines: string[]
   on?: boolean
-  diff?: Diff
   /** What it does in an empty socket. */
-  gives?: Diff
-  alone: [damage: number, survival: number] | []
-  /** The damage it has that PoB2 can't count. */
-  misses?: boolean
+  gives?: Values
+  /** The game's lines for what it does that PoB2 can't count. */
+  unread?: string[]
+  /** The situations it waits for that are on now. */
+  when?: string[]
   clash?: string
-  waits?: (Wait & { diff: Diff; gives?: number })[]
+  waits?: (Wait & Moves & { gives?: number })[]
 }
-export interface SupportSet {
+export interface SupportSet extends Moves {
   gems: { id: string; name: string }[]
-  diff: Diff
   waits?: Wait[]
 }
-export interface TreeOption {
+export interface TreeOption extends Moves {
   id: number
   name: string
   points: number
-  diff: Diff
   text?: string[]
   choice?: string
   option?: number
 }
-export interface SkillOption {
+export interface SkillOption extends Moves {
   id: string
   name: string
   level: number
   tags: string
   text: string
-  diff?: Diff
   damage?: number
   minion?: number
-  per?: 'hit' | 'second'
+  per?: Per
   short?: Shortage[]
   weapons?: string
 }
@@ -186,38 +199,35 @@ interface Wearable {
   short?: Shortage[]
   stops?: { slot: string; name: string }[]
 }
-export interface Unique extends Wearable {
+export interface Unique extends Wearable, Moves {
   name: string
   base: string
   raw: string
   lines: string[]
   unread: string[]
-  diff?: Diff
   version?: { names: string[]; count: number }
 }
-export interface BaseItem {
+export interface BaseItem extends Moves {
   name: string
   level: number
   raw: string
-  stats: Stats
-  diff: Diff
+  stats: Values
   text?: string[]
   when?: string
   /** Only for jewels: the bases it can be on, the stat, and what that does without the points to the socket. */
   on?: string[]
   add?: string[]
-  alone?: Diff
+  alone?: Values
 }
-export interface ItemLine {
+export interface ItemLine extends Moves {
   text: string
-  diff: Diff
   off: boolean
   unread: boolean
   needed?: Shortage[]
   /** Which of the stats you added this is, counted from one. */
   added?: number
 }
-export interface MeasuredItem extends Wearable {
+export interface MeasuredItem extends Wearable, Moves {
   name: string
   base?: string
   on: string
@@ -226,22 +236,18 @@ export interface MeasuredItem extends Wearable {
   slot: string
   instead?: string
   points?: number
-  diff: Diff
   lines: ItemLine[]
-  choices: { slot: string; worn?: string; points?: number; diff: Diff }[]
+  choices: ({ slot: string; worn?: string; points?: number } & Moves)[]
   short: Shortage[]
 }
-export interface ItemStat {
+export interface ItemStat extends Moves {
   text: string
   level: number
   off: number[]
   add: string[]
-  diff: Diff
 }
-export interface NodeWorth {
+export interface NodeWorth extends Moves {
   points: number
-  worth?: [number, number]
-  diff: Diff
   blocked?: boolean
 }
 
@@ -251,7 +257,8 @@ export interface Operations {
   me: [object, Me]
   tree: [object, TreeAnswer]
   try: [Measured, Numbers]
-  sockets: [Measured & { on: string }, { sockets: (Support & { diff: Diff })[] }]
+  numbers: [Measured, { skills: SkillNumbers[]; you: Sidebar }]
+  sockets: [Measured & { on: string }, { sockets: Support[] }]
   supports: [Measured & InParts & { on: string; out?: string }, { supports: Support[] }]
   best: [
     Measured & InParts & { on: string; size: number; tier: number; lineage?: true },

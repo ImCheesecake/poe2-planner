@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useAnswerInParts } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
-import { measurableSkills, NEW_SOCKETS } from '@/build/skills'
+import { NEW_SOCKETS } from '@/build/skills'
 import { GemPicture } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import { extraSkills, makeTest, skillInstead, supportsOn, without } from '@/domain/tests'
 import { search } from '@/domain/words'
+import { moveOnto, prefixOf, skillPartsOf } from '@/domain/numbers'
 import type { SkillOption } from '@/engine/types'
 import { useOpenSupports } from '@/features/skills/useOpenSupports'
 import { changePage } from '@/stores/page'
-import { changePlan } from '@/stores/plans'
+import { useListView, useOrder } from './list/columns'
 import { MeasuredWith } from './list/MeasuredWith'
-import { OptionHeads, orderOf, useRank } from './list/OptionHeads'
+import { ListColumns, OptionHeads } from './list/OptionHeads'
 import { FoldedGroup, OptionGroup } from './list/OptionGroup'
 import { Measuring, NothingFound, OptionHeader, OptionList, OptionSearch } from './list/OptionList'
 import { SkillOptionRow } from './SkillOptionRow'
@@ -20,10 +21,9 @@ const PARTS = 8
 
 /** Another skill in the place of one of yours. */
 export function SkillInsteadOptions({ instead }: { instead: string }) {
-  const { tests, main, setup } = useBuild()
+  const { tests } = useBuild()
   const changeTests = useChangeTests()
   const tested = skillInstead(tests, instead)
-  const isMain = instead === setup.skill
   const name = tested?.name ?? instead
   const others = without(tests, tested, ...supportsOn(tests, name), ...supportsOn(tests, instead))
   const stop = () => changeTests(others)
@@ -31,9 +31,7 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
     <OptionList>
       <OptionHeader
         title={`Instead of ${instead}`}
-        note={
-          isMain ? 'Measured with the supports it can take over' : `The numbers are about ${main}`
-        }
+        note="Each is measured in its place, with the supports it can take over"
         picture={<GemPicture name={name} className="size-11 rounded-[5px]" />}
       >
         {tested && (
@@ -48,12 +46,8 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
           tested={tested?.name}
           others={others}
           instead={instead}
-          title={isMain ? 'With the supports that fit' : 'Change your numbers'}
-          restTitle={
-            isMain
-              ? 'No damage number in PoB2, or they need another weapon'
-              : 'Change no number in PoB2'
-          }
+          title="With the supports that fit"
+          restTitle="No number in PoB2, or they need another weapon"
           onStop={stop}
           onTest={({ id, name: next }) =>
             changeTests([
@@ -72,7 +66,7 @@ const openExtraSkill = (name?: string) =>
 
 /** One more skill next to yours. It has a place of its own, so another one from this list replaces it. */
 export function ExtraSkillOptions({ tested }: { tested?: string }) {
-  const { tests, main } = useBuild()
+  const { tests } = useBuild()
   const changeTests = useChangeTests()
   const test = extraSkills(tests).find(({ name }) => name === tested)
   const others = without(tests, test, ...(test ? supportsOn(tests, test.name) : []))
@@ -80,7 +74,7 @@ export function ExtraSkillOptions({ tested }: { tested?: string }) {
     <OptionList>
       <OptionHeader
         title="One more skill"
-        note={`What it does for ${main}. It gets ${NEW_SOCKETS} sockets`}
+        note={`What it does to your numbers. It gets ${NEW_SOCKETS} sockets`}
       >
         {test && <SkillLinks name={test.name} />}
       </OptionHeader>
@@ -105,23 +99,11 @@ export function ExtraSkillOptions({ tested }: { tested?: string }) {
 }
 
 function SkillLinks({ name }: { name: string }) {
-  const build = useBuild()
   const openSupports = useOpenSupports()
-  const measured = measurableSkills(build).find((each) => each.name === name)
   return (
-    <>
-      {measured && measured.own !== build.setup.skill && (
-        <Button
-          variant="outline"
-          onClick={() => changePlan(build.character.id, { skill: measured.own })}
-        >
-          Show damage of {name}
-        </Button>
-      )}
-      <Button variant="outline" onClick={() => openSupports(name)}>
-        Supports for {name}
-      </Button>
-    </>
+    <Button variant="outline" onClick={() => openSupports(name)}>
+      Supports for {name}
+    </Button>
   )
 }
 
@@ -136,29 +118,40 @@ interface SkillGroupsProps {
 }
 function SkillGroups(props: SkillGroupsProps) {
   const { tested, others, instead, title, restTitle, onStop, onTest } = props
-  const rank = useRank('plain')
+  const { picked } = useBuild()
   const [typed, setTyped] = useState('')
-  const all = useAnswerInParts('others', { on: instead }, PARTS, { tests: others })
+  const all = useAnswerInParts('others', { on: instead }, PARTS, { tests: others, about: instead })
   const matches = search(typed)
   const fits = ({ name, tags, text }: SkillOption) =>
     !matches || matches([name, tags, text].join('\n'))
-  const found = all.answers.flatMap(({ skills = [] }) => skills).filter(fits)
+  // In the place of one of yours, its numbers are in the columns of the one there now.
+  const there = tested ?? instead
+  const onto = there && skillPartsOf(picked).find((part) => part.skill === there)
+  const placed = (skill: SkillOption): SkillOption =>
+    onto ? { ...skill, diff: moveOnto(skill.diff, skill.name, onto) } : skill
+  const found = all.answers
+    .flatMap(({ skills = [] }) => skills)
+    .filter(fits)
+    .map(placed)
   const rest = all.answers.flatMap((answer) => answer.rest ?? []).filter(fits)
+  const view = useListView(found, { skill: onto ? onto.skill : undefined })
+  const order = useOrder(view)
+  const isInColumn = !!onto && view.columns.includes(`${prefixOf(onto)}damage`)
   const rowsOf = (skills: SkillOption[]) =>
     skills.map((skill) => (
       <SkillOptionRow
         key={skill.id}
         skill={skill}
-        instead={instead}
         isTested={skill.name === tested}
+        isInColumn={isInColumn}
         onPick={() => (skill.name === tested ? onStop() : onTest(skill))}
       />
     ))
   return (
-    <>
+    <ListColumns view={view}>
       <OptionSearch label="Find a skill or what it does" value={typed} onChange={setTyped} />
-      <OptionHeads />
-      <OptionGroup title={title}>{rowsOf(found.toSorted(orderOf(rank)))}</OptionGroup>
+      <OptionHeads rows={found} />
+      <OptionGroup title={title}>{rowsOf(found.toSorted(order))}</OptionGroup>
       {all.isDone && (
         <FoldedGroup title={restTitle} what="skill" isOpen={!!typed}>
           {rowsOf(rest.toSorted((a, b) => a.name.localeCompare(b.name)))}
@@ -168,6 +161,6 @@ function SkillGroups(props: SkillGroupsProps) {
       <Measuring>
         {all.error ?? (!all.isDone && `Measuring every skill you could use: ${all.percent}%.`)}
       </Measuring>
-    </>
+    </ListColumns>
   )
 }

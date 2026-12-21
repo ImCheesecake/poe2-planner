@@ -6,6 +6,8 @@ import type { Opens, PobWorker } from './worker'
 
 /** The numbers of the whole go before every list. */
 const FIRST = 1e9
+/** The table's own questions: its numbers, and the names of every skill's. */
+const OF_THE_TABLE = new Set<Operation>(['try', 'numbers'])
 
 /** Questions from one moment belong together. A later moment is a later round, and goes first. */
 function countRounds() {
@@ -69,7 +71,7 @@ export function startEngine(opens: Opens) {
 
   return {
     ask<O extends Operation>(question: Question & { op: O }, signal?: AbortSignal) {
-      const priority = roundNow() + (question.op === 'try' ? FIRST : 0)
+      const priority = roundNow() + (OF_THE_TABLE.has(question.op) ? FIRST : 0)
       if (running !== null && running < priority) stopAsking()
       return run<O>(question, priority, signal)
     },

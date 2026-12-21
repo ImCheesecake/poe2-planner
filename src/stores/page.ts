@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { POINTS, type Spend } from '@/domain/game'
-import type { StatKey } from '@/domain/stats'
 import { unpoint } from './pointed'
 import { inTab } from './storage'
 
@@ -16,7 +15,6 @@ export interface PastedItem {
   id: string
   text: string
 }
-export type Rank = StatKey | 'points'
 
 interface Kept {
   open: string
@@ -31,7 +29,8 @@ interface Kept {
 interface Page extends Kept {
   selection: Selection | null
   spend: Spend
-  rank: Rank
+  /** The number the lists are sorted by, or points. Without one, the first column. */
+  sortBy?: string
   find: string
   /** About the last item you pasted. */
   note: string
@@ -47,7 +46,6 @@ export const usePage = create<Page>()(
       pasted: [],
       selection: null,
       spend: 'normal',
-      rank: 'damage',
       find: '',
       note: '',
     }),

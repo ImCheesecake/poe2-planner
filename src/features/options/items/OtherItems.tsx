@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { flaskKind, isCharm, isJewel } from '@/domain/game'
-import { differencesOf, type Stats } from '@/domain/stats'
+import type { Values } from '@/domain/numbers'
 import type { Test } from '@/domain/tests'
 import { count, listed, search } from '@/domain/words'
 import type { BaseItem } from '@/engine/types'
+import { useListView, useOrder } from '../list/columns'
 import { FoldedGroup, OptionGroup } from '../list/OptionGroup'
-import { OptionHeads, orderOf, useRank } from '../list/OptionHeads'
+import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { ListNote, Measuring, NothingFound, OptionSearch } from '../list/OptionList'
 import { BaseRow, PastedRow, UniqueRow } from './ItemRows'
 import { useBases, usePastedFor, useUniques } from './useItemLists'
 
 const whole = (value = 0) => Math.round(value).toLocaleString('en-US')
-const sayFlask = (stats: Stats, kind: 'Life' | 'Mana') =>
+const sayFlask = (stats: Values, kind: 'Life' | 'Mana') =>
   `${whole(stats[`${kind}Flask`])} ${kind.toLowerCase()} in ${(stats[`${kind}FlaskTime`] ?? 0).toFixed(1)} s, ${count(stats[`${kind}FlaskUses`] ?? 0, 'use')}`
 
 interface OtherItemsProps {
@@ -24,18 +25,13 @@ export function OtherItems({ slot, others, worn }: OtherItemsProps) {
   const [typed, setTyped] = useState('')
   const matches = search(typed)
   const fits = (...texts: string[]) => !matches || matches(texts.join('\n'))
-  const rank = orderOf(useRank(isCharm(slot) || flaskKind(slot) ? 'plain' : 'gear'))
   const isSocket = isJewel(slot)
   const kind = flaskKind(slot)
 
-  const pasted = usePastedFor(slot, others)
-    .filter((item) => fits(item.text))
-    .toSorted(rank)
+  const allPasted = usePastedFor(slot, others).filter((item) => fits(item.text))
   const uniques = useUniques(slot, others)
   const known = uniques.answers.flatMap((answer) => answer.uniques)
-  const found = known
-    .filter((unique) => fits(unique.name, unique.base, ...unique.lines))
-    .toSorted(rank)
+  const allFound = known.filter((unique) => fits(unique.name, unique.base, ...unique.lines))
   const bases = useBases(slot, others)
   const says = ({ stats, on = [], text = [], when }: BaseItem) =>
     kind
@@ -44,19 +40,23 @@ export function OtherItems({ slot, others, worn }: OtherItemsProps) {
         ? `On ${on.join(', ')}`
         : [text.join(', '), when].filter(Boolean).join('. ')
   const allBases = (bases.data?.bases ?? []).filter((base) => fits(base.name, says(base)))
+  const view = useListView([...allPasted, ...allFound, ...allBases])
+  const order = useOrder(view)
+  const pasted = allPasted.toSorted(order)
+  const found = allFound.toSorted(order)
   const useful = allBases
-    .filter((base) => !isSocket || differencesOf(base.alone).length)
+    .filter((base) => !isSocket || Object.keys(base.alone ?? {}).length)
     .toSorted(
-      kind ? (a, b) => (b.stats[`${kind}Flask`] ?? 0) - (a.stats[`${kind}Flask`] ?? 0) : rank
+      kind ? (a, b) => (b.stats[`${kind}Flask`] ?? 0) - (a.stats[`${kind}Flask`] ?? 0) : order
     )
 
   const isMeasuring = (!isSocket && !uniques.isDone) || bases.isLoading
   const isEmpty = !pasted.length && !found.length && !useful.length
   const next = !known.length && uniques.answers[0]?.next
   return (
-    <>
+    <ListColumns view={view}>
       <OptionSearch label="Find an item or a stat" value={typed} onChange={setTyped} />
-      <OptionHeads />
+      <OptionHeads rows={[...pasted, ...found, ...useful]} />
       <OptionGroup title="Pasted from the game">
         {pasted.map((item) => (
           <PastedRow key={item.id} slot={slot} item={item} />
@@ -122,7 +122,7 @@ export function OtherItems({ slot, others, worn }: OtherItemsProps) {
               ? 'Charms count as in use here, so the numbers are for when they are active.'
               : next && `Nothing goes next to ${next}.`}
       </ListNote>
-    </>
+    </ListColumns>
   )
 }
 

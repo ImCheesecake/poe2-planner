@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { parseId } from '@/domain/numbers'
 import { looksLikeCode, ninjaPageOf } from '@/domain/pob-code'
 import { closeEngine } from '@/engine/engines'
 import { pobQuery, queryClient } from '@/engine/queries'
@@ -84,7 +85,7 @@ export async function submitCode(typed: string) {
     const problem = problemWith(me, updates)
     if (problem) throw new Error(problem)
     if (updates) closeEngine(`${updates.id} ${updates.version}`)
-    forgetMissingSkill(fresh.id, me)
+    forgetMissingSkills(fresh.id, me)
     saveCharacter({ ...fresh, ...aboutOf(me), time, link: known || undefined })
     show(fresh.id)
   } catch (problem) {
@@ -92,10 +93,16 @@ export async function submitCode(typed: string) {
     useAdding.setState({ isBusy: false, problem: (problem as Error).message })
   }
 }
-/** Your tests stay. Only a main skill the character no longer has goes. */
-function forgetMissingSkill(id: string, me: Me) {
-  const { skill } = planOf(id)
-  if (skill && !me.skills.some(({ name }) => name === skill)) changePlan(id, { skill: undefined })
+/** Your tests stay. Only the numbers of a skill the character no longer has go. */
+function forgetMissingSkills(id: string, me: Me) {
+  const { numbers, extra } = planOf(id)
+  const isThere = (pick: string) => {
+    const { skill } = parseId(pick)
+    return !skill || me.skills.some(({ name }) => name === skill.skill)
+  }
+  const left = numbers?.filter(isThere)
+  if (left?.length !== numbers?.length || !extra.every(isThere))
+    changePlan(id, { numbers: left?.length ? left : undefined, extra: extra.filter(isThere) })
 }
 function show(id: string) {
   stopAdding()

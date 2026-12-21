@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { useBuild } from '@/build/build'
-import type { Diff } from '@/domain/stats'
+import type { Values } from '@/domain/numbers'
 import { isSupport, supportsOn, type Test } from '@/domain/tests'
 import { socketOfTest } from '@/domain/sockets'
 import type { Measurement } from '@/engine/types'
@@ -26,15 +26,16 @@ function placeOf(test: Test, tests: Test[]): Selection | null {
 interface TestNameProps {
   test: Test
   measured?: Measurement
-  diff?: Diff
+  diff?: Values
 }
 /** The name of a test in the table. A click opens the place where you can change it. */
 export function TestName({ test, measured, diff }: TestNameProps) {
-  const { tests, main, isCurrent, error } = useBuild()
+  const { tests, main, numbers, isCurrent, error } = useBuild()
   const { mapRef, state } = useTree()
   const socketName = useSocketName()
   const { change } = test
-  const about = describeTest(test, { main, measured, diff, socketName })
+  const damage = numbers && diff?.[`${numbers.prefix}damage`]
+  const about = describeTest(test, { main, measured, damage, socketName })
   const note = measured?.error ?? (error ? 'not measured' : isCurrent ? about : 'measuring')
 
   const open = () => {

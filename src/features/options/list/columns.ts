@@ -1,34 +1,72 @@
-import { differencesOf, type Diff, type NamedDifference, type StatKey } from '@/domain/stats'
+import { useBuild } from '@/build/build'
+import { inGroups, type Names } from '@/domain/names'
+import { movesOf } from '@/domain/moves'
+import { byChange, writeChange, type Values } from '@/domain/numbers'
+import type { Moves } from '@/engine/types'
+import { usePage } from '@/stores/page'
+import { useShownColumns, type ListView } from './list'
 
-/** Gear moves the same few stats, so those get their own column there. Every list says the rest in words. */
-export const COLUMNS = {
-  plain: ['damage', 'TotalEHP'],
-  points: ['damage', 'TotalEHP'],
-  gear: [
-    'damage',
-    'TotalEHP',
-    'Life',
-    'EnergyShield',
-    'Mana',
-    'FireResist',
-    'ColdResist',
-    'LightningResist',
-    'ChaosResist',
-  ],
-  /** What a support adds to the damage by itself, next to the difference when it takes the place of another. */
-  supports: ['damage'],
-} as const satisfies Record<string, readonly StatKey[]>
-export type ListLook = keyof typeof COLUMNS
-
-/** The stats a change moves that have no column here. The average hit only says something new when the speed changes too. */
-export function besides(diff: Diff | undefined, look: ListLook): NamedDifference[] {
-  const all = differencesOf(diff)
-  const has = (key: StatKey) => all.some((each) => each.key === key)
-  return all.filter(({ key }) => {
-    if (key === 'damage') return false
-    if (key === 'TotalEHP') return look === 'supports'
-    return key !== 'AverageHit' || has('Speed') || !has('damage')
-  })
+const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
+  const info = names.infoOf(id)
+  return !!info && rows.some(({ diff }) => !!writeChange(info, diff?.[id]).text)
 }
-export const hasColumn = (look: ListLook, key: StatKey) =>
-  (COLUMNS[look] as readonly StatKey[]).includes(key)
+
+/** A column for each number you picked, or the lists add, that any of these rows moves. */
+export function useListView(rows: Moves[], about: Omit<ListView, 'columns'> = {}): ListView {
+  const { picked, extra, names } = useBuild()
+  const moved = [...new Set([...picked, ...extra])].filter(movesIn(names, rows))
+  return { ...about, columns: inGroups(moved, names).flatMap(({ ids }) => ids) }
+}
+
+/** Whether a row moves a column, only other numbers PoB2 would show, or nothing. */
+export function useReach({ columns }: ListView) {
+  const { names } = useBuild()
+  return (moves: Moves) => {
+    if (columns.some(movesIn(names, [moves]))) return 'column' as const
+    return movesOf(moves, [], names).length ? ('other' as const) : ('none' as const)
+  }
+}
+
+/** Every number the rows move that has no column yet, the one most rows move first. */
+export function useOtherMoves(rows: Moves[]) {
+  const { names } = useBuild()
+  const { columns } = useShownColumns()
+  const counts = new Map<string, number>()
+  for (const { diff = {} } of rows)
+    for (const id of Object.keys(diff))
+      if (!columns.includes(id) && movesIn(names, [{ diff }])(id))
+        counts.set(id, (counts.get(id) ?? 0) + 1)
+  return [...counts].toSorted((a, b) => b[1] - a[1]).map(([id]) => id)
+}
+
+/** The column the list is sorted by: the one you clicked, or else the first. */
+export function useSortBy({ columns, hasPoints }: ListView) {
+  const sortBy = usePage((page) => page.sortBy)
+  if (sortBy === 'points' && hasPoints) return sortBy
+  return sortBy && columns.includes(sortBy) ? sortBy : columns[0]
+}
+
+interface Sorted {
+  diff?: Values
+  points?: number
+  name?: string
+  text?: unknown
+}
+const nameOf = (row: Sorted) => row.name ?? (typeof row.text === 'string' ? row.text : '')
+/** Best first by the column, then by the other columns, then by name. Nearest first by points. */
+export function useOrder(view: ListView) {
+  const { names } = useBuild()
+  const sortBy = useSortBy(view)
+  return (a: Sorted, b: Sorted) => {
+    if (sortBy === 'points') {
+      const nearer = (a.points ?? 0) - (b.points ?? 0)
+      if (nearer) return nearer
+    }
+    for (const id of [sortBy, ...view.columns]) {
+      if (!id || id === 'points') continue
+      const order = byChange(id, names.infoOf(id))(a, b)
+      if (order) return order
+    }
+    return nameOf(a).localeCompare(nameOf(b))
+  }
+}

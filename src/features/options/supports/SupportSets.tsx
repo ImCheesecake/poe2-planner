@@ -3,11 +3,10 @@ import { GemPicture } from '@/components/Sprite'
 import { isWorseThan, sayWait } from '@/domain/situations'
 import { putSet, type Socket } from '@/domain/sockets'
 import { supportsOn, type Test } from '@/domain/tests'
-import { sentences } from '@/domain/words'
 import type { SupportSet } from '@/engine/types'
 import { ComingGroup, OptionGroup } from '../list/OptionGroup'
 import { OptionRow } from '../list/OptionRow'
-import { usePreview } from '../list/list'
+import { useMeasuredFrom } from '../list/list'
 import { usePutSupport } from './usePutSupport'
 
 interface SupportSetsProps {
@@ -41,16 +40,18 @@ interface SetRowProps extends Omit<SupportSetsProps, 'sets'> {
   set: SupportSet
 }
 /** Says which supports it takes out, and what it does in a situation one of them waits for. */
-function SetRow({ skill, sockets, set: { gems, diff, waits }, bare, open }: SetRowProps) {
-  const { tests } = useBuild()
-  const makePreview = usePreview()
+function SetRow({ skill, sockets, set, bare, open }: SetRowProps) {
+  const { gems, waits } = set
+  const { tests, picked } = useBuild()
+  const { makePreview } = useMeasuredFrom()
   const { change } = usePutSupport(skill, open)
   const has = (id?: string) => gems.some((gem) => gem.id === id)
   const filled = sockets.filter(({ gem }) => gem)
   const isIn = filled.length === gems.length && filled.every(({ gem }) => has(gem?.id))
   const isYours = isIn && !supportsOn(tests, skill).length
   const lost = sockets.flatMap(({ own }) => (own && !has(own.id) ? [own.name] : []))
-  const worse = waits?.filter((wait) => isWorseThan(wait, diff.damage)) ?? []
+  const damage = picked.map((id) => set.diff?.[id]).find((value) => value !== undefined)
+  const worse = waits?.filter((wait) => isWorseThan(wait, damage)) ?? []
   const better = waits?.filter((wait) => !worse.includes(wait)) ?? []
   return (
     <OptionRow
@@ -59,15 +60,15 @@ function SetRow({ skill, sockets, set: { gems, diff, waits }, bare, open }: SetR
       picture={gems.map(({ id, name }) => (
         <GemPicture key={id} name={name} className="size-6.5" />
       ))}
-      diff={diff}
+      moves={set}
       state={isIn ? 'tested' : undefined}
       side={isYours ? 'Yours' : isIn && 'Testing'}
       warn={worse.map((wait) => `But ${sayWait(wait)}.`).join(' ')}
-      text={sentences([
+      notes={[
         ...better.map((wait) => `${sayWait(wait)}.`),
-        lost.length > 0 && `Takes out ${lost.join(', ')}`,
-      ])}
-      preview={!isIn && makePreview('This set', diff)}
+        ...(lost.length ? [`Takes out ${lost.join(', ')}.`] : []),
+      ]}
+      preview={!isIn && makePreview('This set', set.diff)}
       onPick={isYours ? undefined : () => change(isIn ? bare : putSet(tests, skill, sockets, gems))}
     />
   )

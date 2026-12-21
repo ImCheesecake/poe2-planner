@@ -2,7 +2,7 @@ import { useLooseItem, useNumbersWith } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
 import { ToggleButtons } from '@/components/ToggleButtons'
 import { Button } from '@/components/ui/button'
-import { isCharm, isFlask, isJewel, labelOfSlot } from '@/domain/game'
+import { isJewel, labelOfSlot } from '@/domain/game'
 import { itemIn, without } from '@/domain/tests'
 import { stoppedBy, wornIn } from '@/features/gear/worn'
 import { useSocketName } from '@/features/tree/tree-context'
@@ -31,9 +31,8 @@ export function ItemOptions({ slot, tab }: ItemOptionsProps) {
   const name = data?.name ?? test?.name ?? worn?.name ?? ''
   const shown: Tab = has && tab === 'stats' ? 'stats' : 'others'
   const label = isJewel(slot) ? `Jewel socket by ${socketName(slot)}` : (labelOfSlot(slot) ?? slot)
-  const isPlain = isFlask(slot) || isCharm(slot)
   return (
-    <OptionList look={isPlain || shown === 'stats' ? 'plain' : 'gear'}>
+    <OptionList>
       <OptionHeader
         title={label}
         note={<SlotNote slot={slot} name={name} lost={useLostWithItem(slot, others)} />}

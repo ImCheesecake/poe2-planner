@@ -1,5 +1,5 @@
 import { useBuild } from '@/build/build'
-import { subtract } from '@/domain/stats'
+import { subtract } from '@/domain/numbers'
 import { isTake } from '@/domain/tests'
 import { nearestNotable } from '@/features/tree/model'
 import { NodeCard } from '@/features/tree/NodeCard'
@@ -15,7 +15,7 @@ import { REACH } from './useNearNodes'
 
 /** What you test with the points the list is about. A click stops it. */
 export function TestedNodes() {
-  const { tests, numbers, isCurrent } = useBuild()
+  const { tests, numbers, names, isCurrent } = useBuild()
   const { state } = useTree()
   const spend = usePage((page) => page.spend)
   const testNode = useTestNode()
@@ -33,7 +33,12 @@ export function TestedNodes() {
         name={test.name}
         picture={<NodeIcon id={id} className="size-7" />}
         points={measured?.points}
-        diff={measured?.without && numbers && subtract(numbers.after, measured.without)}
+        moves={{
+          diff:
+            measured?.without &&
+            numbers &&
+            subtract(numbers.after, measured.without, names.isNever),
+        }}
         state="tested"
         side="Testing"
         node={id}

@@ -1,29 +1,33 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { CHARMS_IN_USE, isCharm } from '@/domain/game'
 import type { Test } from '@/domain/tests'
+import { followed } from '@/domain/numbers'
 import { pobQuery } from '@/engine/queries'
 import type { Question } from '@/engine/pob'
 import type { Answer, Details, Operation } from '@/engine/types'
 import { useBuild, type Build } from './build'
-import { changesOf } from './questions'
+import { changesOf, setupAbout } from './questions'
 
 interface Options {
   /** What to measure with, when that isn't everything you test. */
   tests?: Test[]
-  /** Another skill to measure than the main one. */
-  skill?: string
+  /** The skill a list is about, measured instead of the main one. */
+  about?: string
   enabled?: boolean
 }
 
 const questionOf = <O extends Operation>(
-  { setup, tests: all }: Build,
+  { setup, picked, tests: all }: Build,
   op: O,
   details: Details<O> & { part?: number; parts?: number },
-  { tests = all, skill = setup.skill }: Options
+  { tests = all, about }: Options
 ) =>
-  ({ op, ...details, ...setup, skill, changes: changesOf(tests) }) as unknown as Question & {
-    op: O
-  }
+  ({
+    op,
+    ...details,
+    ...(about ? setupAbout(setup, picked, about) : setup),
+    changes: changesOf(tests),
+  }) as unknown as Question & { op: O }
 
 /** Asks PoB2 something about the open build. Every question waits for the numbers of the whole. */
 export function useAnswer<O extends Operation>(op: O, details: Details<O>, options: Options = {}) {
@@ -79,10 +83,11 @@ const dataOf = <T>(results: UseQueryResult<T>[]) => results.map(({ data }) => da
 
 /** The numbers of the whole with some of your tests only. */
 export function useNumbersWith(tests: Test[]) {
-  const { tests: all, numbers } = useBuild()
+  const { tests: all, numbers, setup, main } = useBuild()
   const isAll = tests.length === all.length
   const { data } = useAnswer('try', {}, { tests, enabled: !isAll })
-  return isAll ? numbers : data
+  if (isAll || !data) return isAll ? numbers : data
+  return { ...data, after: followed(data.after, setup.skill, main) }
 }
 
 interface LooseItem {

@@ -1,23 +1,27 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
-import { DifferenceText } from '@/components/DifferenceText'
-import { differenceOf, sayDifference, type Diff } from '@/domain/stats'
+import { useBuild } from '@/build/build'
+import { ChangeText, toneClass } from '@/components/ChangeText'
+import { movesOf } from '@/domain/moves'
+import { writeChange, writeValue } from '@/domain/numbers'
+import type { Moves } from '@/engine/types'
 import { pointing, type Preview } from '@/stores/pointed'
-import { besides, COLUMNS, hasColumn } from './columns'
-import { rowGrid } from './grid'
-import { useListLook, usePreview } from './list'
+import { useMeasuredFrom, useShownColumns } from './list'
 
 export interface OptionRowProps {
   name: ReactNode
   picture?: ReactNode
   /** Small, behind the name. */
   side?: ReactNode
+  /** What to know first, in the colour of a warning. */
   warn?: string
+  /** Lines under the numbers, like when it counts and what PoB2 can't count. */
+  notes?: string[]
+  /** What it is, for a row without a card that says it. */
   text?: string
   points?: number
-  diff?: Diff
-  /** What a support adds by itself. */
-  adds?: Diff
+  moves?: Moves
+  /** Yours shows the numbers it is measured against, as the start the others differ from. */
   state?: 'tested' | 'yours'
   /** A row of several supports, with all their pictures in front. */
   isSet?: boolean
@@ -33,25 +37,28 @@ export interface OptionRowProps {
 
 /** Something you could test: what it is, and what it does to the numbers. */
 export function OptionRow(row: OptionRowProps) {
-  const { name, diff, text, warn, state, isSet, onPick } = row
-  const look = useListLook()
-  const makePreview = usePreview()
+  const { name, moves = {}, state, onPick } = row
+  const { names } = useBuild()
+  const { columns, hasPoints, skill } = useShownColumns()
+  const { makePreview, base } = useMeasuredFrom()
   const isTested = state === 'tested'
+  const isYours = state === 'yours'
   // What you test already has its own row in the table.
-  const preview = row.preview ?? (!isTested && typeof name === 'string' && makePreview(name, diff))
+  const preview =
+    row.preview ??
+    (!isTested && !isYours && typeof name === 'string' && makePreview(name, moves.diff))
   const about = { card: row.card, node: row.node, preview: preview || undefined }
-  const isPoints = look === 'points'
-  const hasText = !!(text || warn)
+  const chips = isYours ? [] : movesOf(moves, [], names).filter((id) => !columns.includes(id))
+  const hasBelow = chips.length > 0 || !!row.warn || !!row.notes?.length || !!row.text
   return (
     <button
       type="button"
       onClick={onPick}
       aria-pressed={isTested}
       className={cn(
-        rowGrid({ look, isSet }),
-        'min-h-11 rounded-md hover:bg-secondary',
+        'grid min-h-11 w-full grid-cols-(--row) items-center gap-x-2.5 gap-y-0.5 rounded-md px-1.5 py-[5px] text-left tabular-nums hover:bg-secondary max-md:gap-x-1.5 max-md:px-0.5',
         isTested && 'bg-accent ring-1 ring-testing ring-inset',
-        state === 'yours' && 'text-primary',
+        isYours && 'text-primary',
         !onPick && 'cursor-default!',
         row.isDimmed && 'opacity-28'
       )}
@@ -60,85 +67,55 @@ export function OptionRow(row: OptionRowProps) {
       <span
         className={cn(
           'flex items-center justify-center gap-[3px]',
-          isSet && 'max-md:col-span-full max-md:justify-self-start'
+          row.isSet && 'col-span-2 justify-self-start'
         )}
       >
         {row.picture}
       </span>
-      <span
-        className={cn(
-          'text-[1rem] leading-tight',
-          !hasText && !isPoints && '@min-[860px]:col-span-2'
-        )}
-      >
-        <span className={row.nameClass}>{name}</span>{' '}
-        <span
-          className={cn(
-            'ml-1 text-sm whitespace-nowrap',
-            isTested ? 'text-testing' : 'text-muted-foreground',
-            !isPoints && '@min-[860px]:ml-0 @min-[860px]:block'
-          )}
-        >
+      <span className={cn('text-[1rem] leading-tight', row.isSet && 'col-start-2')}>
+        <span className={row.nameClass}>{name}</span>
+        <span className={cn('block text-sm', isTested ? 'text-testing' : 'text-muted-foreground')}>
           {row.side}
         </span>
       </span>
-      {hasText && (
-        <span
-          className={cn(
-            'order-1 col-[2/-1] line-clamp-2 text-sm leading-tight text-muted-foreground',
-            isSet && 'max-md:col-span-full',
-            !isPoints && '@min-[860px]:order-0 @min-[860px]:col-auto'
+      {hasPoints && <span className="text-right text-muted-foreground">{row.points || ''}</span>}
+      {columns.map((id) => {
+        const info = names.infoOf(id)
+        if (!info) return <span key={id} />
+        const value = base?.[id]
+        return isYours ? (
+          <span key={id} className="text-right whitespace-nowrap">
+            {value === undefined ? '' : writeValue(info, value)}
+          </span>
+        ) : (
+          <ChangeText
+            key={id}
+            change={writeChange(info, moves.diff?.[id])}
+            className="text-right whitespace-nowrap"
+          />
+        )
+      })}
+      {hasBelow && (
+        <span className="col-[2/-1] flex flex-col gap-0.5 pb-0.5 text-sm leading-tight text-muted-foreground">
+          {chips.length > 0 && (
+            <span className="flex flex-wrap gap-1">
+              {chips.map((id) => {
+                const change = writeChange(names.infoOf(id)!, moves.diff?.[id])
+                return (
+                  <span key={id} className={cn('rounded-full border px-2', toneClass(change.tone))}>
+                    {names.sayName(id, skill)} {change.text}
+                  </span>
+                )
+              })}
+            </span>
           )}
-        >
-          {warn && <span className="text-worse">{warn} </span>}
-          {text}
+          {row.warn && <span className="text-worse">{row.warn}</span>}
+          {row.notes?.map((note) => (
+            <span key={note}>{note}</span>
+          ))}
+          {row.text && <span className="line-clamp-2">{row.text}</span>}
         </span>
       )}
-      {isPoints && <span className="text-right text-muted-foreground">{row.points || ''}</span>}
-      {look === 'supports' && (
-        <span data-stat="adds" className="text-right">
-          {differenceOf(row.adds, 'damage').text}
-        </span>
-      )}
-      {COLUMNS[look].map((key) => (
-        <DifferenceText
-          key={key}
-          stat={key}
-          difference={differenceOf(diff, key)}
-          className={cn(
-            'text-right whitespace-nowrap',
-            !hasColumn('plain', key) && 'hidden @min-[860px]:block'
-          )}
-        />
-      ))}
-      <OtherStats diff={diff} isSet={isSet} />
     </button>
-  )
-}
-
-function OtherStats({ diff, isSet }: Pick<OptionRowProps, 'diff' | 'isSet'>) {
-  const look = useListLook()
-  return (
-    <span
-      className={cn(
-        'order-2 col-[2/-1] text-sm leading-tight text-muted-foreground empty:hidden',
-        isSet && 'max-md:col-span-full',
-        look !== 'points' &&
-          '@min-[860px]:order-0 @min-[860px]:col-auto @min-[860px]:line-clamp-2 @min-[860px]:empty:block'
-      )}
-    >
-      {besides(diff, look).map((each, index, all) => (
-        <span
-          key={each.key}
-          className={cn(
-            'mr-[0.4em] inline-block',
-            hasColumn(look, each.key) && '@min-[860px]:hidden'
-          )}
-        >
-          <DifferenceText difference={{ ...each, text: sayDifference(each) }} />
-          {index < all.length - 1 && ','}
-        </span>
-      ))}
-    </span>
   )
 }

@@ -4,13 +4,14 @@ import { useBuild } from '@/build/build'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
 import { isCharm, isFlask, isJewel, labelOfSlot } from '@/domain/game'
-import { differencesOf } from '@/domain/stats'
+import { movesOf } from '@/domain/moves'
 import type { Test, TestOf } from '@/domain/tests'
 import { count, sayShortage, search } from '@/domain/words'
 import { useTestItem, type ItemChange } from '@/features/gear/useItemTests'
 import { useSocketName } from '@/features/tree/tree-context'
+import { useListView, useOrder } from '../list/columns'
 import { OptionGroup } from '../list/OptionGroup'
-import { OptionHeads, orderOf, useRank } from '../list/OptionHeads'
+import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { ListNote, Measuring, OptionSearch } from '../list/OptionList'
 import { OptionRow } from '../list/OptionRow'
 
@@ -23,10 +24,9 @@ interface ItemStatsProps {
 }
 /** What each line of the item gives you, and what else could be on it. */
 export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
-  const { numbers } = useBuild()
+  const { numbers, picked, names } = useBuild()
   const socketName = useSocketName()
   const testItem = useTestItem()
-  const rank = orderOf(useRank('plain'))
   const [typed, setTyped] = useState('')
   const [stat, setStat] = useState('')
   const measured = useAnswer('item', { ...item }, { tests: others })
@@ -34,16 +34,18 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
   const put = (change: Partial<ItemChange>) =>
     testItem({ ...item, ...change }, { name, pasted: test?.pasted, tab: 'stats', from: test })
   const data = measured.data
+  const matches = search(typed)
+  const found = (look.data?.look ?? []).filter(({ text }) => !matches || matches(text))
+  const rows = [...(data?.choices ?? []), ...(data?.lines ?? []), ...found]
+  const view = useListView(rows)
+  const order = useOrder(view)
   if (!data) return <Measuring>{measured.error?.message ?? 'Measuring every line.'}</Measuring>
 
-  const matches = search(typed)
-  const possible = (look.data?.look ?? [])
-    .filter(({ text }) => !matches || matches(text))
-    .toSorted(rank)
+  const possible = found.toSorted(order)
   const placeOf = (place: string) =>
     isJewel(place) ? `By ${socketName(place)}` : (labelOfSlot(place) ?? place)
   return (
-    <>
+    <ListColumns view={view}>
       <form
         className="mb-2 flex flex-wrap items-center gap-1.5"
         onSubmit={(event) => {
@@ -67,7 +69,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
       {(possible.length > 0 || typed) && (
         <OptionSearch label="Find a stat" value={typed} onChange={setTyped} />
       )}
-      <OptionHeads />
+      <OptionHeads rows={rows} />
       {item.text && data.choices.length > 1 && (
         <OptionGroup title={isJewel(slot) ? 'Put it in the socket' : 'Wear it instead of'}>
           {data.choices.map((choice) => {
@@ -78,7 +80,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
                 name={isJewel(choice.slot) ? placeOf(choice.slot) : (choice.worn ?? 'nothing')}
                 side={choice.points ? count(choice.points, 'point') : placeOf(choice.slot)}
                 picture={isHere && <span aria-hidden>✓</span>}
-                diff={choice.diff}
+                moves={choice}
                 state={isHere ? 'tested' : undefined}
                 onPick={isHere ? undefined : () => put({ slot: choice.slot })}
               />
@@ -98,7 +100,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
               </span>
             }
             side={line.off && 'Taken off'}
-            diff={line.diff}
+            moves={line}
             preview={false}
             warn={
               line.unread
@@ -108,9 +110,9 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
                   : ''
             }
             text={
-              line.off || line.unread || line.needed?.length || differencesOf(line.diff).length
+              line.off || line.unread || line.needed?.length || movesOf(line, picked, names).length
                 ? ''
-                : 'Changes none of these numbers.'
+                : 'Changes no number PoB2 shows.'
             }
             onPick={() =>
               put(
@@ -140,7 +142,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
                 +
               </span>
             }
-            diff={other.diff}
+            moves={other}
             preview={
               numbers && { name: other.text, diff: other.diff, from: numbers.after, gone: [] }
             }
@@ -160,6 +162,6 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
           . This list doesn't stop you at that.
         </ListNote>
       )}
-    </>
+    </ListColumns>
   )
 }

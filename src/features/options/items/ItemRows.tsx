@@ -30,7 +30,7 @@ export function PastedRow({ slot, item }: { slot: string; item: PastedOption }) 
       picture={<ItemFace name={item.name} base={item.on} mark="+" />}
       text={item.lines.map(({ text }) => text).join(', ')}
       warn={sayWearable(item, unread.length)}
-      diff={item.diff}
+      moves={item}
       state={isTested ? 'tested' : undefined}
       side={isTested && 'Testing'}
       card={
@@ -75,7 +75,7 @@ export function UniqueRow({ slot, unique, worn }: { slot: string; unique: Unique
       side={isTested ? 'Testing' : worn === name ? 'Yours' : base}
       text={sayVersion(unique) + lines.join(', ')}
       warn={sayWearable(unique, unread.length)}
-      diff={unique.diff}
+      moves={unique}
       state={isTested ? 'tested' : undefined}
       card={
         <TextCard
@@ -110,7 +110,7 @@ export function BaseRow({ slot, base, says, isJewel }: BaseRowProps) {
       }
       side={isTested ? 'Testing' : `level ${level}`}
       text={says}
-      diff={base.diff}
+      moves={base}
       state={isTested ? 'tested' : undefined}
       onPick={isTested ? stop : () => testItem({ slot, text: raw, off: [], add }, { name })}
     />

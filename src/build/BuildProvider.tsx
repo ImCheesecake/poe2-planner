@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, type ReactNode } from 'react'
+import { namesFrom } from '@/domain/names'
+import { followed, renamed } from '@/domain/numbers'
 import { skillInstead } from '@/domain/tests'
 import { pobQuery } from '@/engine/queries'
-import type { Me } from '@/engine/types'
+import type { Me, Numbers } from '@/engine/types'
 import type { Character } from '@/stores/characters'
 import { usePage } from '@/stores/page'
 import { usePlan } from '@/stores/plans'
 import { BuildContext, type Build } from './build'
-import { changesOf, setupOf, usesCharm } from './questions'
+import { changesOf, pickedOf, setupOf, usesCharm } from './questions'
 
 const NOBODY: Me = {
   class: '',
@@ -18,6 +20,20 @@ const NOBODY: Me = {
   enemy: '',
   items: {},
   skills: [],
+  numbers: [],
+}
+
+/** Numbers measured without a skill that takes the place of yours are named after it, so rows line up. */
+function followMain(numbers: Numbers | undefined, from: string, to: string): Numbers | undefined {
+  if (!numbers || from === to) return numbers
+  return {
+    ...numbers,
+    now: followed(numbers.now, from, to),
+    changes: numbers.changes.map((change) => ({
+      ...change,
+      without: change.without && followed(change.without, from, to),
+    })),
+  }
 }
 
 /** The character that is open, what you test on it, and the numbers of the whole. */
@@ -35,27 +51,42 @@ export function BuildProvider({
   const me = opened.data ?? NOBODY
   const charms = usesCharm(plan.tests, selection)
   const setup = useMemo(() => setupOf({ me, plan, set, charms }), [me, plan, set, charms])
+  const question = { ...setup, changes: changesOf(plan.tests) }
+  // The old numbers stay while PoB2 measures, but never those of another character.
+  const keep = <T,>(old: T | undefined, query?: { queryKey: readonly unknown[] }) =>
+    query?.queryKey[1] === character.id ? old : undefined
 
   const numbers = useQuery({
-    ...pobQuery(character, { op: 'try', ...setup, changes: changesOf(plan.tests) }),
+    ...pobQuery(character, { op: 'try', ...question }),
     enabled: opened.isSuccess,
-    // The old numbers stay while PoB2 measures, but never those of another character.
-    placeholderData: (old, query) => (query?.queryKey[1] === character.id ? old : undefined),
+    placeholderData: keep,
+  })
+  const skills = useQuery({
+    ...pobQuery(character, { op: 'numbers', ...question }),
+    enabled: opened.isSuccess,
+    placeholderData: keep,
   })
 
-  const build = useMemo(
-    (): Build => ({
+  const error = (opened.error ?? numbers.error ?? skills.error)?.message
+  const build = useMemo((): Build => {
+    const main = skillInstead(plan.tests, setup.skill)?.name ?? setup.skill
+    const follow = (ids: string[]) => ids.map((id) => renamed(id, setup.skill, main))
+    return {
       character,
       me,
       plan,
       tests: plan.tests,
       setup,
-      main: skillInstead(plan.tests, setup.skill)?.name ?? setup.skill,
-      numbers: numbers.data,
+      main,
+      picked: follow(pickedOf(me, plan)),
+      extra: follow(plan.extra),
+      names: namesFrom(me.numbers, skills.data?.skills ?? [], skills.data?.you),
+      skills: skills.data?.skills,
+      you: skills.data?.you,
+      numbers: followMain(numbers.data, setup.skill, main),
       isCurrent: numbers.isSuccess && !numbers.isPlaceholderData,
-      error: (opened.error ?? numbers.error)?.message,
-    }),
-    [character, me, plan, setup, numbers, opened.error]
-  )
+      error,
+    }
+  }, [character, me, plan, setup, numbers, skills.data, error])
   return <BuildContext value={build}>{children}</BuildContext>
 }

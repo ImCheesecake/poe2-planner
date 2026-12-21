@@ -1,17 +1,27 @@
 import { createContext, use } from 'react'
-import type { Diff } from '@/domain/stats'
+import type { Values } from '@/domain/numbers'
 import type { Test } from '@/domain/tests'
 import type { Preview } from '@/stores/pointed'
-import type { ListLook } from './columns'
 
-/** How the rows of a list look. */
-export const ListLookContext = createContext<ListLook>('plain')
-export const useListLook = () => use(ListLookContext)
+/** The columns of a list, and whether it has one for points. */
+export interface ListView {
+  columns: string[]
+  hasPoints?: boolean
+  /** The skill every row is measured on, which the rows need not name. */
+  skill?: string
+}
+export const ListViewContext = createContext<ListView>({ columns: [] })
+export const useShownColumns = () => use(ListViewContext)
 
 /** What a row would do to the table, from the tests the list is measured with. */
-export type MakePreview = (name: string, diff?: Diff) => Preview | undefined
-export const PreviewContext = createContext<MakePreview>(() => undefined)
-export const usePreview = () => use(PreviewContext)
+export type MakePreview = (name: string, diff?: Values) => Preview | undefined
+interface MeasuredFrom {
+  makePreview: MakePreview
+  /** The numbers the rows are measured against. */
+  base?: Values
+}
+export const MeasuredFromContext = createContext<MeasuredFrom>({ makePreview: () => undefined })
+export const useMeasuredFrom = () => use(MeasuredFromContext)
 
 export const idsNotIn = (all: Test[], list: Test[]) =>
   all.filter((test) => !list.includes(test)).map(({ id }) => id)

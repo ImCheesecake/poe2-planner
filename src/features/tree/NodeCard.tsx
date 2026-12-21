@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useAnswer } from '@/build/answers'
+import { useBuild } from '@/build/build'
 import { colourOf, POINTS, romanOf } from '@/domain/game'
-import { differencesOf, sayDifference } from '@/domain/stats'
+import { sayMoves } from '@/domain/moves'
+import type { Names } from '@/domain/names'
 import { count } from '@/domain/words'
 import type { NodeWorth } from '@/engine/types'
 import { TextCard } from '@/features/card/Card'
@@ -32,16 +34,17 @@ function sayAmount({ points }: NodeWorth) {
   if (points < 0) return 'Giving it back:'
   return points > 1 ? `All ${points}:` : ''
 }
-function sayWorth(worth: NodeWorth | undefined, point: string) {
+function sayWorth(worth: NodeWorth | undefined, point: string, picked: string[], names: Names) {
   if (!worth) return []
   if (worth.blocked) return [`Can't be reached with ${point}s`]
-  if (!worth.worth) return []
-  const gains = differencesOf(worth.diff).map(sayDifference)
-  return [sayAmount(worth), ...(gains.length ? gains : ['Changes no number'])]
+  if (!worth.diff) return []
+  const gains = sayMoves(worth, picked, names)
+  return [sayAmount(worth), ...(gains.length ? gains : ['Changes no number PoB2 shows'])]
 }
 
 export function NodeCard({ id }: { id: number }) {
   const { state } = useTree()
+  const { picked, names } = useBuild()
   const node = state?.model.nodes.get(id)
   const spend = state && node ? paysWith(state.reach, node) : 'normal'
   const isRested = useRested()
@@ -63,7 +66,10 @@ export function NodeCard({ id }: { id: number }) {
         </span>
       }
       lines={lines}
-      hints={[...sayWorth(worth, one), sayClick(standing, points, node.type === SOCKET)]}
+      hints={[
+        ...sayWorth(worth, one, picked, names),
+        sayClick(standing, points, node.type === SOCKET),
+      ]}
     />
   )
 }

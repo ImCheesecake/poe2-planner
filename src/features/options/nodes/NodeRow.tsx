@@ -38,7 +38,7 @@ export function NodeRow({ node, name, text, isDimmed }: NodeRowProps) {
         name={name}
         text={text}
         points={node.points}
-        diff={node.diff}
+        moves={node}
         picture={<NodeIcon id={node.id} className="size-7" />}
         isDimmed={isDimmed}
         node={node.id}

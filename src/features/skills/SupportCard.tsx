@@ -1,21 +1,12 @@
 import { useAnswer } from '@/build/answers'
 import { useBuild } from '@/build/build'
-import { measurableSkills } from '@/build/skills'
+import { sayMoves } from '@/domain/moves'
 import { sayWait } from '@/domain/situations'
-import { differencesOf, sayDifference } from '@/domain/stats'
 import type { Support } from '@/engine/types'
 import { TextCard } from '@/features/card/Card'
 
 export const tierOf = ({ lineage, tier }: Pick<Support, 'lineage' | 'tier'>) =>
   lineage ? 'Lineage' : tier ? `Tier ${tier}` : ''
-
-function sayGains({ diff, waits = [] }: Support, about: string) {
-  const gains = differencesOf(diff).map(sayDifference)
-  const says = gains.length ? gains : waits.slice(0, 1).map(sayWait)
-  return says.length
-    ? [`What it does for ${about}:`, ...says]
-    : [`Changes no number of ${about} in PoB2`]
-}
 
 interface SupportCardProps {
   skill: string
@@ -24,12 +15,12 @@ interface SupportCardProps {
 }
 /** A support you have: what it says, and what its skill would lose without it. */
 export function SupportCard({ skill, id, name }: SupportCardProps) {
-  const build = useBuild()
-  // When the skill does no damage itself, the numbers are about the one that does.
-  const measured = measurableSkills(build).find((each) => each.name === skill)
-  const { data, error } = useAnswer('sockets', { on: skill }, { skill: measured?.own })
+  const { picked, names } = useBuild()
+  const { data, error } = useAnswer('sockets', { on: skill }, { about: skill })
   const support = data?.sockets.find((each) => each.id === id)
   if (!support) return <TextCard look="gem" name={name} about={error?.message ?? 'Measuring'} />
+  const gains = sayMoves(support, picked, names, skill)
+  const says = gains.length ? gains : (support.waits ?? []).slice(0, 1).map(sayWait)
   return (
     <TextCard
       look="gem"
@@ -37,8 +28,8 @@ export function SupportCard({ skill, id, name }: SupportCardProps) {
       about={tierOf(support)}
       lines={support.lines}
       hints={[
-        ...sayGains(support, measured?.name ?? build.main),
-        support.misses && "PoB2 can't count all its damage",
+        ...(says.length ? ['What it does:', ...says] : ['Changes no number PoB2 counts']),
+        ...(support.unread ?? []).map((line) => `PoB2 doesn't count: ${line}`),
         'Click to test another one here',
       ]}
     />

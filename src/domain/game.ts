@@ -101,14 +101,6 @@ export const ACTS = [
   'Endgame, -60%',
 ]
 
-const ENEMIES: Record<string, string> = {
-  None: 'a normal enemy',
-  Boss: 'a boss',
-  Pinnacle: 'a pinnacle boss',
-  Uber: 'an uber pinnacle boss',
-}
-export const sayEnemy = (enemy: string) => ENEMIES[enemy] ?? 'an enemy'
-
 const NEEDS_CORPSE = 'PoB2 counts a corpse for every cast'
 /** What PoB2 counts in a way the game may not. */
 export const CAUTION: Record<string, string | undefined> = {
