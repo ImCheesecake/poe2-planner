@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { usePage } from '@/stores/page'
 import { Assumptions } from './Assumptions'
 import { ChooseNumbers } from './ChooseNumbers'
+import { MainSkill } from './MainSkill'
 import { footnotesOf } from './footnotes'
 import { NumbersTable } from './NumbersTable'
 import { problemsOf } from './problems'
@@ -31,6 +32,7 @@ export function YourNumbers({ className }: { className?: string }) {
               Stop all tests
             </Button>
           )}
+          {numbers && <MainSkill />}
           {numbers && <ChooseNumbers />}
         </span>
       </PanelHeader>

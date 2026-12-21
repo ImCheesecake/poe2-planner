@@ -40,7 +40,7 @@ export function SkillRow(props: SkillRowProps) {
             <GemPicture name={gem} className="size-6" />
           </span>
         ))}
-        {name === main && !isGone && <Badge variant="outline">Damage shown</Badge>}
+        {name === main && !isGone && <Badge variant="outline">Main skill</Badge>}
         <span className="ml-auto text-right text-sm text-muted-foreground">{side}</span>
       </button>
       {children}

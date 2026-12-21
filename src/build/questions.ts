@@ -1,6 +1,7 @@
 import { CHARMS_IN_USE, isCharm } from '@/domain/game'
 import { isItem, type Test } from '@/domain/tests'
 import {
+  doesDamage,
   isSamePart,
   prefixOf,
   skillPartsOf,
@@ -20,9 +21,12 @@ export const usesCharm = (tests: Test[], selection: Selection | null) =>
     ...tests.filter(isItem).map(({ change }) => change.slot),
   ].some(isCharm)
 
+/** The main skill a build names, and its part. */
+export type Start = Pick<Me, 'main' | 'mainPart'>
+
 /** The numbers to start with: the damage of your main skill, and what it takes to kill you. A start, not a ranking. */
-export const startingNumbers = (main: string) => [
-  ...(main ? [`${main}|1|damage`] : []),
+export const startingNumbers = ({ main, mainPart = 1 }: Start) => [
+  ...(main ? [`${main}|${mainPart}|damage`] : []),
   'TotalEHP',
   'Life',
   'EnergyShield',
@@ -32,7 +36,22 @@ export const startingNumbers = (main: string) => [
   'LightningResist',
   'ChaosResist',
 ]
-export const pickedOf = (me: Me, plan: Plan) => plan.numbers ?? startingNumbers(me.main)
+export const pickedOf = (start: Start, plan: Plan) => plan.numbers ?? startingNumbers(start)
+
+/** The parts of skills your numbers are about. The first is the main one. */
+const partsOfPlan = (start: Start, plan: Plan) =>
+  skillPartsOf([...pickedOf(start, plan), ...plan.extra])
+/** The skill you picked as the main one, or else the one the build names. */
+export const mainSkillOf = (start: Start, plan: Plan) =>
+  partsOfPlan(start, plan)[0]?.skill ?? start.main
+
+/** The damage of the part you pick as the main one goes first, in place of the damage of the main one before. */
+export function withMain(picked: string[], part: SkillPart) {
+  const damage = `${prefixOf(part)}damage`
+  const [before] = skillPartsOf(picked)
+  const replaced = before && `${prefixOf(before)}damage`
+  return [damage, ...picked.filter((id) => id !== damage && id !== replaced)]
+}
 
 interface About {
   me: Me
@@ -45,7 +64,7 @@ interface About {
  * first you picked, and the others you picked next to it.
  */
 export function setupOf({ me, plan, set, charms }: About): Setup {
-  const [main, ...also] = skillPartsOf([...pickedOf(me, plan), ...plan.extra])
+  const [main, ...also] = partsOfPlan(me, plan)
   return {
     skill: main?.skill ?? me.main,
     set: set ?? me.set,
@@ -66,7 +85,7 @@ export function setupOf({ me, plan, set, charms }: About): Setup {
 export function partsAbout(ids: string[], skill: string, skills: SkillNumbers[] = []): SkillPart[] {
   const yours = skillPartsOf(ids).filter((part) => part.skill === skill)
   const hitting = skills
-    .filter((part) => part.skill === skill && !!part.now[`${prefixOf(part)}damage`])
+    .filter((part) => part.skill === skill && doesDamage(part))
     .map(({ part }) => ({ skill, part }))
   return [...yours, ...hitting.filter((part) => !yours.some((each) => isSamePart(each, part)))]
 }

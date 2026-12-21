@@ -91,7 +91,7 @@ export function ChooseNumbers() {
           <Button
             variant="outline"
             className="sm:ml-auto"
-            onClick={() => setDraft(startingNumbers(me.main))}
+            onClick={() => setDraft(startingNumbers(me))}
           >
             Back to the start
           </Button>

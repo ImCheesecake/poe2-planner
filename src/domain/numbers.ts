@@ -56,6 +56,7 @@ export function parseId(id: string): ParsedId {
   return { key, skill: { skill, part: Number(part) }, minion: !!minion }
 }
 export const prefixOf = ({ skill, part }: SkillPart) => `${skill}|${part}|`
+export const doesDamage = (part: SkillNumbers) => !!part.now[`${prefixOf(part)}damage`]
 export const isSamePart = (a?: SkillPart, b?: SkillPart) =>
   !!a && !!b && a.skill === b.skill && a.part === b.part
 
