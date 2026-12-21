@@ -143,10 +143,11 @@ function numbers.read(output, prefix, damage, from)
 end
 
 -- The numbers PoB2's own tooltip shows for a change, in its order: the rows of the sidebar that hold for the skill and moved.
+-- The tooltip also has the rows the sidebar hides, like a leech amount next to the leech rate, and those are left out.
 local SHOWN = {}
 for _, list in ipairs({ display.displayStats, display.minionDisplayStats }) do
 	for _, entry in ipairs(list) do
-		if entry.stat and entry.label and not entry.childStat and entry.stat ~= "SkillDPS" then SHOWN[#SHOWN + 1] = { entry = entry, minion = list == display.minionDisplayStats } end
+		if entry.stat and entry.label and not entry.childStat and not entry.hideStat and entry.stat ~= "SkillDPS" then SHOWN[#SHOWN + 1] = { entry = entry, minion = list == display.minionDisplayStats } end
 	end
 end
 function numbers.compared(after, before, flags, prefix)
