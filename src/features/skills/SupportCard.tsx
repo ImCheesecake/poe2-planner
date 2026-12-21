@@ -30,7 +30,7 @@ export function SupportCard({ skill, id, name }: SupportCardProps) {
       hints={[
         ...(says.length ? ['What it does:', ...says] : ['Changes no number PoB2 counts']),
         ...(support.unread ?? []).map((line) => `PoB2 doesn't count: ${line}`),
-        'Click to test another one here',
+        'Pick to test another one here',
       ]}
     />
   )

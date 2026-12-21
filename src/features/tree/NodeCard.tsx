@@ -68,15 +68,15 @@ export function NodeCard({ id }: { id: number }) {
       lines={lines}
       hints={[
         ...sayWorth(worth, one, picked, names),
-        sayClick(standing, points, node.type === SOCKET),
+        sayPick(standing, points, node.type === SOCKET),
       ]}
     />
   )
 }
 
-function sayClick({ kind }: Standing, points: number | undefined, isSocket: boolean) {
-  if (kind === 'planned' || kind === 'given back') return 'Click to undo'
-  if (kind === 'taken') return 'Click to give it back'
+function sayPick({ kind }: Standing, points: number | undefined, isSocket: boolean) {
+  if (kind === 'planned' || kind === 'given back') return 'Pick to undo'
+  if (kind === 'taken') return 'Pick to give it back'
   if (!points) return ''
-  return isSocket ? 'Click to test it, and see what a jewel could give' : 'Click to test it'
+  return isSocket ? 'Pick to test it, and see what a jewel could give' : 'Pick to test it'
 }

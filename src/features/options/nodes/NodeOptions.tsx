@@ -54,7 +54,7 @@ export function NodeOptions() {
     <OptionList isBesideTree isOld={!isDone}>
       <OptionHeader
         title={isAscendancy ? 'Ascendancy nodes' : `Nodes within ${REACH} ${POINTS[spend].one}s`}
-        note="Click one here or on the tree to test it"
+        note="Pick one here or on the tree to test it"
       />
       <ListColumns view={view}>
         <OptionHeads rows={nodes} />

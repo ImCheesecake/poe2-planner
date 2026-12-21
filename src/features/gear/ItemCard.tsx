@@ -80,7 +80,7 @@ function WornCard({ item, measured }: { item: WornItem; measured?: MeasuredItem 
       <Part {...part} lines={item.runeMods} className="text-rune" />
       <Part {...part} lines={item.mods} className="text-modifier" />
       <Part {...part} lines={item.free ? ['Empty rune socket'] : []} className="text-testing" />
-      <Hints lines={['Click to test another item here']} />
+      <Hints lines={['Pick to test another item here']} />
     </Card>
   )
 }

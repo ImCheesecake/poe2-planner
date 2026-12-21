@@ -46,7 +46,7 @@ export function SupportOptions({ skill, socket }: SupportOptionsProps) {
     <>
       <OptionHeader
         title={`Supports for ${skill}`}
-        note={`Measured on ${skill}. Click a socket, then a support from the list.`}
+        note={`Measured on ${skill}. Pick a socket, then a support from the list.`}
         picture={<GemPicture name={skill} className="size-11 rounded-[5px]" />}
       >
         {open?.test && (

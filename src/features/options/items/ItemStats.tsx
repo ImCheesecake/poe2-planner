@@ -88,7 +88,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
           })}
         </OptionGroup>
       )}
-      <OptionGroup title="What each line gives you" note="Click a line to take it off.">
+      <OptionGroup title="What each line gives you" note="Pick a line to take it off.">
         {data.lines.map((line, index) => (
           <OptionRow
             key={`${index} ${line.text}`}

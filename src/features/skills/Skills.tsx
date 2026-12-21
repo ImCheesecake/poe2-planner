@@ -84,7 +84,7 @@ function OwnSkillRow({ skill }: { skill: OwnSkill }) {
           name={skill.name}
           about={`Level ${skill.level || 1}`}
           text={skill.text}
-          hints={['Click to test another skill instead']}
+          hints={['Pick to test another skill instead']}
         />
       }
       isOpen={isOpen(place)}
