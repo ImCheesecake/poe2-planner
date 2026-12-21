@@ -1162,7 +1162,7 @@ function OPS.others(request)
 		return result
 	end)
 	for index, gem in ipairs(rest) do rest[index] = about(gem, {}) end
-	return { skills = found, rest = rest, main = isMain, without = bare and moved(bare, current) or nil }
+	return { skills = found, rest = rest }
 end
 
 -- Every unique that fits a slot, with its rolls in the middle.
