@@ -40,8 +40,7 @@ label(add("damage", { section = "Skill Hit Damage", of = "skill", digits = 0, be
 local TONES = { [colorCodes.FIRE] = "fire", [colorCodes.COLD] = "cold", [colorCodes.LIGHTNING] = "lightning", [colorCodes.CHAOS] = "chaos" }
 
 -- The sidebar is what PoB2 compares items and nodes with, and the only place that says which way is better. Its numbers
--- are the ones a change shows first. Its first
--- block, up to the first empty row, is about the skill.
+-- are the ones a change shows first. Its first block, up to the first empty row, is about the skill.
 for _, list in ipairs({ display.displayStats, display.minionDisplayStats }) do
 	local of = "skill"
 	for _, entry in ipairs(list) do
