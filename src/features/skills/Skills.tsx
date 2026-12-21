@@ -70,7 +70,8 @@ function OwnSkillRow({ skill }: { skill: OwnSkill }) {
   // A skill that comes with an item is gone while you test another item there.
   if (!tested && numbers && !groupOf(numbers.groups, skill.name))
     return <SkillRow name={name} side="Gone with its item" isGone />
-  const place: Selection = { kind: 'skill', instead: skill.name }
+  const supports: Selection = { kind: 'supports', skill: name }
+  const instead: Selection = { kind: 'skill', instead: skill.name }
   return (
     <SkillRow
       name={name}
@@ -84,11 +85,11 @@ function OwnSkillRow({ skill }: { skill: OwnSkill }) {
           name={skill.name}
           about={`Level ${skill.level || 1}`}
           text={skill.text}
-          hints={['Pick to test another skill instead']}
+          hints={['Pick to test its supports, or another skill instead']}
         />
       }
-      isOpen={isOpen(place)}
-      onOpen={numbers && (() => openPlace(place))}
+      isOpen={isOpen(supports) || isOpen(instead)}
+      onOpen={numbers && (() => openPlace(supports))}
     >
       <SupportButtons skill={name} known={supportsIn(skill).map((gem) => gem.name)} />
     </SkillRow>
