@@ -109,6 +109,12 @@ describe('namesFrom', () => {
     expect(names.sayPart('Exsanguinate|1|Speed', 'Bonestorm')).toBe('Exsanguinate: cast rate')
     expect(names.sayPart('Life', 'Bonestorm')).toBe('Total life')
   })
+  it('heads the numbers of a part with the part alone in a list about its skill', () => {
+    expect(names.headOf('Bonestorm|2|damage', 'Bonestorm')).toBe('Explosion')
+    expect(names.headOf('Bonestorm|2|damage')).toBe('Bonestorm, explosion')
+    expect(names.headOf('Exsanguinate|1|Speed', 'Exsanguinate')).toBe('Exsanguinate')
+    expect(names.headOf('Life', 'Bonestorm')).toBeUndefined()
+  })
 })
 
 describe('inGroups', () => {

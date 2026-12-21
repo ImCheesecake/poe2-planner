@@ -22,6 +22,8 @@ export interface Names {
   sayName: (id: string, about?: string) => string
   /** Like sayName, but of the skill it is about it keeps the part: "Explosion: damage a second". */
   sayPart: (id: string, about: string) => string
+  /** The heading over the numbers of a part, of the skill a list is about only the part: "Explosion". */
+  headOf: (id: string, about?: string) => string | undefined
   /** The order of PoB2's sidebar and Calcs tab, a minion's numbers after yours. */
   byCatalogue: (a: string, b: string) => number
 }
@@ -55,19 +57,25 @@ export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?:
     if (!group || parseId(id).skill?.skill === about) return name
     return `${group}: ${lowerFirst(name)}`
   }
-  const sayPart = (id: string, about: string) => {
+  const partIn = (id: string, about?: string) => {
     const { skill } = parseId(id)
     const own = skill && skills.find((each) => isSamePart(each, skill))
-    if (skill?.skill !== about || !own || groupName(own) === own.skill) return sayName(id, about)
-    return `${upperFirst(own.partName!)}: ${lowerFirst(nameOf(id).name)}`
+    return own && own.skill === about && groupName(own) !== own.skill
+      ? upperFirst(own.partName!)
+      : undefined
   }
+  const sayPart = (id: string, about: string) => {
+    const part = partIn(id, about)
+    return part ? `${part}: ${lowerFirst(nameOf(id).name)}` : sayName(id, about)
+  }
+  const headOf = (id: string, about?: string) => partIn(id, about) ?? nameOf(id).group
   const order = new Map(catalogue.map((info, index) => [info.key, index]))
   const rank = (id: string) => {
     const { key, minion } = parseId(id)
     return (order.get(key) ?? 0) + (minion ? order.size : 0)
   }
   const byCatalogue = (a: string, b: string) => rank(a) - rank(b)
-  return { catalogue, infoOf, nameOf, sayName, sayPart, byCatalogue }
+  return { catalogue, infoOf, nameOf, sayName, sayPart, headOf, byCatalogue }
 }
 
 /** The numbers of one part of a skill side by side, in the order their parts first come. */

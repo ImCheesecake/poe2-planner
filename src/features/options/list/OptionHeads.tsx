@@ -50,7 +50,7 @@ const sayColumns = ({ columns }: ListView) =>
 export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode }) {
   const { names } = useBuild()
   const view = useShownColumns()
-  const { columns, cells, hasPoints } = view
+  const { columns, cells, hasPoints, skill } = view
   const sortBy = useSortBy(view)
   const flipColumn = useFlipColumn()
   const far = sayFarBars(useFarBars(rows))
@@ -80,14 +80,14 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
       <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-(--gap) border-b bg-card px-(--pad) pb-1 text-sm text-muted-foreground 2xl:-top-3.5">
         <span className={UNDER_NAMES} />
         {hasPoints && <span />}
-        {inGroups(columns, names).map(({ group, ids }, index) => (
+        {inGroups(columns, names).map(({ ids }, index) => (
           <Fragment key={ids[0]}>
             {index > 0 && <span />}
             <span
               className="border-b pb-0.5 text-center leading-tight text-foreground empty:border-0"
               style={{ gridColumn: `span ${ids.length}` }}
             >
-              {group}
+              {names.headOf(ids[0]!, skill)}
             </span>
           </Fragment>
         ))}
