@@ -738,7 +738,7 @@ function OPS.numbers()
 				local sidebar = numbers.sidebar(output, prefix, flags)
 				local named = numbers.namesFor(flags)
 				for key, text in pairs(sidebar.names) do named[key] = text end
-				found[#found + 1] = { skill = name, part = part, partName = parts and parts[part], per = perOf(output), names = named, now = now, shown = sidebar.shown }
+				found[#found + 1] = { skill = name, part = part, partName = parts and parts[part], per = perOf(output), minion = isOfMinion(output) or nil, names = named, now = now, shown = sidebar.shown }
 			end
 			gems.choosePart(group, before)
 		end

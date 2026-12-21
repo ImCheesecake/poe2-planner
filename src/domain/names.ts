@@ -42,7 +42,10 @@ export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?:
     // The names for a skill follow its kind, a spell or an attack. Its minions are of their own kind.
     const plain =
       (!minion && (skill ? own?.names[key] : you?.names[key])) || (byKey.get(key)?.name ?? key)
-    const name = key === 'damage' && own ? `Damage a ${own.per}` : sentenceCase(plain)
+    const name =
+      key === 'damage' && own
+        ? `${own.minion ? 'Minion damage' : 'Damage'} a ${own.per}`
+        : sentenceCase(plain)
     if (!skill) return { name }
     return {
       group: own ? groupName(own) : skill.skill,

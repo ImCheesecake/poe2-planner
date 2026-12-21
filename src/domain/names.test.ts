@@ -25,6 +25,15 @@ const skills: SkillNumbers[] = [
     now: {},
     shown: [],
   },
+  {
+    skill: 'Wolf Pack',
+    part: 1,
+    per: 'second',
+    minion: true,
+    names: {},
+    now: {},
+    shown: [],
+  },
 ]
 const names = namesFrom(catalogue, skills)
 
@@ -84,6 +93,7 @@ describe('namesFrom', () => {
   })
   it('says what is a minion and what is yours', () => {
     expect(names.nameOf('Exsanguinate|1|minion:Speed').name).toBe('Minion attack rate')
+    expect(names.nameOf('Wolf Pack|1|damage').name).toBe('Minion damage a second')
     expect(names.nameOf('Life')).toEqual({ name: 'Total life' })
     expect(names.sayName('Exsanguinate|1|Speed')).toBe('Exsanguinate: cast rate')
   })

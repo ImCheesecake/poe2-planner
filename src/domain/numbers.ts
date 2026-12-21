@@ -45,6 +45,8 @@ export interface Sidebar {
 export interface SkillNumbers extends SkillPart, Sidebar {
   partName?: string
   per: Per
+  /** Its damage is what one of its minions does, as PoB2 counts a skill that only brings minions. */
+  minion?: boolean
   now: Values
 }
 
