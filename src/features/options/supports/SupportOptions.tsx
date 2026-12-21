@@ -102,9 +102,10 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
   })
   const supports = all.answers.flatMap((answer) => answer.supports)
   const listed = supports.filter(isListed(open?.own?.id, tier, lineage)).map(movesOfSupport)
-  // The sets are the strongest by the column the list of supports is sorted by, so they can't change which one that is.
+  // The sets are the strongest by the column you sort the supports by, so they can't change which one that is. Until you
+  // pick one, by damage: the list may open on a cost.
   const sorted = useSortBy(useListView(listed, { skill }))
-  const by = sorted === 'points' ? undefined : sorted
+  const by = sorted === sortBy ? sortBy : undefined
   // The sets take longer, so they come after the list.
   const sets = useAnswerInParts(
     'best',
