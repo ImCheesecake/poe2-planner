@@ -1,7 +1,8 @@
 import gemSheet from '@/data/gem-pictures.json'
 import itemPictures from '@/data/item-pictures.json'
+import treePictures from '@/data/tree-pictures.json'
 
-type Rect = [x: number, y: number, width: number, height: number]
+export type Rect = [x: number, y: number, width: number, height: number]
 const part = (at: number, size: number, sheet = size) =>
   sheet === size ? 0 : (at / (sheet - size)) * 100
 const times = (size: number, sheet = size) => (sheet / size) * 100
@@ -31,6 +32,11 @@ export function itemPicture(name: string, base = ''): ItemPicture | null {
   const [file, width, height] = found
   return { src: `${import.meta.env.BASE_URL}img/items/${file}.webp`, width, height }
 }
+
+/** Where PoB2's pictures of the tree are on the sheets tools/tree_pictures.py makes. */
+const TREE = treePictures as unknown as Record<'icons' | 'frames', Record<string, Rect | undefined>>
+export const treeIcon = (name: string) => TREE.icons[name]
+export const treeFrame = (name: string) => TREE.frames[name]
 
 export const classPicture = (name: string) =>
   `${import.meta.env.BASE_URL}img/class/${encodeURIComponent(name)}.webp`

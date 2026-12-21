@@ -1,5 +1,6 @@
 import type { ZoomTransform } from 'd3-zoom'
 import { colourOf } from '@/domain/game'
+import { treeFrame } from '@/domain/pictures'
 import { frameOf, sizeOf, tokenOf, widthOf } from './look'
 import {
   isHeld,
@@ -207,7 +208,8 @@ export function drawTree(canvas: HTMLCanvasElement, scene: Scene | null, view: V
       const side = (size * icon) / frame
       context.drawImage(pictures.icons, ...onSheet, x - side / 2, y - side / 2, side, side)
     }
-    const place = model.frames[frameOf(node, standing)]
+    const frameName = frameOf(model.frames, node, standing)
+    const place = frameName && treeFrame(frameName)
     if (pictures.frames && place) {
       const tall = (size * place[3]) / place[2]
       context.drawImage(pictures.frames, ...place, x - size / 2, y - size / 2, size, tall)

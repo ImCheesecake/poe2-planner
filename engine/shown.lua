@@ -162,20 +162,21 @@ return function(items, gems, findSkill)
 		return entry
 	end
 
-	-- The whole tree as this character sees it, with the nodes it has and what was chosen on them.
+	-- The whole tree as this character sees it, with the nodes it has and what was chosen on them. A node names its icon and its
+	-- frames by PoB2's names for those pictures, as numbers in the lists icons and frames.
 	function shown.tree()
-		local nodes, links, taken, sprites, icons = {}, {}, {}, {}, {}
-		local function sprite(path)
-			if path and not icons[path] then
-				for _, file in pairs(spec.tree.spriteCoords) do
-					local at = file[path]
-					if at then
-						sprites[#sprites + 1] = { at.x, at.y, at.w, at.h }
-						icons[path] = #sprites - 1
-					end
-				end
+		local nodes, links, taken, icons, frames, numbers = {}, {}, {}, {}, {}, {}
+		local function numberOf(list, key, value)
+			if not numbers[key] then
+				list[#list + 1] = value
+				numbers[key] = #list - 1
 			end
-			return icons[path] or -1
+			return numbers[key]
+		end
+		local function frameOf(overlay)
+			if not overlay then return -1 end
+			local names = { overlay.alloc, overlay.path, overlay.unalloc }
+			return numberOf(frames, "frame " .. table.concat(names, ","), names)
 		end
 		local order = {}
 		for id in pairs(spec.nodes) do order[#order + 1] = id end
@@ -183,7 +184,8 @@ return function(items, gems, findSkill)
 		for _, id in ipairs(order) do
 			local node = spec.nodes[id]
 			if isVisible(node) then
-				nodes[#nodes + 1] = { id, math.floor(node.x + 0.5), math.floor(node.y + 0.5), TYPES[node.type], sprite(node.icon), node.dn or node.name or "", node.sd or {}, node.ascendancyName and 1 or 0 }
+				local icon = node.icon and numberOf(icons, "icon " .. node.icon, node.icon) or -1
+				nodes[#nodes + 1] = { id, math.floor(node.x + 0.5), math.floor(node.y + 0.5), TYPES[node.type], icon, node.dn or node.name or "", node.sd or {}, node.ascendancyName and 1 or 0, frameOf(node.overlay) }
 				if node.alloc then taken[tostring(id)] = node.allocMode or 0 end
 				for _, connection in ipairs(spec.tree.nodes[id].connections or {}) do
 					local other = spec.nodes[connection.id]
@@ -192,9 +194,7 @@ return function(items, gems, findSkill)
 			end
 		end
 		local art = spec.curAscendClass and spec.curAscendClass.background
-		local frames = {}
-		for name, at in pairs(spec.tree.spriteCoords["frame.webp"]) do frames[name] = { at.x, at.y, at.w, at.h } end
-		return { frames = frames, nodes = nodes, links = links, icons = sprites, taken = taken, art = art and { math.floor(art.x + 0.5), math.floor(art.y + 0.5) } or nil }
+		return { nodes = nodes, links = links, icons = icons, frames = frames, taken = taken, art = art and { math.floor(art.x + 0.5), math.floor(art.y + 0.5) } or nil }
 	end
 
 	return shown

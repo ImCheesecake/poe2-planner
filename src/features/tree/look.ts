@@ -1,4 +1,4 @@
-import type { Standing, TreeNode } from './model'
+import type { Standing, TreeModel, TreeNode } from './model'
 
 const COLOURS = {
   taken: [
@@ -42,19 +42,8 @@ export function widthOf(node: TreeNode, isHeldNode: boolean, scale: number) {
     : frame * scale
 }
 
-type Frames = [taken: string, planned: string, free: string]
-const FRAMES: Frames[] = [
-  ['PSSkillFrameActive', 'PSSkillFrameHighlighted', 'PSSkillFrame'],
-  ['NotableFrameAllocated', 'NotableFrameCanAllocate', 'NotableFrameUnallocated'],
-  ['KeystoneFrameAllocated', 'KeystoneFrameCanAllocate', 'KeystoneFrameUnallocated'],
-  ['JewelFrameAllocated', 'JewelFrameCanAllocate', 'JewelFrameUnallocated'],
-]
-const ASCENDANCY: Frames = [
-  'AscendancyFrameNormalAllocated',
-  'AscendancyFrameNormalAllocated',
-  'AscendancyFrameNormalUnallocated',
-]
-export function frameOf(node: TreeNode, { kind }: Standing) {
-  const [taken, planned, free] = node.isAscendancy ? ASCENDANCY : (FRAMES[node.type] ?? FRAMES[0]!)
+/** PoB2's name of the frame a node has now. */
+export function frameOf(frames: TreeModel['frames'], node: TreeNode, { kind }: Standing) {
+  const [taken, planned, free] = frames[node.frames] ?? []
   return kind === 'planned' ? planned : kind === 'taken' ? taken : free
 }

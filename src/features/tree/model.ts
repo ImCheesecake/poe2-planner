@@ -1,3 +1,4 @@
+import { type Rect, treeIcon } from '@/domain/pictures'
 import type { Measurement, PointColour, TreeAnswer } from '@/engine/types'
 
 export const SMALL = 0
@@ -18,6 +19,7 @@ export interface TreeNode {
   lines: string[]
   isAscendancy: boolean
   isReal: boolean
+  frames: number
   /** The weapon set it counts with when the character has it, 0 for both. */
   own?: number
 }
@@ -43,7 +45,7 @@ export interface TreeModel {
   nodes: Map<number, TreeNode>
   links: TreeLink[]
   neighbours: Map<TreeNode, Neighbour[]>
-  icons: TreeAnswer['icons']
+  icons: (Rect | undefined)[]
   frames: TreeAnswer['frames']
   art: TreeAnswer['art']
 }
@@ -76,21 +78,24 @@ function arcOf(from: TreeNode, to: TreeNode, line: Line): Arc | undefined {
 
 export function treeModel(answer: TreeAnswer): TreeModel {
   const nodes = new Map(
-    answer.nodes.map(([id, x, y, type, icon, name, lines, ascendancy]): [number, TreeNode] => [
-      id,
-      {
+    answer.nodes.map(
+      ([id, x, y, type, icon, name, lines, ascendancy, frames]): [number, TreeNode] => [
         id,
-        x,
-        y,
-        type,
-        icon,
-        name,
-        lines,
-        isAscendancy: !!ascendancy,
-        isReal: isRealNode(type),
-        own: answer.taken[id],
-      },
-    ])
+        {
+          id,
+          x,
+          y,
+          type,
+          icon,
+          name,
+          lines,
+          isAscendancy: !!ascendancy,
+          isReal: isRealNode(type),
+          frames,
+          own: answer.taken[id],
+        },
+      ]
+    )
   )
   const links = answer.links.flatMap((line): TreeLink[] => {
     const from = nodes.get(line[0])
@@ -106,8 +111,8 @@ export function treeModel(answer: TreeAnswer): TreeModel {
     connect(link.from, { node: link.to, link })
     connect(link.to, { node: link.from, link })
   }
-  const { icons, frames, art } = answer
-  return { nodes, links, neighbours, icons, frames, art }
+  const { frames, art } = answer
+  return { nodes, links, neighbours, icons: answer.icons.map(treeIcon), frames, art }
 }
 
 /** Sockets have no name of their own, so they are called after the closest notable. */

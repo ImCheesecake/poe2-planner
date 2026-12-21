@@ -1,8 +1,8 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { classPicture } from '@/domain/pictures'
-import frameSheet from '@/pictures/frame.webp'
-import iconSheet from '@/pictures/skills.webp'
+import frameSheet from '@/pictures/tree-frames.webp'
+import iconSheet from '@/pictures/tree-icons.webp'
 import stoneTile from '@/pictures/stone.webp'
 import type { TreePictures } from './draw'
 import type { TreeModel } from './model'
@@ -30,7 +30,7 @@ function roundIcons(sheet: HTMLImageElement, icons: TreeModel['icons']) {
   canvas.height = sheet.naturalHeight
   const context = canvas.getContext('2d', { willReadFrequently: true })!
   context.beginPath()
-  for (const [x, y, width, height] of icons) {
+  for (const [x, y, width, height] of icons.filter((icon) => icon !== undefined)) {
     context.moveTo(x + width - 1, y + height / 2)
     context.arc(x + width / 2, y + height / 2, width / 2 - 1, 0, FULL)
   }

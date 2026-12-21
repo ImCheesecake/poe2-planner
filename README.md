@@ -25,8 +25,7 @@ Codes and tests stay in your browser. Nothing is sent anywhere. Remove, next to 
 - PoB2 counts one part of a skill at a time, like the projectile or the explosion. Each part is a number of its own,
   and a skill's supports are measured on every part of it that does damage.
 - Flasks and charms aren't counted in the table.
-- Two changes to PoB2 0.26.0 (`tools/pob.py`): trap damage counts for trap explosions, and survival counts every hit
-  instead of skipping some.
+- One change to PoB2 (`tools/pob.py`): survival counts every hit instead of skipping some.
 
 ## Run it yourself
 

@@ -77,11 +77,12 @@ export interface Me {
   ticked: string[]
 }
 
-type Rect = [x: number, y: number, width: number, height: number]
 export interface TreeAnswer {
   art: [x: number, y: number]
-  icons: Rect[]
-  frames: Record<string, Rect>
+  /** PoB2's names of the nodes' icons. A node has the number of its own, or -1. */
+  icons: string[]
+  /** PoB2's names of a node's frames when you have it, when it's on your way to a node, and else. */
+  frames: [taken: string, planned: string, free: string][]
   nodes: [
     id: number,
     x: number,
@@ -91,6 +92,7 @@ export interface TreeAnswer {
     name: string,
     lines: string[],
     ascendancy: number,
+    frames: number,
   ][]
   links: [from: number, to: number, radius?: number, centreX?: number, centreY?: number][]
   /** 0 for a normal point, or else the weapon set it counts with. */

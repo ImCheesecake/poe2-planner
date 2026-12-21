@@ -16,11 +16,6 @@ WANTED = (
 
 # Raise this when a patch below changes, so old copies are made again.
 PATCH_REVISION = 2
-TRAP_FILE = "Modules/CalcActiveSkill.lua"
-TRAP_CHECK = "elseif skillFlags.trap then\n\t\tskillKeywordFlags = bor(skillKeywordFlags, KeywordFlag.Trap)"
-TRAP_CHECK_FIXED = TRAP_CHECK.replace(
-    "skillFlags.trap then", "skillFlags.trap or activeSkill.skillTypes[SkillType.TriggeredByTrap] then"
-)
 HITS_FILE = "Modules/CalcDefence.lua"
 HITS_END = "-- Performs all extra defensive calculations ( eg EHP, maxHit )\n"
 HITS_FIXED = """-- poe2: count every hit when that takes few enough steps, and only then use PoB2's shortcut.
@@ -52,24 +47,15 @@ class Problem(Exception):
     """Something the person who runs this can act on."""
 
 
-def count_trap_damage(source):
-    """PoB2 0.26.0 does not tag trap explosions as traps, so "Trap Damage" does nothing to them. 0.27.0 does it itself."""
-    if "SkillType.TriggeredByTrap" in source:
-        return source
-    if source.count(TRAP_CHECK) != 1:
-        raise Problem(f"PoB2 changed {TRAP_FILE}: the trap damage patch in pob.py no longer fits.")
-    return source.replace(TRAP_CHECK, TRAP_CHECK_FIXED)
-
-
 def count_every_hit(source):
-    """PoB2 0.26.0 skips hits to find out how many you survive, and skips less with recoup. With energy shield and mana
+    """PoB2 skips hits to find out how many you survive, and skips less with recoup. With energy shield and mana
     in play, "Recouped as Life" then seems to cost survival."""
     if "local function numberOfHitsToDie(output, actor, DamageIn)" not in source or source.count(HITS_END) != 1:
         raise Problem(f"PoB2 changed {HITS_FILE}: the patch in pob.py that counts every hit no longer fits.")
     return source.replace(HITS_END, HITS_FIXED + HITS_END)
 
 
-PATCHES = {TRAP_FILE: count_trap_damage, HITS_FILE: count_every_hit}
+PATCHES = {HITS_FILE: count_every_hit}
 
 
 def checkout(wanted=WANTED, version=VERSION):

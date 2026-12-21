@@ -37,7 +37,7 @@ for _, option in ipairs(require("Modules.ConfigOptions")) do
 		for index, choice in ipairs(option.list) do ENEMIES[index] = { value = choice.val, label = numbers.plain(choice.label) } end
 		START_CONFIG.enemyIsBoss = START_CONFIG.enemyIsBoss or option.list[option.defaultIndex].val
 	-- PoB2 ticks some boxes for skills nobody may have, like Bypass CD?. Only what the character's settings tick counts.
-	elseif option.type == "check" and option.var and not option.defaultState and not option.var:find("^quest") and START_CONFIG[option.var] == true and isShownInPoB2(option.var) then
+	elseif option.type == "check" and option.var and not option.defaultState and START_CONFIG[option.var] == true and isShownInPoB2(option.var) then
 		TICKED[#TICKED + 1] = { name = option.var, label = numbers.plain(option.label) }
 	end
 end
@@ -555,11 +555,6 @@ local function enter(request)
 	if enemyChoice and enemyChoice.SelByValue then enemyChoice:SelByValue(config.enemyIsBoss, "val") end
 	local act = request.act or ACT
 	config.resistancePenalty = -10 * (act - 1)
-	for _, quest in ipairs(data.questRewards) do
-		if quest.useConfig and quest.Stat then
-			config[acts.nameOf(quest)] = quest.Act <= math.min(act, math.max(ACT, act < 7 and ACT or 6))
-		end
-	end
 	build.configTab:BuildModList()
 	for _, name in ipairs(request.when or {}) do
 		addSituation(name)

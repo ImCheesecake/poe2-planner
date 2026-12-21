@@ -1,6 +1,6 @@
 import { Sprite } from '@/components/Sprite'
 import { spriteOf } from '@/domain/pictures'
-import iconSheet from '@/pictures/skills.webp'
+import iconSheet from '@/pictures/tree-icons.webp'
 import { useIconSheet } from './pictures'
 import { useTree } from './tree-context'
 
