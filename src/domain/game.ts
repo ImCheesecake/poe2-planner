@@ -92,7 +92,7 @@ export const colourOf = (spend: Spend) =>
 
 /** What the game takes off elemental resistances in each act, from PoB2's list. */
 export const ACTS = [
-  'Act 1',
+  'Act 1, none',
   'Act 2, -10%',
   'Act 3, -20%',
   'Act 4, -30%',
@@ -100,6 +100,13 @@ export const ACTS = [
   'Act 6, -50%',
   'Endgame, -60%',
 ]
+
+/** PoB2 asks "Is the enemy a Boss?" and answers No. Here the choice says what the numbers are counted against. */
+const ENEMY_NAMES: Record<string, string> = { None: 'Not a boss' }
+export const nameEnemy = ({ value, label }: { value: string; label: string }) => ({
+  value,
+  label: ENEMY_NAMES[value] ?? label,
+})
 
 const NEEDS_CORPSE = 'PoB2 counts a corpse for every cast'
 /** What PoB2 counts in a way the game may not. */

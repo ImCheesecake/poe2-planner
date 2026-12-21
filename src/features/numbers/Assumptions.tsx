@@ -2,7 +2,7 @@ import { useBuild } from '@/build/build'
 import { SelectField } from '@/components/SelectField'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { ACTS } from '@/domain/game'
+import { ACTS, nameEnemy } from '@/domain/game'
 import { saySituation } from '@/domain/situations'
 import { upperFirst } from '@/domain/words'
 import type { Numbers } from '@/engine/types'
@@ -27,7 +27,7 @@ export function Assumptions({ numbers }: { numbers: Numbers }) {
       Counted against
       <SelectField
         label="Counted against"
-        choices={numbers.enemies}
+        choices={numbers.enemies.map(nameEnemy)}
         value={plan.enemy ?? numbers.enemy}
         onChange={(enemy) => change({ enemy })}
       />
