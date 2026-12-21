@@ -95,7 +95,7 @@ function notesOf({ waits, when, unread = [] }: Support) {
   const wait = waits?.[0]
   return [
     ...(wait ? [`Counts only with ${saySituation(wait.name)}. Testing it switches that on.`] : []),
-    ...(when ? [`Counts only with ${listed(when)}, which is on above the table.`] : []),
+    ...(when ? [`Counts only with ${listed(when)}, which is on in these numbers.`] : []),
     ...unread.map((line) => `PoB2 doesn't count: "${line}"`),
   ]
 }
