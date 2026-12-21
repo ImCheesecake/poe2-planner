@@ -1,0 +1,64 @@
+import { isSamePart, parseId, type NumberInfo, type Sidebar, type SkillNumbers } from './numbers'
+import { lowerFirst } from './words'
+
+/** PoB2 writes names in title case. Words with more capitals, like DPS and AoE, stay as they are. */
+export const sentenceCase = (name: string) =>
+  name
+    .split(' ')
+    .map((word, index) => (index > 0 && /^[A-Z][^A-Z]*$/.test(word) ? word.toLowerCase() : word))
+    .join(' ')
+
+export interface Named {
+  /** The part of a skill it is about, as a heading over its columns. */
+  group?: string
+  name: string
+}
+export interface Names {
+  /** Every number PoB2 has, in the order of its sidebar and Calcs tab. */
+  catalogue: NumberInfo[]
+  infoOf: (id: string) => NumberInfo | undefined
+  /** Whether a number is never without a value, so that a missing one is no number to compare. */
+  isNever: (id: string) => boolean
+  nameOf: (id: string) => Named
+  /** One line, like "Bonestorm, explosion: damage a second". Without the skill when the line is about that skill. */
+  sayName: (id: string, about?: string) => string
+}
+
+export const groupName = ({ skill, partName }: Pick<SkillNumbers, 'skill' | 'partName'>) =>
+  partName ? `${skill}, ${partName.toLowerCase()}` : skill
+
+/** The names of every number, from PoB2's catalogue and what its sidebar says about each skill and the character. */
+export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?: Sidebar): Names {
+  const byKey = new Map(catalogue.map((info) => [info.key, info]))
+  const infoOf = (id: string) => byKey.get(parseId(id).key)
+  const nameOf = (id: string): Named => {
+    const { key, skill, minion } = parseId(id)
+    const own = skill && skills.find((each) => isSamePart(each, skill))
+    // The names for a skill follow its kind, a spell or an attack. Its minions are of their own kind.
+    const plain =
+      (!minion && (skill ? own?.names[key] : you?.names[key])) || (byKey.get(key)?.name ?? key)
+    const name = key === 'damage' && own ? `Damage a ${own.per}` : sentenceCase(plain)
+    if (!skill) return { name }
+    return {
+      group: own ? groupName(own) : skill.skill,
+      name: minion ? `Minion ${lowerFirst(name)}` : name,
+    }
+  }
+  const sayName = (id: string, about?: string) => {
+    const { group, name } = nameOf(id)
+    if (!group || parseId(id).skill?.skill === about) return name
+    return `${group}: ${lowerFirst(name)}`
+  }
+  const isNever = (id: string) => !!infoOf(id)?.never
+  return { catalogue, infoOf, isNever, nameOf, sayName }
+}
+
+/** The numbers of one part of a skill side by side, in the order their parts first come. */
+export function inGroups(ids: string[], names: Names) {
+  const groups = new Map<string | undefined, string[]>()
+  for (const id of ids) {
+    const { group } = names.nameOf(id)
+    groups.set(group, [...(groups.get(group) ?? []), id])
+  }
+  return [...groups.entries()].map(([group, members]) => ({ group, ids: members }))
+}

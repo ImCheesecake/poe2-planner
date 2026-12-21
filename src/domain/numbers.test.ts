@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import {
+  byChange,
+  followed,
+  moveOnto,
+  parseId,
+  renamed,
+  skillPartsOf,
+  subtract,
+  writeChange,
+  writeValue,
+  type NumberInfo,
+  type Values,
+} from './numbers'
+
+const info = (about: Partial<NumberInfo>): NumberInfo => ({
+  key: 'Life',
+  name: 'Life',
+  section: '',
+  of: 'you',
+  digits: 0,
+  ...about,
+})
+
+describe('parseId', () => {
+  it('reads the skill, its part and a minion', () => {
+    expect(parseId('Life')).toEqual({ key: 'Life' })
+    expect(parseId('Bonestorm|2|damage')).toEqual({
+      key: 'damage',
+      skill: { skill: 'Bonestorm', part: 2 },
+      minion: false,
+    })
+    expect(parseId('Skeletal Warrior|1|minion:Life').minion).toBe(true)
+  })
+})
+
+describe('skillPartsOf', () => {
+  it('lists each part once, in order', () => {
+    const ids = ['Exsanguinate|1|damage', 'Life', 'Bonestorm|2|damage', 'Exsanguinate|1|Speed']
+    expect(skillPartsOf(ids)).toEqual([
+      { skill: 'Exsanguinate', part: 1 },
+      { skill: 'Bonestorm', part: 2 },
+    ])
+  })
+})
+
+describe('writeValue', () => {
+  it("writes a number the way PoB2's sidebar does", () => {
+    expect(writeValue(info({ digits: 0 }), 5374.6)).toBe('5,375')
+    expect(writeValue(info({ digits: 2, unit: 's' }), 2.264)).toBe('2.26 s')
+    expect(writeValue(info({ digits: 0, unit: '%' }), 73)).toBe('73%')
+    expect(writeValue(info({ digits: 1, scale: 'pc', unit: '%' }), 0.089)).toBe('8.9%')
+    expect(writeValue(info({ digits: 0, scale: 'mod', unit: '%' }), 1.25)).toBe('25%')
+  })
+})
+
+describe('writeChange', () => {
+  it('is empty when it rounds to nothing', () => {
+    expect(writeChange(info({}), 0.4)).toEqual({ text: '' })
+    expect(writeChange(info({}))).toEqual({ text: '' })
+  })
+  it('has a colour only where PoB2 says which way is better', () => {
+    expect(writeChange(info({}), 12)).toEqual({ text: '+12' })
+    expect(writeChange(info({ better: 'up' }), -12)).toEqual({ text: '-12', tone: 'worse' })
+    expect(writeChange(info({ better: 'down', digits: 2, unit: 's' }), -0.33)).toEqual({
+      text: '-0.33 s',
+      tone: 'better',
+    })
+  })
+})
+
+const isNever = (id: string) => id.endsWith('BarTime')
+
+describe('subtract', () => {
+  it("leaves out a number that is new but never without a value, like a bar that didn't fill", () => {
+    expect(subtract({ FreezeBarTime: 1.02, Life: 960 }, { Life: 960 }, isNever)).toEqual({
+      Life: 0,
+    })
+  })
+  it('counts a number that is new as gained from nothing', () => {
+    expect(subtract({ Life: 960, LifeFlask: 300 }, { Life: 900 })).toEqual({
+      Life: 60,
+      LifeFlask: 300,
+    })
+  })
+})
+
+describe('renamed and followed', () => {
+  it("puts a replaced skill's numbers under the skill that takes its place", () => {
+    expect(renamed('Exsanguinate|2|damage', 'Exsanguinate', 'Bonestorm')).toBe('Bonestorm|1|damage')
+    expect(renamed('Life', 'Exsanguinate', 'Bonestorm')).toBe('Life')
+    expect(renamed('Exsanguinate Echo|1|damage', 'Exsanguinate', 'Bonestorm')).toBe(
+      'Exsanguinate Echo|1|damage'
+    )
+    expect(
+      followed({ 'Exsanguinate|1|damage': 8001, Life: 960 }, 'Exsanguinate', 'Bonestorm')
+    ).toEqual({ 'Bonestorm|1|damage': 8001, Life: 960 })
+  })
+})
+
+describe('moveOnto', () => {
+  it("shows another skill's numbers in the columns of the one it would replace", () => {
+    const onto = { skill: 'Exsanguinate', part: 1 }
+    expect(moveOnto({ 'Bonestorm|1|damage': 200, Life: -5 }, 'Bonestorm', onto)).toEqual({
+      'Exsanguinate|1|damage': 200,
+      Life: -5,
+    })
+  })
+})
+
+describe('byChange', () => {
+  it('puts the best first, the way PoB2 says is better', () => {
+    const rows: { diff: Values }[] = [
+      { diff: { Time: 0.2 } },
+      { diff: { Time: -0.3 } },
+      { diff: {} },
+    ]
+    expect(rows.toSorted(byChange('Time', info({ better: 'down' })))[0]).toBe(rows[1])
+    expect(rows.toSorted(byChange('Time'))[0]).toBe(rows[0])
+  })
+})

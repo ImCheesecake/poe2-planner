@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { inGroups, namesFrom, sentenceCase } from './names'
+import type { NumberInfo, SkillNumbers } from './numbers'
+
+const catalogue: NumberInfo[] = [
+  { key: 'damage', name: 'Damage', section: 'Skill Hit Damage', of: 'skill', digits: 0 },
+  { key: 'Speed', name: 'Attack Rate', section: 'Speed', of: 'skill', digits: 2 },
+  { key: 'Life', name: 'Total Life', section: 'Life', of: 'you', digits: 0 },
+]
+const skills: SkillNumbers[] = [
+  {
+    skill: 'Exsanguinate',
+    part: 1,
+    per: 'second',
+    names: { Speed: 'Cast Rate' },
+    now: {},
+    shown: [],
+  },
+  {
+    skill: 'Bonestorm',
+    part: 2,
+    partName: 'Explosion',
+    per: 'hit',
+    names: {},
+    now: {},
+    shown: [],
+  },
+]
+const names = namesFrom(catalogue, skills)
+
+describe('sentenceCase', () => {
+  it('keeps words in capitals', () => {
+    expect(sentenceCase('Total Life')).toBe('Total life')
+    expect(sentenceCase('Total DPS')).toBe('Total DPS')
+    expect(sentenceCase('AoE Radius')).toBe('AoE radius')
+  })
+})
+
+describe('namesFrom', () => {
+  it("names a skill's numbers for that skill", () => {
+    expect(names.nameOf('Exsanguinate|1|Speed')).toEqual({
+      group: 'Exsanguinate',
+      name: 'Cast rate',
+    })
+    expect(names.nameOf('Exsanguinate|1|damage').name).toBe('Damage a second')
+    expect(names.nameOf('Bonestorm|2|damage')).toEqual({
+      group: 'Bonestorm, explosion',
+      name: 'Damage a hit',
+    })
+  })
+  it("names the character's numbers the way PoB2's sidebar shows them", () => {
+    const shown = namesFrom(catalogue, skills, {
+      shown: ['Life'],
+      names: { Life: 'Life Recovery' },
+    })
+    expect(shown.nameOf('Life').name).toBe('Life recovery')
+    expect(shown.nameOf('Exsanguinate|1|Life').name).toBe('Total life')
+  })
+  it('says what is a minion and what is yours', () => {
+    expect(names.nameOf('Exsanguinate|1|minion:Speed').name).toBe('Minion attack rate')
+    expect(names.nameOf('Life')).toEqual({ name: 'Total life' })
+    expect(names.sayName('Exsanguinate|1|Speed')).toBe('Exsanguinate: cast rate')
+  })
+})
+
+describe('inGroups', () => {
+  it("keeps a skill's numbers together", () => {
+    const ids = ['Exsanguinate|1|damage', 'Life', 'Exsanguinate|1|Speed']
+    expect(inGroups(ids, names)).toEqual([
+      { group: 'Exsanguinate', ids: ['Exsanguinate|1|damage', 'Exsanguinate|1|Speed'] },
+      { group: undefined, ids: ['Life'] },
+    ])
+  })
+})

@@ -41,3 +41,7 @@ export const shortDate = (time: number) =>
     hour: '2-digit',
     minute: '2-digit',
   })
+
+/** A name in the middle of a sentence, or at its start. */
+export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+export const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
