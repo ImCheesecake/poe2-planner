@@ -6,8 +6,9 @@ local MOST_USEFUL, SETS_KEPT = 16, 6
 return function(gems)
 	-- As a share of the old, which can be below zero for a number where less is better.
 	local function gainOver(new, old) return new > old and (new - old) / math.abs(old) or 0 end
+	local function rounded(score) return math.floor(score * 100 + 0.5) end
 
-	-- The supports that add something by themselves or next to the ones you have, most useful first.
+	-- The supports that add something by themselves or next to the ones you have, most useful first, then the ones you have.
 	local function useful(group, score, isAllowed)
 		local start, own, pool = (score({})), {}, {}
 		for index, entry in ipairs(gems.supports(group)) do own[index] = entry.gemData end
@@ -25,14 +26,22 @@ return function(gems)
 			if a.gain ~= b.gain then return a.gain > b.gain end
 			return a.gem.name < b.gem.name
 		end)
-		for index, entry in ipairs(pool) do pool[index] = index <= MOST_USEFUL and entry.gem or nil end
-		return pool
+		local found = {}
+		for index = 1, math.min(#pool, MOST_USEFUL) do found[index] = pool[index].gem end
+		for _, gem in ipairs(own) do
+			local isIn = false
+			for _, other in ipairs(found) do isIn = isIn or other.id == gem.id end
+			if not isIn then found[#found + 1] = gem end
+		end
+		return found, start
 	end
 
-	-- Every set of one more, the best ones first.
+	-- Every set of one more, the best ones first. A support only goes in when it adds to the set, or when it is one you have
+	-- and takes nothing away: a set that nothing goes in stays as it is, with a socket free.
 	local function longer(group, sets, pool, score)
 		local found, seen = {}, {}
 		for _, from in ipairs(sets) do
+			local grew = false
 			for _, gem in ipairs(pool) do
 				local clash, ids = false, { gem.id }
 				for _, other in ipairs(from.gems) do
@@ -41,17 +50,23 @@ return function(gems)
 				table.sort(ids)
 				local key = table.concat(ids, "|")
 				if not clash and not seen[key] then
-					seen[key] = true
 					local set = { gems = { gem, unpack(from.gems) }, yours = 0 }
 					set.score, set.output = score(set.gems)
 					for _, one in ipairs(set.gems) do set.yours = set.yours + (gems.holds(group.gemList, one.id) and 1 or 0) end
-					found[#found + 1] = set
+					seen[key] = set
+				end
+				local set, isYours = not clash and seen[key], gems.holds(group.gemList, gem.id)
+				local more = set and rounded(set.score) - rounded(from.score)
+				if set and (more > 0 or isYours and more == 0) then
+					grew = true
+					if not set.found then set.found, found[#found + 1] = true, set end
 				end
 			end
+			if not grew then found[#found + 1] = from end
 		end
 		-- Of two sets that give the same, the one with more of your own supports.
 		table.sort(found, function(a, b)
-			local one, other = math.floor(a.score * 100 + 0.5), math.floor(b.score * 100 + 0.5)
+			local one, other = rounded(a.score), rounded(b.score)
 			if one ~= other then return one > other end
 			return a.yours > b.yours
 		end)
@@ -64,12 +79,12 @@ return function(gems)
 	-- The best sets of this size. score(set) gives what a set is worth, and what PoB2 measured with it.
 	return function(key, group, size, score, isAllowed)
 		if last.key ~= key or last.size > size then
-			last = { key = key, size = 0, pool = useful(group, score, isAllowed), sets = { { gems = {} } } }
+			local pool, start = useful(group, score, isAllowed)
+			last = { key = key, size = 0, pool = pool, sets = { { gems = {}, score = start, yours = 0 } } }
 		end
 		while last.size < size do
-			local sets = longer(group, last.sets, last.pool, score)
+			last.sets = longer(group, last.sets, last.pool, score)
 			last.size = last.size + 1
-			if #sets > 0 then last.sets = sets end
 		end
 		return last.sets, #last.pool
 	end
