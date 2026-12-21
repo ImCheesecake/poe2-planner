@@ -1057,6 +1057,7 @@ function OPS.supports(request)
 		if not entry.clash then
 			local output = withGems(group, list)
 			entry.worth, entry.diff, entry.damage = change(output, current), moved(output, current), damageOf(output)
+			entry.shown = shownOf(output, current)
 			entry.alone, entry.gives = change(output, rest), moved(output, rest)
 			entry.waits = waitsFor(gem, group, list, without, entry.alone)
 			if entry.waits and request.out and request.out ~= gem.id then
