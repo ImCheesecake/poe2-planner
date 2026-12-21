@@ -14,6 +14,21 @@ local config = build.configTab.input
 local ACT = acts.start()
 local START_SET = build.itemsTab.activeItemSet.weaponSet
 
+-- PoB2's Configuration tab shows an option only when something in the build reads it, like a support that needs the enemy
+-- pinned. A code can tick more, and those change nothing. PoB2 knows what the build reads only after its own first
+-- calculation, which our refresh replaces later.
+local function isShownInPoB2(name)
+	local control = build.configTab.varControls[name]
+	if not control then return false end
+	-- PoB2 also shows an option the build can't use while it is ticked, so you can untick it. So ask as if it weren't.
+	local input = build.configTab.configSets[build.configTab.activeConfigSetId].input
+	local ticked = input[name]
+	input[name] = nil
+	local shown = control.shown()
+	input[name] = ticked
+	return shown
+end
+
 -- The character's own PoB2 settings: the enemy, and the boxes that are ticked. The page shows them and can turn them off.
 local START_CONFIG, TICKED, ENEMIES = {}, {}, {}
 for key, value in pairs(config) do START_CONFIG[key] = value end
@@ -22,7 +37,7 @@ for _, option in ipairs(require("Modules.ConfigOptions")) do
 		for index, choice in ipairs(option.list) do ENEMIES[index] = { value = choice.val, label = numbers.plain(choice.label) } end
 		START_CONFIG.enemyIsBoss = START_CONFIG.enemyIsBoss or option.list[option.defaultIndex].val
 	-- PoB2 ticks some boxes for skills nobody may have, like Bypass CD?. Only what the character's settings tick counts.
-	elseif option.type == "check" and option.var and not option.defaultState and not option.var:find("^quest") and START_CONFIG[option.var] == true then
+	elseif option.type == "check" and option.var and not option.defaultState and not option.var:find("^quest") and START_CONFIG[option.var] == true and isShownInPoB2(option.var) then
 		TICKED[#TICKED + 1] = { name = option.var, label = numbers.plain(option.label) }
 	end
 end
