@@ -126,7 +126,7 @@ function FromNinja({ isNew }: { isNew: boolean }) {
       <Note>
         {link
           ? 'Update opens this page from now on.'
-          : 'Paste the link of its page in the box above too, and Update opens it next time.'}
+          : 'Paste the link of its page in the box above too. A code holds no name, the link does, and Update opens the page next time.'}
       </Note>
       {isNew && (
         <Note>

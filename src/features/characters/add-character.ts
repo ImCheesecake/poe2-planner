@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { parseId } from '@/domain/numbers'
-import { looksLikeCode, ninjaPageOf } from '@/domain/pob-code'
+import { looksLikeCode, ninjaNameOf, ninjaPageOf } from '@/domain/pob-code'
 import { closeEngine } from '@/engine/engines'
 import { pobQuery, queryClient } from '@/engine/queries'
 import type { Me } from '@/engine/types'
@@ -43,8 +43,8 @@ export function startUpdating(character: Pasted) {
 }
 export const typeCode = (code: string) => useAdding.setState({ code, problem: '' })
 
-const aboutOf = (me: Me) => ({
-  name: me.ascendancy || me.class,
+const aboutOf = (me: Me, link: string) => ({
+  name: (link && ninjaNameOf(link)) || me.ascendancy || me.class,
   class: me.class,
   ascendancy: me.ascendancy,
   about: `Level ${me.level}, ${me.main}`,
@@ -61,7 +61,7 @@ const SAME_CODE =
 
 function keepLink(link: string) {
   const { updates } = useAdding.getState()
-  if (updates) saveCharacter({ ...updates, link })
+  if (updates) saveCharacter({ ...updates, link, name: ninjaNameOf(link) })
   useAdding.setState({ isOpen: true, link, code: '', problem: '' })
 }
 
@@ -86,7 +86,7 @@ export async function submitCode(typed: string) {
     if (problem) throw new Error(problem)
     if (updates) closeEngine(`${updates.id} ${updates.version}`)
     forgetMissingSkills(fresh.id, me)
-    saveCharacter({ ...fresh, ...aboutOf(me), time, link: known || undefined })
+    saveCharacter({ ...fresh, ...aboutOf(me, known), time, link: known || undefined })
     show(fresh.id)
   } catch (problem) {
     closeEngine(engineId)

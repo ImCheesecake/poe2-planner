@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { looksLikeCode, ninjaPageOf, unpackCode } from './pob-code'
+import { looksLikeCode, ninjaNameOf, ninjaPageOf, unpackCode } from './pob-code'
 
 async function codeOf(text: string) {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate'))
@@ -41,5 +41,16 @@ describe('ninjaPageOf', () => {
       'https://poe.ninja/poe2/builds/vaal/character/Account-1234/Name'
     )
     expect(ninjaPageOf('https://poe.ninja/poe2/builds')).toBeNull()
+  })
+})
+
+describe('ninjaNameOf', () => {
+  it('is the last part of the page', () => {
+    expect(ninjaNameOf('https://poe.ninja/poe2/builds/vaal/character/Account-1234/Name')).toBe(
+      'Name'
+    )
+    expect(ninjaNameOf('https://poe.ninja/poe2/builds/vaal/character/Account-1234/%C3%85sa')).toBe(
+      'Åsa'
+    )
   })
 })

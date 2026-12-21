@@ -8,6 +8,8 @@ export function ninjaPageOf(text: string) {
     address?.origin === 'https://poe.ninja' && /^\/poe2\/.+\/character\/./.test(address.pathname)
   return isCharacter ? address.origin + address.pathname : null
 }
+/** A code holds no character name, only its page on poe.ninja does: it ends in the name. */
+export const ninjaNameOf = (page: string) => decodeURIComponent(page.split('/').at(-1) ?? '')
 
 async function inflate(text: string) {
   const packed = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (letter) =>
