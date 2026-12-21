@@ -51,7 +51,7 @@ export function AddCharacter({ canClose }: { canClose: boolean }) {
       <p>
         {updates
           ? 'Paste a new code. It takes the place of the old one, and your tests stay.'
-          : 'Paste a PoB code, and test skills, supports, items and nodes on that character.'}
+          : 'Paste a PoB code to test skills, supports, items and nodes on that character.'}
       </p>
       {!updates && <NameField />}
       <CodeForm button={updates ? 'Update' : 'Open'} />
