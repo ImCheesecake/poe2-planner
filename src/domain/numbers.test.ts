@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   byChange,
   followed,
+  keptAs,
   parseId,
   renamed,
   skillPartsOf,
@@ -114,6 +115,12 @@ describe('renamed and followed', () => {
     expect(
       followed({ 'Exsanguinate|1|damage': 8001, Life: 960 }, 'Exsanguinate', 'Bonestorm')
     ).toEqual({ 'Bonestorm|1|damage': 8001, Life: 960 })
+  })
+
+  it('keeps the first part of a skill you test under yours, and its other parts as its own', () => {
+    expect(keptAs('Bonestorm|1|damage', 'Bonestorm', 'Exsanguinate')).toBe('Exsanguinate|1|damage')
+    expect(keptAs('Bonestorm|2|damage', 'Bonestorm', 'Exsanguinate')).toBe('Bonestorm|2|damage')
+    expect(keptAs('Life', 'Bonestorm', 'Exsanguinate')).toBe('Life')
   })
 })
 

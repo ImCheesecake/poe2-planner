@@ -85,6 +85,13 @@ export function renamed(id: string, from: string, to: string) {
   return `${to}|1|${minion ? 'minion:' : ''}${key}`
 }
 
+/**
+ * A number of skill B, which takes the place of skill M, under the id it is kept by: B's first part stands for M, and B's
+ * other parts are B's own.
+ */
+export const keptAs = (id: string, test: string, own: string) =>
+  parseId(id).skill?.part === 1 ? renamed(id, test, own) : id
+
 /** The numbers of skill M under the ids of skill B, which takes its place. */
 export const followed = (values: Values, from: string, to: string): Values =>
   from === to

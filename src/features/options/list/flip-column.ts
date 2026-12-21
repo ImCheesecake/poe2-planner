@@ -1,5 +1,5 @@
 import { useBuild } from '@/build/build'
-import { renamed } from '@/domain/numbers'
+import { keptAs } from '@/domain/numbers'
 import { changePlan } from '@/stores/plans'
 
 /**
@@ -10,7 +10,7 @@ export function useFlipColumn() {
   const { character, plan, main, setup } = useBuild()
   const { extra, hidden = [] } = plan
   return (id: string, isShown: boolean) => {
-    const own = renamed(id, main, setup.skill)
+    const own = keptAs(id, main, setup.skill)
     const others = (ids: string[]) => ids.filter((other) => other !== own)
     changePlan(
       character.id,

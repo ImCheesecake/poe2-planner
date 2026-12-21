@@ -2,7 +2,7 @@ import { useBuild } from '@/build/build'
 import { withMain } from '@/build/questions'
 import { SelectField } from '@/components/SelectField'
 import { groupName } from '@/domain/names'
-import { doesDamage, isSamePart, prefixOf, renamed, skillPartsOf } from '@/domain/numbers'
+import { doesDamage, isSamePart, keptAs, prefixOf, skillPartsOf } from '@/domain/numbers'
 import { changePlan } from '@/stores/plans'
 
 /** The part of a skill your numbers start with, and the lists measure first. A code names one, and you can pick another. */
@@ -16,7 +16,7 @@ export function MainSkill() {
     const part = parts.find((each) => prefixOf(each) === prefix)
     if (!part) return
     // A skill you test in place of yours has its numbers under the ids of yours.
-    const numbers = withMain(picked, part).map((id) => renamed(id, main, setup.skill))
+    const numbers = withMain(picked, part).map((id) => keptAs(id, main, setup.skill))
     changePlan(character.id, { numbers })
   }
   return (
