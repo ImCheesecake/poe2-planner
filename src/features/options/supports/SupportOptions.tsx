@@ -150,6 +150,7 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
         <MeasuredWith tests={bare} about={skill}>
           <SupportSets
             {...{ skill, sockets, bare, open, sets }}
+            isWaiting={!all.isDone}
             rankedBy={by ?? (ranked && `${prefixOf(ranked)}damage`)}
           />
         </MeasuredWith>

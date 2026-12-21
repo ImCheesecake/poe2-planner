@@ -97,7 +97,6 @@ export function useAnswers<O extends Operation>(
 }
 const dataOf = <T>(results: UseQueryResult<T>[]) => results.map(({ data }) => data)
 
-/** The numbers of the whole with some of your tests only. */
 /** The numbers with these tests. About a skill, also those of every part of it a list about it measures. */
 export function useNumbersWith(tests: Test[], about?: string) {
   const { tests: all, numbers, setup, main } = useBuild()

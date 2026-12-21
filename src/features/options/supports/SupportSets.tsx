@@ -16,17 +16,28 @@ interface SupportSetsProps {
   open?: Socket
   /** The number the sets are the best by. */
   rankedBy?: string
+  /** They are measured once every support that fits is. */
+  isWaiting: boolean
   sets: { answers: { best?: SupportSet[] }[]; isDone: boolean; percent: number; error?: string }
 }
 /** The supports that are best together, for all sockets at once. */
-export function SupportSets({ skill, sockets, sets, rankedBy, ...rest }: SupportSetsProps) {
+export function SupportSets({
+  skill,
+  sockets,
+  sets,
+  rankedBy,
+  isWaiting,
+  ...rest
+}: SupportSetsProps) {
   const { names } = useBuild()
   const title = sockets.length === 1 ? 'Best support' : `Best sets of ${sockets.length}`
   if (sets.error) return null
   if (!sets.isDone)
     return (
       <ComingGroup title={title}>
-        Measuring which supports are best together: {sets.percent}%.
+        {isWaiting
+          ? 'Measured once the list below is done.'
+          : `Measuring which supports are best together: ${sets.percent}%.`}
       </ComingGroup>
     )
   return (
@@ -38,7 +49,7 @@ export function SupportSets({ skill, sockets, sets, rankedBy, ...rest }: Support
   )
 }
 
-interface SetRowProps extends Omit<SupportSetsProps, 'sets'> {
+interface SetRowProps extends Omit<SupportSetsProps, 'sets' | 'isWaiting'> {
   set: SupportSet
 }
 /** Says which supports it takes out, and what it does in a situation one of them waits for. */
