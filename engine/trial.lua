@@ -2,11 +2,12 @@
 lib = dofile(os.getenv("POE2_LUA") .. "/lib.lua")
 tree = dofile(os.getenv("POE2_LUA") .. "/tree.lua")
 local function own(name) return dofile(os.getenv("POE2_LUA") .. "/" .. name .. ".lua") end
-local gems, points, flasks, bases, numbers = own("gems"), own("points"), own("flasks"), own("bases"), own("numbers")
+local gems, points, flasks, bases, numbers, sources = own("gems"), own("points"), own("flasks"), own("bases"), own("numbers"), own("sources")
 lib.loadCharacter()
 local refresh, wear, acts = own("refresh"), own("wear"), own("acts")
 local skills, strongest = own("skills")(gems, refresh), own("strongest")(gems)
 flasks.listen()
+sources.listen()
 local dkjson = require("dkjson")
 local ATTRIBUTES = { { "Strength", "Str" }, { "Dexterity", "Dex" }, { "Intelligence", "Int" } }
 local config = build.configTab.input
@@ -379,12 +380,14 @@ local function measure()
 	if also[1] then output.also = alsoOf({}) end
 	calculate = function(override)
 		goOn()
-		-- PoB2 0.27.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
-		GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
-		local result = flasks.add(whatIf(override), override)
-		result.skillIsMissing = index == nil or nil
-		if also[1] then result.also = alsoOf(override) end
-		return result
+		return sources.sharedBy(function()
+			-- PoB2 0.27.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
+			GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
+			local result = flasks.add(whatIf(override), override)
+			result.skillIsMissing = index == nil or nil
+			if also[1] then result.also = alsoOf(override) end
+			return result
+		end)
 	end
 	return output
 end
