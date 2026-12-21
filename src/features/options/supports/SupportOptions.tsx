@@ -15,7 +15,7 @@ import { useListView } from '../list/columns'
 import { MeasuredWith } from '../list/MeasuredWith'
 import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { Measuring, OptionHeader, OptionList, OptionSearch } from '../list/OptionList'
-import { bestToChange, movesOfSupport } from './group-supports'
+import { bestToChange, isListed, movesOfSupport } from './group-supports'
 import { SocketButtons } from './SocketButtons'
 import { SupportGroupsList } from './SupportGroupsList'
 import { SupportSets } from './SupportSets'
@@ -109,7 +109,8 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
   )
   const error = all.error ?? sets.error
   const supports = all.answers.flatMap((answer) => answer.supports)
-  const rows: Moves[] = [...supports.map(movesOfSupport), ...(sets.answers.at(-1)?.best ?? [])]
+  const listed = supports.filter(isListed(open?.own?.id, tier, lineage))
+  const rows: Moves[] = [...listed.map(movesOfSupport), ...(sets.answers.at(-1)?.best ?? [])]
   const view = useListView(rows, { skill })
   return (
     <ListColumns view={view}>
@@ -128,10 +129,7 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
           Lineage
         </Toggle>
       </OptionSearch>
-      <OptionHeads
-        rows={rows}
-        note={open?.own ? `Instead of ${open.own.name}, which is yours and on top.` : ''}
-      />
+      <OptionHeads rows={rows} note={open?.own ? `Instead of ${open.own.name}.` : ''} />
       {!typed && (
         <MeasuredWith tests={bare}>
           <SupportSets

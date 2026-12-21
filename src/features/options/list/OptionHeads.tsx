@@ -15,18 +15,18 @@ const PICTURE = '2.25rem'
 /** The same columns in every row and in the heads. Too many to fit, and the rows scroll sideways under the names. */
 export function ListColumns({ view, children }: { view: ListView; children: ReactNode }) {
   const { columns, hasPoints } = view
-  const numbers = [...(hasPoints ? ['2.75rem'] : []), ...columns.map(() => '5.5rem')]
+  const numbers = [...(hasPoints ? ['2.75rem'] : []), ...columns.map(() => 'var(--number)')]
   const style = {
-    '--row': [PICTURE, 'minmax(9rem,1fr)', ...numbers].join(' '),
+    '--row': [PICTURE, 'minmax(8rem,1fr)', ...numbers].join(' '),
     '--stuck': `calc(${PICTURE} + var(--gap))`,
     '--below': `calc(100cqw - ${PICTURE} - var(--gap) - 2 * var(--pad))`,
-    minWidth: `calc(${[PICTURE, '9rem', ...numbers].join(' + ')} + ${numbers.length + 1} * var(--gap) + 2 * var(--pad))`,
+    minWidth: `calc(${[PICTURE, '8rem', ...numbers].join(' + ')} + ${numbers.length + 1} * var(--gap) + 2 * var(--pad))`,
   } as CSSProperties
   return (
     <ListViewContext value={view}>
       <div
         data-columns
-        className="[--gap:--spacing(2.5)] [--pad:--spacing(1.5)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)]"
+        className="[--gap:--spacing(2.5)] [--number:4rem] [--pad:--spacing(1.5)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)] xl:[--number:5rem]"
         style={style}
       >
         {children}
@@ -37,7 +37,18 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
 
 const UNDER_NAMES = 'sticky left-0 z-1 col-span-2 self-stretch bg-card'
 
-/** What each column is. A click sorts by it. */
+function sayColumns({ chosen, columns }: ListView) {
+  const sort = 'Pick one to sort by it.'
+  if (!columns.length)
+    return 'None of the numbers you picked change here. What each one changes is under its name.'
+  if (!chosen.length)
+    return `None of the numbers you picked change here. The columns are the ones that move in most rows. ${sort}`
+  if (chosen.length === columns.length)
+    return `The columns are the numbers you picked that this list changes. ${sort}`
+  return `The columns are the numbers you picked, then the ones that move in most rows. ${sort}`
+}
+
+/** What each column is. Picking one sorts by it. */
 export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode }) {
   const { character, plan, extra, names } = useBuild()
   const view = useShownColumns()
@@ -59,11 +70,7 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
     <>
       <div className="in-view flex flex-wrap items-start gap-x-3 gap-y-1.5 px-1.5 pt-1 pb-2">
         <p className="min-w-60 flex-1 text-sm text-muted-foreground">
-          {note}{' '}
-          {rows.length > 0 &&
-            (columns.length
-              ? 'The columns are the numbers you picked that this list changes. Click one to sort by it.'
-              : 'None of the numbers you picked change here. What each one changes is under its name.')}
+          {note} {rows.length > 0 && sayColumns(view)}
         </p>
         <AddNumber rows={rows} />
       </div>

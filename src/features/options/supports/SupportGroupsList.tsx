@@ -11,7 +11,7 @@ import type { ListView } from '../list/list'
 import { FoldedGroup, OptionGroup } from '../list/OptionGroup'
 import { ListNote, NothingFound } from '../list/OptionList'
 import { OptionRow } from '../list/OptionRow'
-import { groupSupports, movesOfSupport } from './group-supports'
+import { groupSupports, isListed, movesOfSupport } from './group-supports'
 import { usePutSupport } from './usePutSupport'
 
 const textOf = ({ lines }: Support) => lines.join('. ').replace(/\s*\n\s*/g, ' ')
@@ -43,10 +43,7 @@ export function SupportGroupsList(props: SupportGroupsListProps) {
       (support.id === ownId || !support.on) &&
       (!matches || matches(`${support.name}\n${textOf(support)}`))
   )
-  const allowed = fitting.filter(
-    (support) =>
-      support.id === ownId || (support.lineage ? lineage : (support.tier ?? Infinity) <= tier)
-  )
+  const allowed = fitting.filter(isListed(ownId, tier, lineage))
   const higher = fitting.length - allowed.length
   const { yours, counting, other, unread, rest } = groupSupports(allowed, open, reach)
   const isEmpty = !yours && !counting.length && !other.length && !unread.length

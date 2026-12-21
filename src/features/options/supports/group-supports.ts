@@ -1,6 +1,12 @@
 import type { Socket } from '@/domain/sockets'
 import type { Moves, Support } from '@/engine/types'
 
+/** Yours, and the others the list shows: not already on the skill, up to the tier you have, Lineage when you ask. */
+export const isListed =
+  (ownId: string | undefined, tier: number, lineage: boolean) => (support: Support) =>
+    support.id === ownId ||
+    (!support.on && (support.lineage ? lineage : (support.tier ?? Infinity) <= tier))
+
 /** One that waits for a situation is worth what it does once that is there. */
 export const movesOfSupport = (support: Support): Moves => support.waits?.[0] ?? support
 

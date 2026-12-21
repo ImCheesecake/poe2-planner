@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveOnto, movesOf } from './moves'
+import { commonMoves, moveOnto, movesOf, withoutTwins } from './moves'
 import { namesFrom } from './names'
 import type { NumberInfo } from './numbers'
 
@@ -69,5 +69,35 @@ describe('moveOnto', () => {
       diff: { 'Exsanguinate|1|damage': 200, 'Exsanguinate|1|minion:Life': 667, Life: -5 },
       shown: ['Exsanguinate|1|minion:Life', 'Life'],
     })
+  })
+})
+
+const hit = (damage: number, average: number) => ({
+  diff: { 'Exsanguinate|1|damage': damage, 'Exsanguinate|1|AverageHit': average },
+  shown: ['Exsanguinate|1|AverageHit'],
+})
+describe('commonMoves', () => {
+  it('is what more than half of the rows that move anything move', () => {
+    const rows = [hit(100, 20), hit(50, -10), { diff: { 'Exsanguinate|1|damage': 5 } }, {}]
+    expect(commonMoves(rows, ['Exsanguinate|1|damage'], names)).toEqual([
+      'Exsanguinate|1|AverageHit',
+    ])
+    expect(commonMoves([hit(1, 0), hit(2, 0), hit(3, 4)], [], names)).toEqual([
+      'Exsanguinate|1|damage',
+    ])
+  })
+})
+
+describe('withoutTwins', () => {
+  it('leaves out a number that says the same as one before it in every row', () => {
+    const rows = [
+      { diff: { 'Exsanguinate|1|damage': 54, 'Exsanguinate|1|LifeGainPerRemnant': 54 } },
+      { diff: { 'Exsanguinate|1|damage': -20, 'Exsanguinate|1|LifeGainPerRemnant': -20 } },
+    ]
+    const ids = ['Exsanguinate|1|damage', 'Exsanguinate|1|LifeGainPerRemnant']
+    expect(withoutTwins(ids, rows, names)).toEqual(['Exsanguinate|1|damage'])
+    expect(withoutTwins(ids, [...rows, { diff: { 'Exsanguinate|1|damage': 1 } }], names)).toEqual(
+      ids
+    )
   })
 })

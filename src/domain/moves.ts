@@ -30,6 +30,30 @@ export function movesOf({ diff = {}, shown = [] }: Moves, first: string[], names
   return [...found, ...rest]
 }
 
+/** The numbers more than half of the rows that move anything move, besides these, in the order of PoB2's catalogue. */
+export function commonMoves(rows: Moves[], besides: string[], names: Names) {
+  const moving = rows.map((row) => movesOf(row, [], names)).filter((ids) => ids.length)
+  const counts = new Map<string, number>()
+  for (const ids of moving)
+    for (const id of ids) if (!besides.includes(id)) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return [...counts]
+    .filter(([, rowsOf]) => rowsOf * 2 > moving.length)
+    .map(([id]) => id)
+    .toSorted(names.byCatalogue)
+}
+
+/** Leaves out a number that says the same as one before it in every row, like a leech rate and a leech amount. */
+export function withoutTwins(ids: string[], rows: Moves[], names: Names) {
+  const said = new Set<string>()
+  return ids.filter((id) => {
+    const info = names.infoOf(id)
+    const key = rows.map(({ diff }) => (info ? writeChange(info, diff?.[id]).text : '')).join('|')
+    if (said.has(key)) return false
+    said.add(key)
+    return true
+  })
+}
+
 /** "Effective hit pool +120", for each number a change moves that is worth saying. About a skill, its name goes. */
 export const sayMoves = (moves: Moves, first: string[], names: Names, about?: string) =>
   movesOf(moves, first, names).map(

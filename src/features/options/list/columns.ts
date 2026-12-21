@@ -1,7 +1,7 @@
 import { partsOfList } from '@/build/answers'
 import { useBuild } from '@/build/build'
 import { inGroups, type Names } from '@/domain/names'
-import { movesOf } from '@/domain/moves'
+import { commonMoves, movesOf, withoutTwins } from '@/domain/moves'
 import { byChange, skillPartsOf, writeChange, type Values } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
 import { usePage } from '@/stores/page'
@@ -13,10 +13,14 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
 }
 
 /**
- * A column for each number you picked, or the lists add, that any of these rows moves. The rows need not name the skill
- * they are measured on, unless they are measured on more than one part of it.
+ * A column for each number you picked, or the lists add, that any of these rows moves, then one for each number most rows
+ * move, so that is said once instead of under every row. The rows need not name the skill they are measured on, unless
+ * they are measured on more than one part of it.
  */
-export function useListView(rows: Moves[], about: Omit<ListView, 'columns'> = {}): ListView {
+export function useListView(
+  rows: Moves[],
+  about: Omit<ListView, 'chosen' | 'columns'> = {}
+): ListView {
   const build = useBuild()
   const { picked, extra, names, main } = build
   const moved = [...new Set([...picked, ...extra])].filter(movesIn(names, rows))
@@ -24,18 +28,27 @@ export function useListView(rows: Moves[], about: Omit<ListView, 'columns'> = {}
   const parts = about.skill
     ? partsOfList(build, skill)
     : skillPartsOf([...picked, ...extra]).filter((part) => part.skill === skill)
+  const chosen = inGroups(moved, names).flatMap(({ ids }) => ids)
+  // Most of the rows that open the list: the ones that move a number you picked, or else all.
+  const first = chosen.length ? rows.filter((row) => chosen.some(movesIn(names, [row]))) : rows
+  const common = withoutTwins(
+    [...chosen, ...commonMoves(first, chosen, names)],
+    first,
+    names
+  ).filter((id) => !chosen.includes(id))
   return {
     ...about,
     skill: parts.length < 2 ? skill : undefined,
-    columns: inGroups(moved, names).flatMap(({ ids }) => ids),
+    chosen,
+    columns: [...chosen, ...inGroups(common, names).flatMap(({ ids }) => ids)],
   }
 }
 
-/** Whether a row moves a column, only other numbers PoB2 would show, or nothing. */
-export function useReach({ columns }: ListView) {
+/** Whether a row moves a number you picked, only other numbers PoB2 would show, or nothing. */
+export function useReach({ chosen }: ListView) {
   const { names } = useBuild()
   return (moves: Moves) => {
-    if (columns.some(movesIn(names, [moves]))) return 'column' as const
+    if (chosen.some(movesIn(names, [moves]))) return 'column' as const
     return movesOf(moves, [], names).length ? ('other' as const) : ('none' as const)
   }
 }
