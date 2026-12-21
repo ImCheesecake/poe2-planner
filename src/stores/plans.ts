@@ -15,6 +15,8 @@ export interface Plan {
   enemy?: string
   /** Situations and settings that are switched off. */
   skip: string[]
+  /** Boxes of a pasted code that are switched on. They start off. */
+  tick?: string[]
   /** The version of the character it was made for. */
   version?: string
   /** A new import took your tests. */

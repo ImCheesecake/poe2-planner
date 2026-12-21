@@ -73,6 +73,8 @@ export interface Me {
   skills: OwnSkill[]
   /** Every number PoB2 shows, with its name and way of writing. */
   numbers: NumberInfo[]
+  /** The boxes its PoB2 settings tick that the build reads, by PoB2's names. */
+  ticked: string[]
 }
 
 type Rect = [x: number, y: number, width: number, height: number]

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { SkillNumbers } from '@/domain/numbers'
-import { mainSkillOf, partsAbout, startingNumbers, withMain } from './questions'
+import type { Me } from '@/engine/types'
+import type { Plan } from '@/stores/plans'
+import {
+  flipped,
+  mainSkillOf,
+  partsAbout,
+  setupOf,
+  startingNumbers,
+  withMain,
+} from './questions'
 
 const part = (skill: string, number: number, damage: number): SkillNumbers => ({
   skill,
@@ -41,7 +50,12 @@ describe('partsAbout', () => {
   })
 })
 
-const plan = (numbers?: string[], extra: string[] = []) => ({ tests: [], skip: [], numbers, extra })
+const plan = (numbers?: string[], extra: string[] = []): Plan => ({
+  tests: [],
+  skip: [],
+  numbers,
+  extra,
+})
 
 describe('the main skill', () => {
   it('starts with the part the build names', () => {
@@ -74,5 +88,28 @@ describe('the main skill', () => {
       'Bonestorm|1|damage',
       'Life',
     ])
+  })
+})
+
+describe('the switches', () => {
+  const me = { main: 'Bonestorm', set: 1, ticked: ['conditionEnemyIgnited'] } as Me
+  const switches = (isCode: boolean) => ({ me, plan: plan(), isCode })
+  const skipOf = (isCode: boolean, mine: Partial<Plan> = {}) =>
+    setupOf({ me, plan: { ...plan(), ...mine }, charms: false, isCode }).skip
+
+  it('start a pasted code without its own boxes, and an import with them', () => {
+    expect(skipOf(true)).toEqual(['conditionEnemyIgnited'])
+    expect(skipOf(false)).toBeUndefined()
+  })
+
+  it('switch on a box of a code, and off one of an import', () => {
+    expect(flipped(switches(true), 'conditionEnemyIgnited')).toEqual({
+      tick: ['conditionEnemyIgnited'],
+    })
+    expect(skipOf(true, { tick: ['conditionEnemyIgnited'] })).toBeUndefined()
+    expect(flipped(switches(false), 'conditionEnemyIgnited')).toEqual({
+      skip: ['conditionEnemyIgnited'],
+    })
+    expect(flipped(switches(true), 'FullMana')).toEqual({ skip: ['FullMana'] })
   })
 })

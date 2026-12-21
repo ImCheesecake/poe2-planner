@@ -1,4 +1,5 @@
 import { useBuild } from '@/build/build'
+import { flipped } from '@/build/questions'
 import { SelectField } from '@/components/SelectField'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -10,14 +11,9 @@ import { changePlan } from '@/stores/plans'
 
 /** What the numbers are counted against. Every choice is PoB2's own, and each can be changed here. */
 export function Assumptions({ numbers }: { numbers: Numbers }) {
-  const { character, plan } = useBuild()
+  const { character, me, plan } = useBuild()
   const change = (next: Parameters<typeof changePlan>[1]) => changePlan(character.id, next)
-  const flip = (name: string) =>
-    change({
-      skip: plan.skip.includes(name)
-        ? plan.skip.filter((other) => other !== name)
-        : [...plan.skip, name],
-    })
+  const flip = (name: string) => change(flipped({ me, plan, isCode: !character.isImport }, name))
   const switches = [
     ...numbers.ticked,
     ...numbers.counted.map(({ name, on }) => ({ name, on, label: upperFirst(saySituation(name)) })),

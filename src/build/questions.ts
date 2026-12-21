@@ -1,4 +1,5 @@
 import { CHARMS_IN_USE, isCharm } from '@/domain/game'
+import { toggled } from '@/domain/lists'
 import { isItem, type Test } from '@/domain/tests'
 import {
   doesDamage,
@@ -53,9 +54,31 @@ export function withMain(picked: string[], part: SkillPart) {
   return [damage, ...picked.filter((id) => id !== damage && id !== replaced)]
 }
 
-interface About {
-  me: Me
+interface Switches {
+  me: Pick<Me, 'ticked'>
   plan: Plan
+  /** The character came as a code. */
+  isCode: boolean
+}
+/**
+ * The boxes a pasted code ticks start off: poe.ninja's codes tick the same ones for every character, also where the
+ * build can't keep them up. An import has only the boxes its owner ticked.
+ */
+const startsOff = ({ me, isCode }: Omit<Switches, 'plan'>, name: string) =>
+  isCode && me.ticked.includes(name)
+/** What is switched off: what you switched off, and the boxes of a code you didn't switch on. */
+const switchedOff = ({ me, plan, isCode }: Switches) => [
+  ...plan.skip,
+  ...me.ticked.filter((name) => startsOff({ me, isCode }, name) && !plan.tick?.includes(name)),
+]
+/** Switches a situation or a box on or off. */
+export const flipped = (switches: Switches, name: string): Partial<Plan> =>
+  startsOff(switches, name)
+    ? { tick: toggled(switches.plan.tick ?? [], name) }
+    : { skip: toggled(switches.plan.skip, name) }
+
+interface About extends Switches {
+  me: Me
   set?: number
   charms: boolean
 }
@@ -63,15 +86,16 @@ interface About {
  * What every question is measured with, apart from the changes. PoB2 measures one part of a skill as the main one, the
  * first you picked, and the others you picked next to it.
  */
-export function setupOf({ me, plan, set, charms }: About): Setup {
+export function setupOf({ me, plan, set, charms, isCode }: About): Setup {
   const [main, ...also] = partsOfPlan(me, plan)
+  const skip = switchedOff({ me, plan, isCode })
   return {
     skill: main?.skill ?? me.main,
     set: set ?? me.set,
     assume: true,
     ...(plan.act && { act: plan.act }),
     ...(charms && { when: CHARMS_IN_USE }),
-    ...(plan.skip.length && { skip: plan.skip }),
+    ...(skip.length && { skip }),
     ...(main && { which: { [main.skill]: main.part } }),
     ...(also.length && { also }),
     ...(plan.enemy && { enemy: plan.enemy }),

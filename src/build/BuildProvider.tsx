@@ -22,6 +22,7 @@ const NOBODY: Me = {
   items: {},
   skills: [],
   numbers: [],
+  ticked: [],
 }
 
 /** Numbers measured without a skill that takes the place of yours are named after it, so rows line up. */
@@ -51,7 +52,11 @@ export function BuildProvider({
   const opened = useQuery(pobQuery(character, { op: 'me' }))
   const me = opened.data ?? NOBODY
   const charms = usesCharm(plan.tests, selection)
-  const setup = useMemo(() => setupOf({ me, plan, set, charms }), [me, plan, set, charms])
+  const isCode = !character.isImport
+  const setup = useMemo(
+    () => setupOf({ me, plan, set, charms, isCode }),
+    [me, plan, set, charms, isCode]
+  )
   const question = { ...setup, changes: changesOf(plan.tests) }
   // The old numbers stay while PoB2 measures, but never those of another character.
   const keep = <T,>(old: T | undefined, query?: { queryKey: readonly unknown[] }) =>

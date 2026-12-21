@@ -1215,11 +1215,13 @@ end
 -- These are about the character as it is, so nothing has to be put on or measured first.
 local shown = own("shown")({ worn = worn, nameOf = nameOf, listLines = listLines }, gems, findSkill)
 -- The character comes with the name, section and way of writing of every number PoB2 shows, so the page can name the
--- first numbers it gets.
+-- first numbers it gets, and with the boxes its settings tick, so the page can start without them.
 local character = shown.me
 function shown.me()
 	local answer = character()
 	answer.numbers = numbers.catalogue()
+	answer.ticked = {}
+	for index, box in ipairs(TICKED) do answer.ticked[index] = box.name end
 	return answer
 end
 
