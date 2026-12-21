@@ -12,8 +12,10 @@ export interface ListView {
   /** Numbers most rows move that say the same as a column in every row, so they have none of their own. */
   twins: string[]
   hasPoints?: boolean
-  /** The skill every row is measured on one part of, which the rows need not name. */
+  /** The skill the rows are measured on, which they need not name. */
   skill?: string
+  /** Whether they are measured on one part of it, which they need not name either. */
+  isOnePart?: boolean
 }
 export const ListViewContext = createContext<ListView>({
   chosen: [],

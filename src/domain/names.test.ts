@@ -87,6 +87,12 @@ describe('namesFrom', () => {
     expect(names.nameOf('Life')).toEqual({ name: 'Total life' })
     expect(names.sayName('Exsanguinate|1|Speed')).toBe('Exsanguinate: cast rate')
   })
+  it('names the part, not the skill, in a list about that skill', () => {
+    expect(names.sayPart('Bonestorm|2|damage', 'Bonestorm')).toBe('Explosion: damage a hit')
+    expect(names.sayPart('Exsanguinate|1|Speed', 'Exsanguinate')).toBe('Cast rate')
+    expect(names.sayPart('Exsanguinate|1|Speed', 'Bonestorm')).toBe('Exsanguinate: cast rate')
+    expect(names.sayPart('Life', 'Bonestorm')).toBe('Total life')
+  })
 })
 
 describe('inGroups', () => {

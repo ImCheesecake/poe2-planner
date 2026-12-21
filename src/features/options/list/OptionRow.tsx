@@ -37,7 +37,7 @@ export interface OptionRowProps {
 export function OptionRow(row: OptionRowProps) {
   const { name, moves = {}, state, onPick } = row
   const { names, hidden } = useBuild()
-  const { columns, cells, twins, hasPoints, skill } = useShownColumns()
+  const { columns, cells, twins, hasPoints, skill, isOnePart } = useShownColumns()
   const { base } = useMeasuredFrom()
   const isTested = state === 'tested'
   const isYours = state === 'yours'
@@ -107,7 +107,8 @@ export function OptionRow(row: OptionRowProps) {
                 const change = writeChange(names.infoOf(id)!, moves.diff?.[id])
                 return (
                   <span key={id} className={cn('rounded-full border px-2', toneClass(change.tone))}>
-                    {names.sayName(id, skill)} {change.text}
+                    {skill && !isOnePart ? names.sayPart(id, skill) : names.sayName(id, skill)}{' '}
+                    {change.text}
                   </span>
                 )
               })}

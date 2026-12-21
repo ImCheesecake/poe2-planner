@@ -15,8 +15,7 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
 /**
  * A column for each number you picked, or put in the lists, that any of these rows moves, and one for each number most rows
  * move, so that is said once instead of under every row. None for a number you took out. The columns of one part of a skill
- * stand together, with room between parts. The rows need not name the skill they are measured on, unless they are measured
- * on more than one part of it.
+ * stand together, with room between parts.
  */
 export function useListView(
   rows: Moves[],
@@ -39,7 +38,8 @@ export function useListView(
   const columns = byGroup([...chosen, ...common], names)
   return {
     ...about,
-    skill: parts.length < 2 ? skill : undefined,
+    skill,
+    isOnePart: parts.length < 2,
     chosen,
     columns,
     cells: spaced(columns, names),
