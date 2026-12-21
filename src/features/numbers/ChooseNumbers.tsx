@@ -3,7 +3,6 @@ import { useBuild } from '@/build/build'
 import { startingNumbers } from '@/build/questions'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogClose,
@@ -15,10 +14,10 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
-import { Label } from '@/components/ui/label'
-import { renamed, writeValue } from '@/domain/numbers'
+import { renamed } from '@/domain/numbers'
 import { search } from '@/domain/words'
 import { changePlan } from '@/stores/plans'
+import { NumberCheck } from './NumberCheck'
 import { pickGroups } from './pick-groups'
 
 /** Which numbers the table shows, and the lists as columns. Saved for each character when the dialog closes. */
@@ -63,13 +62,14 @@ export function ChooseNumbers() {
               <FieldSet key={title} className="mb-5 break-inside-avoid gap-1.5">
                 <FieldLegend className="text-primary">{title}</FieldLegend>
                 {ids.map((id) => (
-                  <Label key={id} className="gap-2.5 py-0.5 font-normal">
-                    <Checkbox checked={draft.includes(id)} onCheckedChange={() => flip(id)} />
-                    <span className="flex-1">{names.sayName(id, about)}</span>
-                    <span className="text-muted-foreground tabular-nums">
-                      {writeValue(names.infoOf(id)!, values[id]!)}
-                    </span>
-                  </Label>
+                  <NumberCheck
+                    key={id}
+                    id={id}
+                    name={names.sayName(id, about)}
+                    value={values[id]}
+                    isChecked={draft.includes(id)}
+                    onFlip={() => flip(id)}
+                  />
                 ))}
               </FieldSet>
             ))}

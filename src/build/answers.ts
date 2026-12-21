@@ -1,7 +1,7 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { CHARMS_IN_USE, isCharm } from '@/domain/game'
 import type { Test } from '@/domain/tests'
-import { followed, isSamePart, parseId } from '@/domain/numbers'
+import { followed, isSamePart, parseId, type Values } from '@/domain/numbers'
 import { pobQuery } from '@/engine/queries'
 import type { Question } from '@/engine/pob'
 import type { Answer, Details, Operation } from '@/engine/types'
@@ -17,6 +17,10 @@ interface Options {
   lead?: string
   enabled?: boolean
 }
+
+/** Every number's value now: the table's, or else the one its part of a skill has. */
+export const valuesNow = ({ skills = [], numbers }: Build): Values =>
+  Object.assign({}, ...skills.map((part) => part.now), numbers?.after)
 
 /** The parts of a skill that a list about it measures, the one of the lead number first while that is shown. */
 export function partsOfList({ picked, extra, skills }: Build, skill: string, lead?: string) {

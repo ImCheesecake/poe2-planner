@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Pasted } from '@/stores/characters'
 import { renameCharacter } from './add-character'
 
@@ -38,9 +38,9 @@ export function RenameCharacter({ character }: { character: Pasted }) {
             />
           </Field>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <PopoverClose render={<Button type="button" variant="outline" />}>
               Keep {character.name}
-            </Button>
+            </PopoverClose>
             <Button type="submit" disabled={!typed.trim()}>
               Save
             </Button>

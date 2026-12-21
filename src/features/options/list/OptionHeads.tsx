@@ -6,10 +6,10 @@ import { inGroups } from '@/domain/names'
 import { Button } from '@/components/ui/button'
 import type { Moves } from '@/engine/types'
 import { changePage } from '@/stores/page'
-import { changePlan } from '@/stores/plans'
 import { NumberHelp } from '@/features/numbers/NumberHelp'
-import { AddNumber } from './AddNumber'
+import { AddNumbers } from './AddNumbers'
 import { useSortBy } from './columns'
+import { useFlipExtra } from './extra'
 import { ListViewContext, useShownColumns, type ListView } from './list'
 
 const PICTURE = '2.25rem'
@@ -51,10 +51,11 @@ function sayColumns({ chosen, columns }: ListView) {
 
 /** What each column is. Picking one sorts by it. */
 export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode }) {
-  const { character, plan, extra, names } = useBuild()
+  const { extra, names } = useBuild()
   const view = useShownColumns()
   const { columns, hasPoints } = view
   const sortBy = useSortBy(view)
+  const flipExtra = useFlipExtra()
   const head = (id: string, name: ReactNode, label: string) => (
     <button
       key={id}
@@ -73,7 +74,7 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
         <p className="min-w-60 flex-1 text-sm text-muted-foreground">
           {note} {rows.length > 0 && sayColumns(view)}
         </p>
-        <AddNumber rows={rows} />
+        <AddNumbers rows={rows} />
       </div>
       <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-(--gap) border-b bg-card px-(--pad) pb-1 text-sm text-muted-foreground 2xl:-top-3.5">
         <span className={UNDER_NAMES} />
@@ -102,11 +103,7 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
                   size="icon-xs"
                   aria-label={`Stop showing ${names.sayName(id)}`}
                   className="absolute -top-1 -left-1"
-                  onClick={() =>
-                    changePlan(character.id, {
-                      extra: plan.extra.filter((_, index) => extra[index] !== id),
-                    })
-                  }
+                  onClick={() => flipExtra(id)}
                 >
                   <XIcon />
                 </Button>
