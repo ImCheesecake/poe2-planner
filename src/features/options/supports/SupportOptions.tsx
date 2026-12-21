@@ -11,7 +11,7 @@ import { groupOf, without, type Test } from '@/domain/tests'
 import type { Moves } from '@/engine/types'
 import { useSockets } from '@/features/skills/useSockets'
 import { changePage, usePage } from '@/stores/page'
-import { useListView } from '../list/columns'
+import { useListView, useSortBy } from '../list/columns'
 import { MeasuredWith } from '../list/MeasuredWith'
 import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { Measuring, OptionHeader, OptionList, OptionSearch } from '../list/OptionList'
@@ -100,17 +100,20 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
     about: skill,
     enabled: !!open,
   })
+  const supports = all.answers.flatMap((answer) => answer.supports)
+  const listed = supports.filter(isListed(open?.own?.id, tier, lineage)).map(movesOfSupport)
+  // The sets are the strongest by the column the list of supports is sorted by, so they can't change which one that is.
+  const sorted = useSortBy(useListView(listed, { skill }))
+  const by = sorted === 'points' ? undefined : sorted
   // The sets take longer, so they come after the list.
   const sets = useAnswerInParts(
     'best',
-    { on: skill, size: sockets.length, tier, ...(lineage && { lineage }) },
+    { on: skill, size: sockets.length, tier, ...(lineage && { lineage }), ...(by && { by }) },
     sockets.length,
     { tests: bare, about: skill, lead: sortBy, enabled: all.isDone }
   )
   const error = all.error ?? sets.error
-  const supports = all.answers.flatMap((answer) => answer.supports)
-  const listed = supports.filter(isListed(open?.own?.id, tier, lineage))
-  const rows: Moves[] = [...listed.map(movesOfSupport), ...(sets.answers.at(-1)?.best ?? [])]
+  const rows: Moves[] = [...listed, ...(sets.answers.at(-1)?.best ?? [])]
   const view = useListView(rows, { skill })
   return (
     <ListColumns view={view}>
@@ -139,7 +142,7 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
         <MeasuredWith tests={bare}>
           <SupportSets
             {...{ skill, sockets, bare, open, sets }}
-            rankedBy={ranked && `${prefixOf(ranked)}damage`}
+            rankedBy={by ?? (ranked && `${prefixOf(ranked)}damage`)}
           />
         </MeasuredWith>
       )}

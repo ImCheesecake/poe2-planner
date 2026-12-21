@@ -1095,9 +1095,10 @@ function OPS.best(request)
 		for _, gem in ipairs(set) do list[#list + 1] = gems.instance(gem) end
 		return list
 	end
+	-- By the number the list is sorted by, or else the damage of the part measured.
 	local function score(set)
 		local output = withGems(group, listOf(set))
-		return request.by == "surv" and output.TotalEHP or damageOf(output), output
+		return request.by and numbers.worth(stats(output), request.by) or damageOf(output), output
 	end
 	local key = dkjson.encode({ state.key, request.on, request.tier, request.lineage or false, request.by or false })
 	-- The ones you have can always be in it, also a Lineage one.

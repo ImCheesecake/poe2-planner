@@ -4,7 +4,8 @@
 local MOST_USEFUL, SETS_KEPT = 16, 6
 
 return function(gems)
-	local function gainOver(new, old) return new > old and new / old or 0 end
+	-- As a share of the old, which can be below zero for a number where less is better.
+	local function gainOver(new, old) return new > old and (new - old) / math.abs(old) or 0 end
 
 	-- The supports that add something by themselves or next to the ones you have, most useful first.
 	local function useful(group, score, isAllowed)

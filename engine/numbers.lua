@@ -205,6 +205,14 @@ local function isBeyond(id, value)
 	return about and about.reach and value > about.reach
 end
 
+-- What a number is worth to a search for the best: more is better, also where PoB2 says less is. A bar counts up to its
+-- reach, and one that never fills as at its reach.
+function numbers.worth(values, id)
+	local about, value = aboutId(id) or {}, values[id]
+	if about.reach then value = math.min(value or about.reach, about.reach) end
+	return (value or 0) * (about.better == "down" and -1 or 1)
+end
+
 -- Only the numbers that moved, as after minus before. A number one side lacks moved from or to nothing, apart from one
 -- that is never without a value. One beyond its reach before and after did not move.
 function numbers.moved(after, before)

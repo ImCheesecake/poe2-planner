@@ -266,7 +266,7 @@ export interface Operations {
   sockets: [Measured & { on: string }, { sockets: Support[] }]
   supports: [Measured & InParts & { on: string; out?: string }, { supports: Support[] }]
   best: [
-    Measured & InParts & { on: string; size: number; tier: number; lineage?: true },
+    Measured & InParts & { on: string; size: number; tier: number; lineage?: true; by?: string },
     { best?: SupportSet[] },
   ]
   others: [Measured & InParts & { on?: string }, { skills?: SkillOption[]; rest?: SkillOption[] }]
