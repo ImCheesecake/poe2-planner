@@ -14,7 +14,7 @@ function sayOwnDamage({ damage, per, minion }: SkillOption, isInColumn: boolean)
   if (damage) return !isInColumn && `Does ${whole(damage)} damage a ${per} itself.`
   return !!minion && `One of its minions does ${whole(minion)} damage a second.`
 }
-interface Context {
+interface ListState {
   now?: Values
   /** The weapon set the list counts with, and the one you have out. */
   listSet?: number
@@ -22,7 +22,7 @@ interface Context {
 }
 function warningFor(
   { name, short, diff, weapons, set }: SkillOption,
-  { now, listSet, chosen }: Context
+  { now, listSet, chosen }: ListState
 ) {
   const taken = diff?.SpiritUnreserved ?? 0
   const left = (now?.SpiritUnreserved ?? 0) + taken
