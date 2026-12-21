@@ -355,13 +355,13 @@ local function measure()
 	end
 	local whatIf, output = build.calcsTab.calcs.getMiscCalculator(build)
 	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
-	-- The other skills, each measured as the main one with the same change. A skill that is off, like one another skill
-	-- takes the place of, does nothing.
+	-- The other skills, each measured as the main one with the same change. A skill another skill takes the place of does
+	-- nothing.
 	local function alsoOf(override)
 		local found = {}
 		for _, each in ipairs(also) do
 			local place, other = findSkill(each.skill)
-			if other and other.enabled ~= false then
+			if other and not skills.isReplaced(other) then
 				local before = partOf(each.skill)
 				gems.choosePart(other, each.part)
 				GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
@@ -1137,9 +1137,9 @@ function OPS.others(request)
 		more.weapons = gem.weaponRequirements
 		return more
 	end
-	if old then old.enabled = false end
+	local putBack = skills.replace(old)
 	local bare = not isMain and calculate({})
-	if old then old.enabled = true end
+	putBack()
 	local function isWorth(place)
 		if not isMain then return next(moved(calculate({}), bare, true)) ~= nil end
 		return inAnySet(function()

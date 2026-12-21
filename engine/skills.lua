@@ -12,6 +12,21 @@ return function(gems, refresh)
 		end
 	end
 
+	-- The groups another skill takes the place of. PoB2 measures a group that is off as the main one, also one that is off in
+	-- the build itself, so being off doesn't say which these are.
+	local replaced = setmetatable({}, { __mode = "k" })
+	function skills.isReplaced(group)
+		return replaced[group] == true
+	end
+
+	-- Switches the old skill off while another one takes its place. Returns how to put it back as it was.
+	function skills.replace(old)
+		if not old then return function() end end
+		local was = old.enabled
+		old.enabled, replaced[old] = false, true
+		return function() old.enabled, replaced[old] = was, nil end
+	end
+
 	-- Puts the skill on the character, at the level they can use. Returns its group and that level.
 	function skills.add(gem)
 		local level = gems.levelFor(gem.grantedEffect, gem.naturalMaxLevel, build.characterLevel)
@@ -37,20 +52,20 @@ return function(gems, refresh)
 	function skills.put(gem, old)
 		local group, level = skills.add(gem)
 		settle({ group }, old)
-		if old then old.enabled = false end
+		skills.replace(old)
 		return level
 	end
 
 	-- Runs a question for each skill while it is on the character and the old one is off.
 	local function oneByOne(groups, old, run)
-		if old then old.enabled = false end
+		local putBack = skills.replace(old)
 		for index, group in pairs(groups) do
 			table.insert(listed(), group)
 			local ok, problem = pcall(run, index, #listed())
 			remove(group)
 			if not ok then groups[index] = nil end
 		end
-		if old then old.enabled = true end
+		putBack()
 	end
 
 	-- Measures many skills, each alone. isWorth(place) is a quick look that drops the ones that do nothing: the exact
