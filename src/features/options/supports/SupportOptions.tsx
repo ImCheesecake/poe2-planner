@@ -126,7 +126,7 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
           pressed={lineage}
           onPressedChange={(next) => changePage({ lineage: next })}
         >
-          Lineage
+          Lineage supports
         </Toggle>
       </OptionSearch>
       <OptionHeads rows={rows} note={open?.own ? `Instead of ${open.own.name}.` : ''} />
