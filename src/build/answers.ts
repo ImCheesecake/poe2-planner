@@ -1,31 +1,43 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { CHARMS_IN_USE, isCharm } from '@/domain/game'
 import type { Test } from '@/domain/tests'
-import { followed } from '@/domain/numbers'
+import { followed, isSamePart, parseId } from '@/domain/numbers'
 import { pobQuery } from '@/engine/queries'
 import type { Question } from '@/engine/pob'
 import type { Answer, Details, Operation } from '@/engine/types'
 import { useBuild, type Build } from './build'
-import { changesOf, setupAbout } from './questions'
+import { changesOf, partsAbout, setupAbout } from './questions'
 
 interface Options {
   /** What to measure with, when that isn't everything you test. */
   tests?: Test[]
   /** The skill a list is about, measured instead of the main one. */
   about?: string
+  /** A number of that skill whose part PoB2 measures first, as the main one. */
+  lead?: string
   enabled?: boolean
 }
 
+/** The parts of a skill that a list about it measures, the one of the lead number first while that is shown. */
+export function partsOfList({ picked, extra, skills }: Build, skill: string, lead?: string) {
+  const shown = [...picked, ...extra]
+  const parts = partsAbout(shown, skill, skills)
+  const first = lead && shown.includes(lead) && parseId(lead).skill
+  return first && parts.some((part) => isSamePart(part, first))
+    ? [first, ...parts.filter((part) => !isSamePart(part, first))]
+    : parts
+}
+
 const questionOf = <O extends Operation>(
-  { setup, picked, tests: all }: Build,
+  build: Build,
   op: O,
   details: Details<O> & { part?: number; parts?: number },
-  { tests = all, about }: Options
+  { tests = build.tests, about, lead }: Options
 ) =>
   ({
     op,
     ...details,
-    ...(about ? setupAbout(setup, picked, about) : setup),
+    ...(about ? setupAbout(build.setup, about, partsOfList(build, about, lead)) : build.setup),
     changes: changesOf(tests),
   }) as unknown as Question & { op: O }
 

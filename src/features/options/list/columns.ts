@@ -1,7 +1,8 @@
+import { partsOfList } from '@/build/answers'
 import { useBuild } from '@/build/build'
 import { inGroups, type Names } from '@/domain/names'
 import { movesOf } from '@/domain/moves'
-import { byChange, writeChange, type Values } from '@/domain/numbers'
+import { byChange, skillPartsOf, writeChange, type Values } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
 import { usePage } from '@/stores/page'
 import { useShownColumns, type ListView } from './list'
@@ -11,11 +12,23 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
   return !!info && rows.some(({ diff }) => !!writeChange(info, diff?.[id]).text)
 }
 
-/** A column for each number you picked, or the lists add, that any of these rows moves. */
+/**
+ * A column for each number you picked, or the lists add, that any of these rows moves. The rows need not name the skill
+ * they are measured on, unless they are measured on more than one part of it.
+ */
 export function useListView(rows: Moves[], about: Omit<ListView, 'columns'> = {}): ListView {
-  const { picked, extra, names } = useBuild()
+  const build = useBuild()
+  const { picked, extra, names, main } = build
   const moved = [...new Set([...picked, ...extra])].filter(movesIn(names, rows))
-  return { ...about, columns: inGroups(moved, names).flatMap(({ ids }) => ids) }
+  const skill = about.skill ?? main
+  const parts = about.skill
+    ? partsOfList(build, skill)
+    : skillPartsOf([...picked, ...extra]).filter((part) => part.skill === skill)
+  return {
+    ...about,
+    skill: parts.length < 2 ? skill : undefined,
+    columns: inGroups(moved, names).flatMap(({ ids }) => ids),
+  }
 }
 
 /** Whether a row moves a column, only other numbers PoB2 would show, or nothing. */

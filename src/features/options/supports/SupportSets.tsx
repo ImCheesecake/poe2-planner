@@ -15,10 +15,13 @@ interface SupportSetsProps {
   /** What you test, without the supports of this skill. */
   bare: Test[]
   open?: Socket
+  /** The number the sets are the strongest by. */
+  rankedBy?: string
   sets: { answers: { best?: SupportSet[] }[]; isDone: boolean; percent: number; error?: string }
 }
 /** The supports that are strongest together, for all sockets at once. */
-export function SupportSets({ skill, sockets, sets, ...rest }: SupportSetsProps) {
+export function SupportSets({ skill, sockets, sets, rankedBy, ...rest }: SupportSetsProps) {
+  const { names } = useBuild()
   const title = sockets.length === 1 ? 'Strongest support' : `Strongest sets of ${sockets.length}`
   if (sets.error) return null
   if (!sets.isDone)
@@ -28,7 +31,7 @@ export function SupportSets({ skill, sockets, sets, ...rest }: SupportSetsProps)
       </ComingGroup>
     )
   return (
-    <OptionGroup title={title}>
+    <OptionGroup title={title} note={rankedBy && `By ${names.sayName(rankedBy)}.`}>
       {(sets.answers.at(-1)?.best ?? []).map((set) => (
         <SetRow key={set.gems.map(({ id }) => id).join()} {...{ skill, sockets, set, ...rest }} />
       ))}

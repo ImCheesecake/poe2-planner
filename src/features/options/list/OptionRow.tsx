@@ -38,7 +38,7 @@ export interface OptionRowProps {
 /** Something you could test: what it is, and what it does to the numbers. */
 export function OptionRow(row: OptionRowProps) {
   const { name, moves = {}, state, onPick } = row
-  const { names, main } = useBuild()
+  const { names } = useBuild()
   const { columns, hasPoints, skill } = useShownColumns()
   const { makePreview, base } = useMeasuredFrom()
   const isTested = state === 'tested'
@@ -107,7 +107,7 @@ export function OptionRow(row: OptionRowProps) {
                 const change = writeChange(names.infoOf(id)!, moves.diff?.[id])
                 return (
                   <span key={id} className={cn('rounded-full border px-2', toneClass(change.tone))}>
-                    {names.sayName(id, skill ?? main)} {change.text}
+                    {names.sayName(id, skill)} {change.text}
                   </span>
                 )
               })}

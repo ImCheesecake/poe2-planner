@@ -1,6 +1,12 @@
 import { CHARMS_IN_USE, isCharm } from '@/domain/game'
 import { isItem, type Test } from '@/domain/tests'
-import { skillPartsOf } from '@/domain/numbers'
+import {
+  isSamePart,
+  prefixOf,
+  skillPartsOf,
+  type SkillNumbers,
+  type SkillPart,
+} from '@/domain/numbers'
 import type { Me, Measured } from '@/engine/types'
 import type { Plan } from '@/stores/plans'
 import type { Selection } from '@/stores/page'
@@ -53,10 +59,22 @@ export function setupOf({ me, plan, set, charms }: About): Setup {
   }
 }
 
-/** A list about one skill measures that skill, with the parts of it you picked. */
-export function setupAbout(setup: Setup, picked: string[], skill: string): Setup {
+/**
+ * The parts of a skill a list about it measures: the ones among your numbers first, then every other part that does
+ * damage. PoB2 counts one part at a time, and a support can help one part and hurt another.
+ */
+export function partsAbout(ids: string[], skill: string, skills: SkillNumbers[] = []): SkillPart[] {
+  const yours = skillPartsOf(ids).filter((part) => part.skill === skill)
+  const hitting = skills
+    .filter((part) => part.skill === skill && !!part.now[`${prefixOf(part)}damage`])
+    .map(({ part }) => ({ skill, part }))
+  return [...yours, ...hitting.filter((part) => !yours.some((each) => isSamePart(each, part)))]
+}
+
+/** A list about one skill measures that skill, the first of the parts as PoB2's main one. */
+export function setupAbout(setup: Setup, skill: string, parts: SkillPart[]): Setup {
   const { which: _, also: __, ...rest } = setup
-  const [main, ...also] = skillPartsOf(picked).filter((part) => part.skill === skill)
+  const [main, ...also] = parts
   return {
     ...rest,
     skill,

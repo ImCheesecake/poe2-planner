@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useAnswer, useAnswerInParts } from '@/build/answers'
+import { partsOfList, useAnswer, useAnswerInParts } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
 import { GemPicture } from '@/components/Sprite'
 import { SelectField } from '@/components/SelectField'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
-import { parseId } from '@/domain/numbers'
+import { parseId, prefixOf } from '@/domain/numbers'
 import type { Socket } from '@/domain/sockets'
 import { groupOf, without, type Test } from '@/domain/tests'
 import type { Moves } from '@/engine/types'
@@ -87,10 +87,13 @@ interface SupportListsProps {
   bare: Test[]
 }
 function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
-  const { tests } = useBuild()
+  const build = useBuild()
+  const { tests } = build
   const [typed, setTyped] = useState('')
   const tier = usePage((page) => page.tier)
   const lineage = usePage((page) => page.lineage)
+  const sortBy = usePage((page) => page.sortBy)
+  const [ranked] = partsOfList(build, skill, sortBy)
   const others = without(tests, open?.test)
   const all = useAnswerInParts('supports', { on: skill, out: open?.own?.id }, PARTS, {
     tests: others,
@@ -102,7 +105,7 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
     'best',
     { on: skill, size: sockets.length, tier, ...(lineage && { lineage }) },
     sockets.length,
-    { tests: bare, about: skill, enabled: all.isDone }
+    { tests: bare, about: skill, lead: sortBy, enabled: all.isDone }
   )
   const error = all.error ?? sets.error
   const supports = all.answers.flatMap((answer) => answer.supports)
@@ -131,7 +134,10 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
       />
       {!typed && (
         <MeasuredWith tests={bare}>
-          <SupportSets {...{ skill, sockets, bare, open, sets }} />
+          <SupportSets
+            {...{ skill, sockets, bare, open, sets }}
+            rankedBy={ranked && `${prefixOf(ranked)}damage`}
+          />
         </MeasuredWith>
       )}
       {open && all.isDone && (

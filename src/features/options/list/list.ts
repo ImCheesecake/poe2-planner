@@ -7,7 +7,7 @@ import type { Preview } from '@/stores/pointed'
 export interface ListView {
   columns: string[]
   hasPoints?: boolean
-  /** The skill every row is measured on, which the rows need not name. */
+  /** The skill every row is measured on one part of, which the rows need not name. */
   skill?: string
 }
 export const ListViewContext = createContext<ListView>({ columns: [] })
