@@ -36,9 +36,6 @@ if not gone?.a then count += 1 end
 same("?. in a condition", count, 9)
 same("?. on false is an error", pcall(function() return there.no?.x end), false)
 
--- "?." ends the whole chain in today's LuaJIT. The one in PoB2 0.26.0 still goes on to the next step and stops on it.
-if jit.version == "Lua 5.2" then same("?. ends the chain", gone?.a.b.c == nil and there.x?.b.c, nil) end
-
 local double, either = x -> x * 2, { __index = |_, key| -> there[key] or key }
 same("x ->", double(4), 8) same("|a, b| ->", setmetatable({}, either).what, "what") same("|| ->", (|| -> 5)(), 5)
 same("-> do", (|a, ...| -> do local b = a return b + select("#", ...) end)(1, 2, 3), 3)

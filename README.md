@@ -32,15 +32,8 @@ Codes and tests stay in your browser. Nothing is sent anywhere. Remove, next to 
 Needs Node 26, Python 3.11 or newer and git.
 
     npm ci
-    npm run engine        builds Lua for the browser and packs PoB2 with the engine
+    npm run engine        packs PoB2 with the engine
     npm run dev           then open http://127.0.0.1:8941/
-
-`npm run engine` needs emcc 7.0.3 from https://emscripten.org. It takes the one in `EMCC`, else the one in
-`.cache/emsdk`, else the one on the path. To put it in `.cache/emsdk`:
-
-    git clone --depth 1 --branch 7.0.3 https://github.com/emscripten-core/emsdk.git .cache/emsdk
-    python .cache/emsdk/emsdk.py install 7.0.3
-    python .cache/emsdk/emsdk.py activate 7.0.3
 
 The PoB2 version is in `pob.json`. `tools/pob.py` fetches it from PoB2's repository.
 
@@ -49,7 +42,8 @@ The PoB2 version is in `pob.json`. `tools/pob.py` fetches it from PoB2's reposit
 ## How it works
 
 - `engine/` is Lua that runs inside PoB2: it opens the character and answers questions like "what if this support
-  went in that socket". `engine/host/` makes PoB2's LuaJIT code run on plain Lua 5.2 in WebAssembly.
+  went in that socket". It runs in LuaJIT, built for WebAssembly by luajit-wasm, and `engine/host/page.lua` lets
+  the page talk to it.
 - `src/engine/` runs that in a web worker and asks it questions one at a time.
 - `src/features/` is the page, in React with TanStack Query, Zustand and shadcn/ui.
 - `public/characters.json` lists characters that come with the page, next to the ones a visitor pastes. It is empty

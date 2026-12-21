@@ -26,15 +26,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: 3.x
-      - uses: actions/cache@v6
-        with:
-          path: .cache/emsdk
-          key: emsdk-7.0.3
-      - name: Install the WebAssembly compiler
-        run: |
-          [ -d .cache/emsdk ] || git clone --depth 1 --branch 7.0.3 https://github.com/emscripten-core/emsdk.git .cache/emsdk
-          python .cache/emsdk/emsdk.py install 7.0.3
-          python .cache/emsdk/emsdk.py activate 7.0.3
       - run: npm ci
       - run: npm run engine
       - run: npm run check

@@ -1,6 +1,7 @@
 import { expose } from 'comlink'
 import { unpackCode } from '@/domain/pob-code'
-import makeLua from './built/lua.mjs'
+import { createLuaJIT } from 'luajit-wasm'
+import wasmAddress from 'luajit-wasm/wasm?url'
 import packAddress from './built/pob.bin?url'
 import { openPob, type Imported, type Pob, type Question } from './pob'
 
@@ -19,9 +20,10 @@ async function loadPack() {
 /** Keeps one character open in PoB2, next to the page, so the page never waits for a calculation. */
 const worker = {
   async open(opens: Opens) {
-    const loading = loadPack()
+    const loading = Promise.all([createLuaJIT({ wasmUrl: wasmAddress }), loadPack()])
     const build = 'code' in opens ? { xml: await unpackCode(opens.code) } : opens
-    pob = await openPob({ makeLua, pack: await loading, build })
+    const [lua, pack] = await loading
+    pob = await openPob({ lua, pack, build })
   },
   ask(question: Question) {
     if (!pob) throw new Error('PoB2 has no character open.')

@@ -1,4 +1,4 @@
-import type makeLuaType from './built/lua.mjs'
+import type { LuaJITEngine } from 'luajit-wasm'
 import type { Answer, Asked, Operation } from './types'
 
 const STOPPED = { stopped: true }
@@ -41,8 +41,7 @@ export interface Imported {
 export type Build = { xml: string } | Imported
 
 interface Options {
-  makeLua: typeof makeLuaType
-  wasmBinary?: Uint8Array
+  lua: LuaJITEngine
   /** PoB2 and the engine, see tools/pack.py. */
   pack: ArrayBuffer
   build: Build
@@ -52,9 +51,9 @@ export interface Pob {
 }
 
 /** What engine/lib.lua opens. An import is a file, like the one PoB2 writes. */
-function requestFor(files: { writeFile: (path: string, text: string) => void }, build: Build) {
+function requestFor(lua: LuaJITEngine, build: Build) {
   if ('xml' in build) return { code: build.xml, profile: { skills: [], pob_config: {} } }
-  files.writeFile('/import.json', JSON.stringify(build.imported))
+  lua.mountFile('/import.json', JSON.stringify(build.imported))
   return {
     character: '/import.json',
     main: build.main,
@@ -62,58 +61,28 @@ function requestFor(files: { writeFile: (path: string, text: string) => void }, 
   }
 }
 
-/** PoB2 with one character open. */
-export async function openPob({ makeLua, wasmBinary, pack, build }: Options): Promise<Pob> {
-  const files = filesIn(await unzip(pack))
-  let answer = ''
-  let problem = ''
-  const lua = await makeLua({
-    wasmBinary,
-    answer: (text) => {
-      answer = text
-    },
-    failed: (text) => {
-      problem = text
-    },
-    preRun: [
-      ({ ENV }) => {
-        Object.assign(ENV, { POE2_LUA: '/engine', POE2_REQUEST: '/request.json' })
-      },
-    ],
-  })
-  for (const [path, bytes] of files) {
-    lua.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
-    lua.FS.writeFile(path, bytes, { canOwn: true })
-  }
-  lua.FS.writeFile('/request.json', JSON.stringify(requestFor(lua.FS, build)))
-  lua.FS.chdir('/pob')
+/** PoB2 with one character open, in LuaJIT. engine/host/page.lua runs the engine there. */
+export async function openPob({ lua, pack, build }: Options): Promise<Pob> {
+  for (const [path, bytes] of filesIn(await unzip(pack))) lua.mountFile(path, bytes, { own: true })
+  lua.mountFile('/request.json', JSON.stringify(requestFor(lua, build)))
+  lua.chdir('/pob')
+  lua.doStringSync('dofile("/host/page.lua")')
 
   /** PoB2 stops now and then to give others a turn. Then there is no answer yet. */
-  const run = (name: 'start' | 'ask', values: string[]) => {
-    answer = problem = ''
-    const waits = lua.ccall(
-      name,
-      'number',
-      values.map(() => 'string' as const),
-      values
-    )
-    if (problem || (!answer && !waits)) throw new Error(problem || 'PoB2 stopped.')
-    return answer
-  }
   const toTheEnd = async (first: string, shouldStop: () => boolean) => {
     let text = first
     while (!text) {
       // oxlint-disable-next-line no-await-in-loop -- PoB2 works in steps, and the page gets a turn between two
       await new Promise((resolve) => setTimeout(resolve))
-      text = run('ask', [shouldStop() ? 'stop' : 'go on'])
+      text = lua.callGlobal('ask', shouldStop() ? 'stop' : 'go on') ?? ''
     }
     const said = JSON.parse(text) as AnyAnswer | { error: string }
     if ('error' in said && said.error) throw new Error(said.error)
     return said as AnyAnswer
   }
-  await toTheEnd(run('start', ['/host/like_luajit.lua', '/engine/trial.lua']), never)
+  await toTheEnd(lua.callGlobal('start', '/engine/trial.lua') ?? '', never)
   return {
     ask: (question, shouldStop = never) =>
-      toTheEnd(run('ask', [JSON.stringify(question)]), shouldStop),
+      toTheEnd(lua.callGlobal('ask', JSON.stringify(question)) ?? '', shouldStop),
   }
 }

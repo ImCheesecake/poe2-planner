@@ -1,6 +1,7 @@
 """Packs PoB2 and our engine into one file for the browser: python tools/pack.py. Every Lua file, without the pictures."""
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -29,11 +30,17 @@ def files(pob):
             yield f"{place}/{file.name}", file
 
 
+def unmarked(text):
+    """PoB2 starts its launch files with "#@" for its own launcher. LuaJIT reads a first line that starts with "#" and not
+    "#!" as a line number since 2026-10-20 (its commit c41d727). The line stays, empty, so the numbers of the others do too."""
+    return re.sub(rb"\A#(?!!)[^\n]*", b"", text)
+
+
 def pack():
     """One line that says which files there are and how long each is, then all of them in a row."""
     index, parts = [], []
     for place, file in sorted(files(prepare())):
-        parts.append(file.read_bytes().replace(b"\r\n", b"\n"))
+        parts.append(unmarked(file.read_bytes().replace(b"\r\n", b"\n")))
         index.append([place, len(parts[-1])])
     return json.dumps(index).encode() + b"\n" + b"".join(parts)
 
