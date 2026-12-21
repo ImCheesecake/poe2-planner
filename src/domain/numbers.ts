@@ -29,6 +29,8 @@ export interface NumberInfo {
   never?: boolean
   /** Beyond this, before and after a change, it says nothing about a fight, like a bar that takes over a minute to fill. */
   reach?: number
+  /** The bar a time is about, like Freeze. */
+  bar?: string
 }
 
 export interface SkillPart {

@@ -37,7 +37,7 @@ export interface OptionRowProps {
 export function OptionRow(row: OptionRowProps) {
   const { name, moves = {}, state, onPick } = row
   const { names } = useBuild()
-  const { columns, twins, hasPoints, skill } = useShownColumns()
+  const { columns, cells, twins, hasPoints, skill } = useShownColumns()
   const { base } = useMeasuredFrom()
   const isTested = state === 'tested'
   const isYours = state === 'yours'
@@ -83,9 +83,9 @@ export function OptionRow(row: OptionRowProps) {
         </span>
       </span>
       {hasPoints && <span className="text-right text-muted-foreground">{row.points || ''}</span>}
-      {columns.map((id) => {
-        const info = names.infoOf(id)
-        if (!info) return <span key={id} />
+      {cells.map((id, index) => {
+        const info = id && names.infoOf(id)
+        if (!id || !info) return <span key={id ?? index} />
         const value = base?.[id]
         return isYours ? (
           <span key={id} className="text-right whitespace-nowrap">

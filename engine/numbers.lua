@@ -96,7 +96,7 @@ local BARS = { { "Pin", "Pin" }, { "HeavyStun", "Heavy stun" }, { "Freeze", "Fre
 for _, bar in ipairs(BARS) do
 	-- Without buildup the bar never fills, which is no time to compare with: never is set. A bar that takes longer than its
 	-- reach to fill, before and after a change, says nothing about a fight.
-	local about = add(bar[1] .. "BarTime", { section = "Non-Damaging Ailments", of = "skill", digits = 2, unit = "s", better = "down", derived = true, never = true, reach = 60 })
+	local about = add(bar[1] .. "BarTime", { section = "Non-Damaging Ailments", of = "skill", digits = 2, unit = "s", better = "down", derived = true, never = true, reach = 60, bar = bar[2] })
 	label(about, { label = bar[2] .. " bar fills in" })
 end
 -- What a flask gives back, worked out in flasks.lua the way PoB2's item card does.
@@ -234,7 +234,7 @@ function numbers.catalogue()
 	local list = {}
 	for index, key in ipairs(order) do
 		local about = names[key]
-		list[index] = { key = key, name = numbers.nameFor(key, {}), section = about.section or "", column = about.column, of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach }
+		list[index] = { key = key, name = numbers.nameFor(key, {}), section = about.section or "", column = about.column, of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar }
 	end
 	return list
 end

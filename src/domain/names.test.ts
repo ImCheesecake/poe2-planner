@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byGroup, groupName, inGroups, namesFrom, sentenceCase } from './names'
+import { byGroup, groupName, inGroups, namesFrom, sentenceCase, spaced } from './names'
 import type { NumberInfo, SkillNumbers } from './numbers'
 
 const catalogue: NumberInfo[] = [
@@ -52,6 +52,13 @@ describe('byGroup', () => {
       'Life',
       'Exsanguinate|1|damage',
     ])
+  })
+})
+
+describe('spaced', () => {
+  it('puts room between the numbers of two parts', () => {
+    const ids = ['Bonestorm|2|damage', 'Bonestorm|2|Speed', 'Life']
+    expect(spaced(ids, names)).toEqual(['Bonestorm|2|damage', 'Bonestorm|2|Speed', null, 'Life'])
   })
 })
 

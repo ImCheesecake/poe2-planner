@@ -74,3 +74,13 @@ export function inGroups(ids: string[], names: Names) {
 /** The same numbers, those of one part next to each other, so one heading can stand over them. */
 export const byGroup = (ids: string[], names: Names) =>
   inGroups(ids, names).flatMap((group) => group.ids)
+
+/** The numbers with a null between those of two parts, for room between their headings. */
+export function spaced(ids: string[], names: Names) {
+  const cells: (string | null)[] = []
+  for (const [index, group] of inGroups(ids, names).entries()) {
+    if (index) cells.push(null)
+    cells.push(...group.ids)
+  }
+  return cells
+}
