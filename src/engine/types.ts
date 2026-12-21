@@ -201,6 +201,8 @@ export interface SkillOption extends Moves {
   per?: Per
   short?: Shortage[]
   weapons?: string
+  /** The weapon set PoB2 counts with when it takes the place of the skill a list is about. */
+  set?: number
 }
 interface Wearable {
   level: number

@@ -1156,7 +1156,10 @@ function OPS.others(request)
 		-- Instead of the main skill, the numbers are about the new one, as in the table once you test it.
 		local main = skill
 		if isMain then skill = gem.name end
-		local ok, result = pcall(about, gem, { damage = ownDamage(itself), per = perOf(itself), minion = minionDamage(itself), diff = moved(output, current), shown = shownOf(output, current), short = shortages(output, current) })
+		-- In the place of the main skill, PoB2 counts everything with the weapon set the new one is on.
+		local group = isMain and build.skillsTab.socketGroupList[place]
+		local set = group and build.skillsTab:GetSocketGroupWeaponSet(group) or nil
+		local ok, result = pcall(about, gem, { damage = ownDamage(itself), per = perOf(itself), minion = minionDamage(itself), diff = moved(output, current), shown = shownOf(output, current), short = shortages(output, current), set = set })
 		skill = main
 		if not ok then error(result, 0) end
 		return result

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { partsOfList, useAnswerInParts } from '@/build/answers'
+import { partsOfList, useAnswerInParts, useNumbersWith } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
 import { NEW_SOCKETS } from '@/build/skills'
 import { GemPicture } from '@/components/Sprite'
@@ -128,6 +128,7 @@ function SkillGroups(props: SkillGroupsProps) {
   const build = useBuild()
   const [typed, setTyped] = useState('')
   const all = useAnswerInParts('others', { on: instead }, PARTS, { tests: others, about: instead })
+  const listSet = useNumbersWith(others, instead)?.set
   const matches = search(typed)
   const fits = ({ name, tags, text }: SkillOption) =>
     !matches || matches([name, tags, text].join('\n'))
@@ -155,6 +156,7 @@ function SkillGroups(props: SkillGroupsProps) {
         skill={skill}
         isTested={skill.name === tested}
         isInColumn={isInColumn}
+        listSet={listSet}
         onPick={() => (skill.name === tested ? onStop() : onTest(skill))}
       />
     ))
