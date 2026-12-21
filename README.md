@@ -12,6 +12,9 @@ Open it at https://imcheesecake.github.io/poe2-planner/
 2. Paste the code on the page. The character opens in about ten seconds, longer on a phone.
 3. Click a skill, a support or an item you have. The list next to it shows what could go there and what it changes.
    Click one to test it. Tests add up in the table at the top.
+4. Choose numbers picks what the table shows and the lists sort by, from PoB2's sidebar and Calcs tab. The page
+   starts with the main skill's damage, the effective hit pool, life, energy shield, mana and resistances: a start,
+   not a ranking.
 
 Paste an item from the game (Ctrl+C on it in the game) anywhere on the page to test it in its slot.
 Codes and tests stay in your browser. Nothing is sent anywhere.
@@ -19,7 +22,8 @@ Codes and tests stay in your browser. Nothing is sent anywhere.
 ## What the numbers leave out
 
 - Cooldowns and area are not part of damage per hit.
-- PoB2 counts one part of a skill at a time, like the projectile or the explosion. The table has a menu for it.
+- PoB2 counts one part of a skill at a time, like the projectile or the explosion. Each part is a number of its own,
+  and a skill's supports are measured on every part of it that does damage.
 - Flasks and charms aren't counted in the table.
 - Two changes to PoB2 0.26.0 (`tools/pob.py`): trap damage counts for trap explosions, and survival counts every hit
   instead of skipping some.
