@@ -2,13 +2,16 @@ import { extraSkills, skillInstead, type Test } from '@/domain/tests'
 import type { Me, OwnSkill } from '@/engine/types'
 import type { Selection } from '@/stores/page'
 
-/** A skill has two sockets to begin with and five at most, and a new one is counted with two. */
+/** A skill has two sockets to begin with, and a new one is counted with two. */
 export const NEW_SOCKETS = 2
-const MOST_SOCKETS = 5
 
 export const supportsIn = ({ gems }: OwnSkill) => gems.filter((gem) => gem.support)
-/** GGG's import knows how many sockets are empty. A code doesn't, so there is always one more to try. */
-const emptyIn = (skill: OwnSkill) => skill.free ?? (supportsIn(skill).length < MOST_SOCKETS ? 1 : 0)
+/**
+ * GGG's import knows how many sockets are empty. A code doesn't, so a skill has the sockets with a support in, and at least
+ * the two every skill has.
+ */
+const emptyIn = (skill: OwnSkill) =>
+  skill.free ?? Math.max(0, NEW_SOCKETS - supportsIn(skill).length)
 
 interface Skills {
   me: Me
