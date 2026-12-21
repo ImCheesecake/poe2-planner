@@ -91,6 +91,11 @@ describe('subtract', () => {
     const after = { FreezeBarTime: 379550, PinBarTime: 50 }
     expect(subtract(after, before, infoOf)).toEqual({ PinBarTime: -20 })
   })
+  it("leaves out a crit multiplier when the hits can't crit before or after", () => {
+    const before = { 'Eternal Screams|1|CritChance': 15, 'Eternal Screams|1|CritMultiplier': 2.95 }
+    const after = { 'Eternal Screams|1|CritChance': 0, 'Eternal Screams|1|CritMultiplier': 1 }
+    expect(subtract(after, before)).toEqual({ 'Eternal Screams|1|CritChance': -15 })
+  })
   it('counts a number that is new as gained from nothing', () => {
     expect(subtract({ Life: 960, LifeFlask: 300 }, { Life: 900 })).toEqual({
       Life: 60,

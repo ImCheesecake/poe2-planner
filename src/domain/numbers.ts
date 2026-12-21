@@ -129,6 +129,11 @@ export const isBeyond = (info: NumberInfo | undefined, value = 0) =>
  * the item went. A new one counts from nothing, apart from one that is never without a value. One beyond its reach before
  * and after did not move.
  */
+/** A crit multiplier says nothing about hits that can't crit, before or after. */
+const isDeadCrit = (id: string, after: Values, before: Values) => {
+  const prefix = /^(.*)CritMultiplier$/.exec(id)?.[1]
+  return prefix !== undefined && (!after[`${prefix}CritChance`] || !before[`${prefix}CritChance`])
+}
 export const subtract = (
   after: Values,
   before: Values,
@@ -140,6 +145,7 @@ export const subtract = (
       .filter(
         ([id, value]) => !isBeyond(infoOf?.(id), value) || !isBeyond(infoOf?.(id), before[id])
       )
+      .filter(([id]) => !isDeadCrit(id, after, before))
       .map(([id, value]) => [id, value - (before[id] ?? 0)])
   )
 export const add = (values: Values, diff: Values = {}): Values => ({

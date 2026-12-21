@@ -213,6 +213,12 @@ function numbers.worth(values, id)
 	return (value or 0) * (about.better == "down" and -1 or 1)
 end
 
+-- A crit multiplier says nothing about hits that can't crit, before or after.
+local function isDeadCrit(id, after, before)
+	local prefix = id:match("^(.-)CritMultiplier$")
+	return prefix and ((after[prefix .. "CritChance"] or 0) == 0 or (before[prefix .. "CritChance"] or 0) == 0)
+end
+
 -- Only the numbers that moved, as after minus before. A number one side lacks moved from or to nothing, apart from one
 -- that is never without a value. One beyond its reach before and after did not move.
 function numbers.moved(after, before)
@@ -226,6 +232,9 @@ function numbers.moved(after, before)
 	end
 	for id, old in pairs(before) do
 		if after[id] == nil and old ~= 0 and not isNever(id) then found[id] = -old end
+	end
+	for id in pairs(found) do
+		if isDeadCrit(id, after, before) then found[id] = nil end
 	end
 	return found
 end
