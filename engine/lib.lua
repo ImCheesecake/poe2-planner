@@ -111,6 +111,30 @@ local function openImport(character)
 	build.importTab:ImportItemsAndSkills(character)
 end
 
+-- PoB2 has no gem for a skill an item grants, like Eternal Screams, so its import skips that skill with its supports. The group
+-- PoB2 makes for the item once it calculates gets them.
+local function supportItemSkills(character)
+	local added = false
+	for _, entry in ipairs(character.skills or {}) do
+		local name = entry.typeLine or ""
+		for _, group in ipairs(build.data.gemForBaseName[name:lower()] and {} or build.skillsTab.socketGroupList) do
+			local first = group.gemList[1]
+			local effect = first and (first.grantedEffect or first.gemData and first.gemData.grantedEffect)
+			if #group.gemList == 1 and (group.source or ""):find("^Item") and effect and effect.name == name then
+				for _, support in ipairs(entry.socketedItems or {}) do
+					local id = support.support and build.data.gemForBaseName[(support.typeLine .. " Support"):lower()]
+					if id then
+						group.gemList[#group.gemList + 1] = { level = 20, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true, count = 1, gemId = id, support = true }
+						added = true
+					end
+				end
+				build.skillsTab:ProcessSocketGroup(group)
+			end
+		end
+	end
+	return added
+end
+
 -- Opens a PoB2 code, which is a build the way PoB2 saves it.
 local function openCode(text)
 	loadBuildFromXML(text)
@@ -138,6 +162,7 @@ function lib.loadCharacter()
 	end
 	build.configTab:BuildModList()
 	lib.refresh()
+	if lib.import and supportItemSkills(lib.import) then lib.refresh() end
 	lib.skillGroups = findSkillGroups()
 	-- A code says which skill the build is about, and an import doesn't.
 	if lib.request.main then build.mainSocketGroup = lib.findSkill(lib.request.main) or build.mainSocketGroup end
