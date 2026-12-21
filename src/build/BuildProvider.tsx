@@ -87,6 +87,7 @@ export function BuildProvider({
       picked: follow(pickedOf(me, plan, numbers.data)),
       start: follow(startingNumbers(me, numbers.data)),
       extra: follow(plan.extra),
+      hidden: follow(plan.hidden ?? []),
       names: namesFrom(me.numbers, skills.data?.skills ?? [], skills.data?.you),
       skills: skills.data?.skills,
       you: skills.data?.you,

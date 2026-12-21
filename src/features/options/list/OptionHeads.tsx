@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button'
 import type { Moves } from '@/engine/types'
 import { changePage } from '@/stores/page'
 import { NumberHelp } from '@/features/numbers/NumberHelp'
-import { AddNumbers } from './AddNumbers'
+import { ChooseColumns } from './ChooseColumns'
 import { useSortBy } from './columns'
-import { useFlipExtra } from './extra'
+import { useFlipColumn } from './flip-column'
 import { sayFarBars, useFarBars } from './far-bars'
 import { ListViewContext, useShownColumns, type ListView } from './list'
 
@@ -46,19 +46,19 @@ function sayColumns({ chosen, columns }: ListView) {
   if (!columns.length)
     return 'None of the numbers you picked change here. What each one changes is under its name.'
   if (!chosen.length)
-    return `None of the numbers you picked change here. The columns are the ones most rows move. ${sort}`
+    return `None of the numbers you picked change here. The columns are the ones most rows change. ${sort}`
   if (chosen.length === columns.length)
     return `The columns are the numbers you picked that this list changes. ${sort}`
-  return `The columns are the numbers you picked and the ones most rows move. ${sort}`
+  return `The columns are the numbers you picked and the ones most rows change. ${sort}`
 }
 
 /** What each column is. Picking one sorts by it. */
 export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode }) {
-  const { extra, names } = useBuild()
+  const { names } = useBuild()
   const view = useShownColumns()
   const { columns, cells, hasPoints } = view
   const sortBy = useSortBy(view)
-  const flipExtra = useFlipExtra()
+  const flipColumn = useFlipColumn()
   const far = sayFarBars(useFarBars(rows))
   const head = (id: string, name: ReactNode, label: string) => (
     <button
@@ -81,7 +81,7 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
           </span>
           {far && <span>{far}</span>}
         </p>
-        <AddNumbers rows={rows} />
+        <ChooseColumns rows={rows} />
       </div>
       <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-(--gap) border-b bg-card px-(--pad) pb-1 text-sm text-muted-foreground 2xl:-top-3.5">
         <span className={UNDER_NAMES} />
@@ -102,22 +102,19 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
         {cells.map((id, index) => {
           if (!id) return <span key={index} />
           const { name } = names.nameOf(id)
-          const isExtra = extra.includes(id)
           return (
-            <span key={id} className="relative flex items-end justify-end">
+            <span key={id} className="group/head relative flex items-end justify-end">
               {head(id, name, names.sayName(id))}
               <NumberHelp id={id} name={name} />
-              {isExtra && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`Stop showing ${names.sayName(id)}`}
-                  className="absolute -top-1 -left-1"
-                  onClick={() => flipExtra(id)}
-                >
-                  <XIcon />
-                </Button>
-              )}
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Remove the column ${names.sayName(id)}`}
+                className="absolute -top-1 -left-1 opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                onClick={() => flipColumn(id, true)}
+              >
+                <XIcon />
+              </Button>
             </span>
           )
         })}

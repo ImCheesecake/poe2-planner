@@ -22,6 +22,8 @@ export interface Build {
   start: string[]
   /** The numbers only the lists show. */
   extra: string[]
+  /** The numbers you took out of the lists. */
+  hidden: string[]
   names: Names
   /** Every part of every skill, with your tests. */
   skills?: SkillNumbers[]

@@ -10,6 +10,8 @@ export interface Plan {
   numbers?: string[]
   /** Numbers that only the lists show, to sort by. */
   extra: string[]
+  /** Numbers you took out of the lists. */
+  hidden?: string[]
   act?: number
   /** PoB2's choice of enemy, when it isn't the one in the character's settings. */
   enemy?: string

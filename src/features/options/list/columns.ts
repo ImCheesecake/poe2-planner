@@ -13,17 +13,19 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
 }
 
 /**
- * A column for each number you picked, or the lists add, that any of these rows moves, and one for each number most rows
- * move, so that is said once instead of under every row. The columns of one part of a skill stand together, with room
- * between parts. The rows need not name the skill they are measured on, unless they are measured on more than one part of it.
+ * A column for each number you picked, or put in the lists, that any of these rows moves, and one for each number most rows
+ * move, so that is said once instead of under every row. None for a number you took out. The columns of one part of a skill
+ * stand together, with room between parts. The rows need not name the skill they are measured on, unless they are measured
+ * on more than one part of it.
  */
 export function useListView(
   rows: Moves[],
   about: Omit<ListView, 'chosen' | 'columns' | 'cells' | 'twins'> = {}
 ): ListView {
   const build = useBuild()
-  const { picked, extra, names, main } = build
-  const moved = [...new Set([...picked, ...extra])].filter(movesIn(names, rows))
+  const { picked, extra, hidden, names, main } = build
+  const isShown = (id: string) => !hidden.includes(id)
+  const moved = [...new Set([...picked, ...extra])].filter(isShown).filter(movesIn(names, rows))
   const skill = about.skill ?? main
   const parts = about.skill
     ? partsOfList(build, skill)
@@ -31,7 +33,7 @@ export function useListView(
   const chosen = byGroup(moved, names)
   // Most of the rows that open the list: the ones that move a number you picked, or else all.
   const first = chosen.length ? rows.filter((row) => chosen.some(movesIn(names, [row]))) : rows
-  const most = commonMoves(first, chosen, names)
+  const most = commonMoves(first, chosen, names).filter(isShown)
   const kept = withoutTwins([...chosen, ...most], rows, names)
   const common = kept.filter((id) => !chosen.includes(id))
   const columns = byGroup([...chosen, ...common], names)
@@ -54,7 +56,7 @@ export function useReach({ chosen }: ListView) {
   }
 }
 
-/** Every number the rows move that has no column yet, the one most rows move first. */
+/** Every number the rows move that has no column, the one most rows move first. */
 export function useOtherMoves(rows: Moves[]) {
   const { names } = useBuild()
   const { columns } = useShownColumns()

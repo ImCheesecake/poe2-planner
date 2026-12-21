@@ -114,14 +114,18 @@ export async function submitCode(typed: string) {
 }
 /** Your tests stay. Only the numbers of a skill the character no longer has go. */
 function forgetMissingSkills(id: string, me: Me) {
-  const { numbers, extra } = planOf(id)
+  const { numbers, extra, hidden = [] } = planOf(id)
   const isThere = (pick: string) => {
     const { skill } = parseId(pick)
     return !skill || me.skills.some(({ name }) => name === skill.skill)
   }
   const left = numbers?.filter(isThere)
-  if (left?.length !== numbers?.length || !extra.every(isThere))
-    changePlan(id, { numbers: left?.length ? left : undefined, extra: extra.filter(isThere) })
+  if (left?.length !== numbers?.length || ![...extra, ...hidden].every(isThere))
+    changePlan(id, {
+      numbers: left?.length ? left : undefined,
+      extra: extra.filter(isThere),
+      hidden: hidden.filter(isThere),
+    })
 }
 function show(id: string) {
   stopAdding()
