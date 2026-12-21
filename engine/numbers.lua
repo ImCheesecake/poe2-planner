@@ -154,10 +154,13 @@ function numbers.compared(after, before, flags, prefix)
 		local a, b = after, before
 		if shown.minion then a, b = after.Minion or {}, before.Minion or {} end
 		local new, old = a[entry.stat], b[entry.stat]
-		if (isNumber(new) or isNumber(old)) and (not entry.flag or flags[entry.flag]) then
-			new, old = isNumber(new) and new or 0, isNumber(old) and old or 0
+		local hasNew, hasOld = isNumber(new), isNumber(old)
+		if (hasNew or hasOld) and (not entry.flag or flags[entry.flag]) then
+			new, old = hasNew and new or 0, hasOld and old or 0
 			local diff = new - old
-			if (diff > 0.001 or diff < -0.001) and (not entry.condFunc or entry.condFunc(new, a) or entry.condFunc(old, b)) then
+			-- A side without the number, like a skill you don't have yet, can't hold PoB2's condition for showing it.
+			local holds = not entry.condFunc or hasNew and entry.condFunc(new, a) or hasOld and entry.condFunc(old, b)
+			if (diff > 0.001 or diff < -0.001) and holds then
 				local key = entry.stat
 				local id = shown.minion and prefix .. "minion:" .. key or (names[key].of == "skill" and prefix or "") .. key
 				if not seen[id] then seen[id], found[#found + 1] = true, id end
