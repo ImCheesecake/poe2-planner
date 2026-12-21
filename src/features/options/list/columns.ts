@@ -2,7 +2,7 @@ import { partsOfList } from '@/build/answers'
 import { useBuild } from '@/build/build'
 import { byGroup, spaced, type Names } from '@/domain/names'
 import { commonMoves, movesOf, withoutTwins } from '@/domain/moves'
-import { byChange, skillPartsOf, writeChange, type Values } from '@/domain/numbers'
+import { byChange, prefixOf, skillPartsOf, writeChange, type Values } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
 import { usePage } from '@/stores/page'
 import { useShownColumns, type ListView } from './list'
@@ -14,8 +14,9 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
 
 /**
  * A column for each number you picked, or put in the lists, that any of these rows moves, and one for each number most rows
- * move, so that is said once instead of under every row. None for a number you took out. The columns of one part of a skill
- * stand together, with room between parts.
+ * move, so that is said once instead of under every row. A list about a skill also has one for the damage of each part of
+ * it, as the table has for the main skill. None for a number you took out. The columns of one part of a skill stand
+ * together, with room between parts.
  */
 export function useListView(
   rows: Moves[],
@@ -23,12 +24,15 @@ export function useListView(
 ): ListView {
   const build = useBuild()
   const { picked, extra, hidden, names, main } = build
-  const isShown = (id: string) => !hidden.includes(id)
-  const moved = [...new Set([...picked, ...extra])].filter(isShown).filter(movesIn(names, rows))
   const skill = about.skill ?? main
   const parts = about.skill
     ? partsOfList(build, skill)
     : skillPartsOf([...picked, ...extra]).filter((part) => part.skill === skill)
+  const damage = about.skill ? parts.map((part) => `${prefixOf(part)}damage`) : []
+  const isShown = (id: string) => !hidden.includes(id)
+  const moved = [...new Set([...picked, ...damage, ...extra])]
+    .filter(isShown)
+    .filter(movesIn(names, rows))
   const chosen = byGroup(moved, names)
   // Most of the rows that open the list: the ones that move a number you picked, or else all.
   const first = chosen.length ? rows.filter((row) => chosen.some(movesIn(names, [row]))) : rows

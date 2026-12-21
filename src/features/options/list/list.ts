@@ -3,7 +3,10 @@ import type { Values } from '@/domain/numbers'
 
 /** The columns of a list, and whether it has one for points. */
 export interface ListView {
-  /** The numbers you picked that the rows move. Whether a row moves one of these sorts it into a group. */
+  /**
+   * The numbers you picked, and the damage of the skill a list is about, that the rows move. Whether a row moves one of these
+   * sorts it into a group.
+   */
   chosen: string[]
   /** Those, then the numbers most rows move. */
   columns: string[]

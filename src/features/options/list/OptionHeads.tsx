@@ -41,16 +41,10 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
 
 const UNDER_NAMES = 'sticky left-0 z-1 col-span-2 self-stretch bg-card'
 
-function sayColumns({ chosen, columns }: ListView) {
-  const sort = 'Pick one to sort by it.'
-  if (!columns.length)
-    return 'None of the numbers you picked change here. What each one changes is under its name.'
-  if (!chosen.length)
-    return `None of the numbers you picked change here. The columns are the ones most rows change. ${sort}`
-  if (chosen.length === columns.length)
-    return `The columns are the numbers you picked that this list changes. ${sort}`
-  return `The columns are the numbers you picked and the ones most rows change. ${sort}`
-}
+const sayColumns = ({ columns }: ListView) =>
+  columns.length
+    ? 'Pick a column to sort by it.'
+    : 'None of the numbers you picked change here. What each one changes is under its name.'
 
 /** What each column is. Picking one sorts by it. */
 export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode }) {
