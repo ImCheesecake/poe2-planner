@@ -10,14 +10,14 @@ Open it at https://imcheesecake.github.io/poe2-planner/
 1. Get a PoB code for your character. In Path of Building 2: Import/Export Build, Generate, Copy. Without PoB2:
    find the character on poe.ninja and copy the import code for Path of Building there.
 2. Paste the code on the page. The character opens in about ten seconds, longer on a phone.
-3. Click a skill, a support or an item you have. The list next to it shows what could go there and what it changes.
-   Click one to test it. Tests add up in the table at the top.
+3. Pick a skill, a support or an item you have. The list shows what could go there and what it changes, first what
+   you have now. Pick a row to test it. Tests add up in the table at the top.
 4. Choose numbers picks what the table shows and the lists sort by, from PoB2's sidebar and Calcs tab. The page
    starts with the main skill's damage, the effective hit pool, life, energy shield, mana and resistances: a start,
    not a ranking.
 
 Paste an item from the game (Ctrl+C on it in the game) anywhere on the page to test it in its slot.
-Codes and tests stay in your browser. Nothing is sent anywhere.
+Codes and tests stay in your browser. Nothing is sent anywhere. Remove, next to Update, takes a character out again.
 
 ## What the numbers leave out
 
