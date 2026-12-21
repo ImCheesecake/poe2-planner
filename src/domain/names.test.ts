@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inGroups, namesFrom, sentenceCase } from './names'
+import { byGroup, groupName, inGroups, namesFrom, sentenceCase } from './names'
 import type { NumberInfo, SkillNumbers } from './numbers'
 
 const catalogue: NumberInfo[] = [
@@ -33,6 +33,25 @@ describe('sentenceCase', () => {
     expect(sentenceCase('Total Life')).toBe('Total life')
     expect(sentenceCase('Total DPS')).toBe('Total DPS')
     expect(sentenceCase('AoE Radius')).toBe('AoE radius')
+  })
+})
+
+describe('groupName', () => {
+  it('leaves out a part named like its skill', () => {
+    expect(groupName({ skill: 'Engage', partName: 'Engage' })).toBe('Engage')
+    expect(groupName({ skill: 'Engage', partName: 'Explosion' })).toBe('Engage, explosion')
+  })
+})
+
+describe('byGroup', () => {
+  it('keeps the numbers of a part together, in the order their parts first come', () => {
+    const ids = ['Bonestorm|2|damage', 'Life', 'Exsanguinate|1|damage', 'Bonestorm|2|Speed']
+    expect(byGroup(ids, names)).toEqual([
+      'Bonestorm|2|damage',
+      'Bonestorm|2|Speed',
+      'Life',
+      'Exsanguinate|1|damage',
+    ])
   })
 })
 

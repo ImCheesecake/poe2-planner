@@ -1,6 +1,6 @@
 import { partsOfList } from '@/build/answers'
 import { useBuild } from '@/build/build'
-import { inGroups, type Names } from '@/domain/names'
+import { byGroup, type Names } from '@/domain/names'
 import { commonMoves, movesOf, withoutTwins } from '@/domain/moves'
 import { byChange, skillPartsOf, writeChange, type Values } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
@@ -13,8 +13,8 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
 }
 
 /**
- * A column for each number you picked, or the lists add, that any of these rows moves, then one for each number most rows
- * move, so that is said once instead of under every row. The rows need not name the skill they are measured on, unless
+ * A column for each number you picked, or the lists add, that any of these rows moves, and one for each number most rows
+ * move, so that is said once instead of under every row. The columns of one part of a skill stand together. The rows need not name the skill they are measured on, unless
  * they are measured on more than one part of it.
  */
 export function useListView(
@@ -28,7 +28,7 @@ export function useListView(
   const parts = about.skill
     ? partsOfList(build, skill)
     : skillPartsOf([...picked, ...extra]).filter((part) => part.skill === skill)
-  const chosen = inGroups(moved, names).flatMap(({ ids }) => ids)
+  const chosen = byGroup(moved, names)
   // Most of the rows that open the list: the ones that move a number you picked, or else all.
   const first = chosen.length ? rows.filter((row) => chosen.some(movesIn(names, [row]))) : rows
   const most = commonMoves(first, chosen, names)
@@ -38,7 +38,7 @@ export function useListView(
     ...about,
     skill: parts.length < 2 ? skill : undefined,
     chosen,
-    columns: [...chosen, ...inGroups(common, names).flatMap(({ ids }) => ids)],
+    columns: byGroup([...chosen, ...common], names),
     twins: most.filter((id) => !kept.includes(id)),
   }
 }

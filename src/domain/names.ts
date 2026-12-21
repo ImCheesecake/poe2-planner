@@ -26,8 +26,11 @@ export interface Names {
   byCatalogue: (a: string, b: string) => number
 }
 
+/** PoB2 can call a part like its skill, as Engage does its hit. */
 export const groupName = ({ skill, partName }: Pick<SkillNumbers, 'skill' | 'partName'>) =>
-  partName ? `${skill}, ${partName.toLowerCase()}` : skill
+  partName && partName.toLowerCase() !== skill.toLowerCase()
+    ? `${skill}, ${partName.toLowerCase()}`
+    : skill
 
 /** The names of every number, from PoB2's catalogue and what its sidebar says about each skill and the character. */
 export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?: Sidebar): Names {
@@ -70,3 +73,7 @@ export function inGroups(ids: string[], names: Names) {
   }
   return [...groups.entries()].map(([group, members]) => ({ group, ids: members }))
 }
+
+/** The same numbers, those of one part next to each other, so one heading can stand over them. */
+export const byGroup = (ids: string[], names: Names) =>
+  inGroups(ids, names).flatMap((group) => group.ids)

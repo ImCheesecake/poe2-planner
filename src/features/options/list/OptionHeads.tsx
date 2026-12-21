@@ -46,7 +46,7 @@ function sayColumns({ chosen, columns }: ListView) {
     return `None of the numbers you picked change here. The columns are the ones that move in most rows. ${sort}`
   if (chosen.length === columns.length)
     return `The columns are the numbers you picked that this list changes. ${sort}`
-  return `The columns are the numbers you picked, then the ones that move in most rows. ${sort}`
+  return `The columns are the numbers you picked and the ones that move in most rows. ${sort}`
 }
 
 /** What each column is. Picking one sorts by it. */
