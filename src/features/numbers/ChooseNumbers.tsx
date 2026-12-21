@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
+import { toggled } from '@/domain/lists'
 import { renamed } from '@/domain/numbers'
 import { search } from '@/domain/words'
 import { changePlan } from '@/stores/plans'
@@ -36,8 +37,7 @@ export function ChooseNumbers() {
     picked: draft,
     matches: search(typed) ?? undefined,
   })
-  const flip = (id: string) =>
-    setDraft(draft.includes(id) ? draft.filter((other) => other !== id) : [...draft, id])
+  const flip = (id: string) => setDraft(toggled(draft, id))
   const openOrClose = (isOpen: boolean) => {
     if (isOpen) return setDraft(picked)
     // A skill you test in place of yours has its numbers under the ids of yours.
