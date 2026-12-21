@@ -135,12 +135,12 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
       </OptionSearch>
       <OptionHeads rows={rows} note={open?.own ? `Instead of ${open.own.name}.` : ''} />
       {open && all.isDone && (
-        <MeasuredWith tests={others}>
+        <MeasuredWith tests={others} about={skill}>
           <YourSupport {...{ skill, sockets, open, supports }} />
         </MeasuredWith>
       )}
       {!typed && (
-        <MeasuredWith tests={bare}>
+        <MeasuredWith tests={bare} about={skill}>
           <SupportSets
             {...{ skill, sockets, bare, open, sets }}
             rankedBy={by ?? (ranked && `${prefixOf(ranked)}damage`)}
@@ -148,7 +148,7 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
         </MeasuredWith>
       )}
       {open && all.isDone && (
-        <MeasuredWith tests={others}>
+        <MeasuredWith tests={others} about={skill}>
           <SupportGroupsList {...{ skill, sockets, open, typed, supports, view }} />
         </MeasuredWith>
       )}

@@ -43,7 +43,7 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
         )}
       </OptionHeader>
       <SkillTabs skill={name} value="skill" />
-      <MeasuredWith tests={others}>
+      <MeasuredWith tests={others} about={instead}>
         <SkillGroups
           tested={tested?.name}
           others={others}
