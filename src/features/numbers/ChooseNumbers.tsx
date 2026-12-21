@@ -49,7 +49,7 @@ export function ChooseNumbers() {
   return (
     <Dialog onOpenChange={openOrClose}>
       <DialogTrigger render={<Button variant="outline" />}>Choose numbers</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-6xl">
+      <DialogContent className="h-[90dvh] grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle className="text-lg">Choose your numbers</DialogTitle>
           <DialogDescription>
