@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { count, listed, search } from './words'
+import { count, listed, lowerFirst, search } from './words'
 
 describe('count', () => {
   it('adds an s for more than one', () => {
@@ -29,5 +29,13 @@ describe('search', () => {
   })
   it('takes signs as they are', () => {
     expect(search('+1 to')!('+1 to Level of all Cold Skills')).toBe(true)
+  })
+})
+
+describe('lowerFirst', () => {
+  it('keeps a first word with more capitals', () => {
+    expect(lowerFirst('Damage a hit')).toBe('damage a hit')
+    expect(lowerFirst('AoE radius')).toBe('AoE radius')
+    expect(lowerFirst('DPS')).toBe('DPS')
   })
 })

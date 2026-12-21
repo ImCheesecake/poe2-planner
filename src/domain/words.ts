@@ -48,6 +48,7 @@ export const shortDate = (time: number) =>
     minute: '2-digit',
   })
 
-/** A name in the middle of a sentence, or at its start. */
-export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+/** A name in the middle of a sentence, or at its start. A first word with more capitals, like AoE or DPS, keeps them. */
+export const lowerFirst = (text: string) =>
+  /^\S+[A-Z]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1)
 export const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
