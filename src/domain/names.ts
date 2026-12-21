@@ -26,11 +26,9 @@ export interface Names {
   byCatalogue: (a: string, b: string) => number
 }
 
-/** PoB2 can call a part like its skill, as Engage does its hit. */
+/** A part is named after its stat set, like "explosion", which PoB2 can call like its skill, or another skill of the group. */
 export const groupName = ({ skill, partName }: Pick<SkillNumbers, 'skill' | 'partName'>) =>
-  partName && partName.toLowerCase() !== skill.toLowerCase()
-    ? `${skill}, ${partName.toLowerCase()}`
-    : skill
+  partName && partName.toLowerCase() !== skill.toLowerCase() ? `${skill}, ${partName}` : skill
 
 /** The names of every number, from PoB2's catalogue and what its sidebar says about each skill and the character. */
 export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?: Sidebar): Names {
@@ -61,7 +59,7 @@ export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?:
     const { skill } = parseId(id)
     const own = skill && skills.find((each) => isSamePart(each, skill))
     if (skill?.skill !== about || !own || groupName(own) === own.skill) return sayName(id, about)
-    return `${upperFirst(own.partName!.toLowerCase())}: ${lowerFirst(nameOf(id).name)}`
+    return `${upperFirst(own.partName!)}: ${lowerFirst(nameOf(id).name)}`
   }
   const order = new Map(catalogue.map((info, index) => [info.key, index]))
   const rank = (id: string) => {

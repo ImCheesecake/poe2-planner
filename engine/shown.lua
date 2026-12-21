@@ -88,7 +88,7 @@ return function(items, gems, findSkill)
 
 	local function doesDamage(group)
 		for _, active in ipairs(group.displaySkillList or {}) do
-			if active.skillTypes[SkillType.Damage] or active.skillTypes[SkillType.Attack] or active.minion then return true end
+			if gems.canHit(active) then return true end
 		end
 		return false
 	end
@@ -119,7 +119,7 @@ return function(items, gems, findSkill)
 					if gem ~= entry and gem.gemData then inside[#inside + 1] = { id = gem.gemId, name = gem.gemData.name, support = gems.isSupport(gem) or false } end
 				end
 				list[#list + 1] = { name = name, level = entry.level, text = effect.description or "", gems = inside, free = freeIn(name), place = (#inside > 0 and 0 or 1000) + index }
-				if doesDamage(group) and (isMain or not main or not main.chosen and #inside > main.gems) then main = { name = name, gems = #inside, chosen = isMain, part = entry.skillPart or 1 } end
+				if doesDamage(group) and (isMain or not main or not main.chosen and #inside > main.gems) then main = { name = name, gems = #inside, chosen = isMain, part = gems.currentPart(group) } end
 			end
 		end
 		table.sort(list, function(a, b) return a.place < b.place end)

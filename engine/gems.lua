@@ -29,23 +29,69 @@ function gems.isSupport(entry)
 	return effect and effect.support
 end
 
--- The skill in a group, and its parts when it has more than one, like the projectile and the explosion of Bonestorm.
-function gems.partsOf(group)
-	for _, entry in ipairs(group.gemList) do
-		local effect = entry.gemData and entry.gemData.grantedEffect or entry.grantedEffect
-		if effect and not effect.support then
-			local names = {}
-			for index, set in ipairs(effect.statSets or {}) do names[index] = set.label end
-			return entry, effect, #names > 1 and names or nil
-		end
-	end
+-- Whether PoB2 can count damage of a skill: a hit, an attack or a minion.
+function gems.canHit(active)
+	return active.skillTypes[SkillType.Damage] or active.skillTypes[SkillType.Attack] or active.minion ~= nil
 end
 
--- Makes the damage of a skill be about one of its parts. PoB2 counts one at a time, and starts with the first.
-function gems.choosePart(group, part)
-	local entry, effect, names = gems.partsOf(group)
+-- A part's name: the stat set of the group's first skill, like "explosion", or another skill of the group, like "Living Bomb"
+-- of Spellslinger, with its stat set.
+local function nameOf(part)
+	local label = part.set and part.effect.statSets[part.set].label:lower()
+	if (part.active or 1) == 1 then return label end
+	local name = part.effect.name
+	return label and label ~= name:lower() and name .. ", " .. label or name
+end
+
+-- The parts of a group PoB2 can measure, in its order: the first skill in the group, the others that can hit, like the spells
+-- in Spellslinger, and the stat sets of each, like the projectile and the explosion of Bonestorm. PoB2 measures the skill
+-- the group's mainActiveSkill points at, with its chosen stat set. Without PoB2's list of the group's skills, which it makes
+-- only for the weapon set that is out, the stat sets of the first skill.
+function gems.partsOf(group)
+	local parts = {}
+	local function add(active, effect, entry)
+		local sets = effect.statSets or {}
+		for set = 1, math.max(#sets, 1) do
+			parts[#parts + 1] = { active = active, set = #sets > 1 and set or nil, effect = effect, entry = entry }
+		end
+	end
+	-- PoB2 can list two skills by one name, like the two Living Lightnings of the support Living Lightning II. The first stands
+	-- for both.
+	local seen = {}
+	for index, active in ipairs(group.displaySkillList or {}) do
+		local effect = active.activeEffect.grantedEffect
+		if (index == 1 or gems.canHit(active)) and not seen[effect.name] then add(index, effect, active.activeEffect.srcInstance) end
+		seen[effect.name] = true
+	end
+	if not parts[1] then
+		for _, entry in ipairs(group.gemList or {}) do
+			local effect = entry.gemData and entry.gemData.grantedEffect or entry.grantedEffect
+			if effect and not effect.support then
+				add(nil, effect, entry)
+				break
+			end
+		end
+	end
+	for _, part in ipairs(parts) do part.name = nameOf(part) end
+	return parts
+end
+
+-- Makes PoB2 measure one part of a group.
+function gems.choosePart(group, number)
+	local part = gems.partsOf(group)[number]
+	if not part then return end
+	if part.active then group.mainActiveSkill = part.active end
 	-- A new table, because the copy of the group that everything goes back to holds the same one.
-	if names and names[part] then entry.statSet = { [effect.id] = part } end
+	if part.set and part.entry then part.entry.statSet = { [part.effect.id] = part.set } end
+end
+
+-- The part PoB2 measures now.
+function gems.currentPart(group)
+	for number, part in ipairs(gems.partsOf(group)) do
+		local set = part.entry and part.entry.statSet and part.entry.statSet[part.effect.id] or 1
+		if (not part.active or part.active == (group.mainActiveSkill or 1)) and (not part.set or part.set == set) then return number end
+	end
+	return 1
 end
 
 -- Runs a question while the group holds other gems, then puts the old ones back.

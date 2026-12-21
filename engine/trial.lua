@@ -181,8 +181,7 @@ local function perOf(output) return (isPerSecond(output) or isOfMinion(output)) 
 local function partOf(name)
 	if which[name] then return which[name] end
 	local _, group = findSkill(name)
-	local entry, effect = gems.partsOf(group or { gemList = {} })
-	return entry and entry.statSet and entry.statSet[effect.id] or 1
+	return group and gems.currentPart(group) or 1
 end
 local function prefixOf(name) return name .. "|" .. partOf(name) .. "|" end
 
@@ -199,7 +198,8 @@ end
 -- The flags of a skill, which decide some names and what PoB2's tooltip shows.
 local function flagsOf(name)
 	local _, group = findSkill(name)
-	local active = group and group.displaySkillList and group.displaySkillList[1]
+	local list = group and group.displaySkillList or {}
+	local active = list[math.min(#list, group and group.mainActiveSkill or 1)]
 	return active and (active.skillFlags or active.activeEffect and active.activeEffect.statSet and active.activeEffect.statSet.skillFlags) or {}
 end
 
@@ -642,13 +642,13 @@ local OPS = {}
 -- The parts of the main skill that do damage, when there is something to choose.
 local function partsWithDamage()
 	local _, group = findSkill()
-	local entry, _, names = gems.partsOf(group or { gemList = {} })
-	local found, was = {}, entry and entry.statSet
-	for index, name in ipairs(names or {}) do
+	if not group then return nil end
+	local found, before = {}, gems.currentPart(group)
+	for index, part in ipairs(gems.partsOf(group)) do
 		gems.choosePart(group, index)
-		if damageOf(calculate({})) > 0 then found[#found + 1] = { id = index, name = name } end
-		entry.statSet = was
+		if damageOf(calculate({})) > 0 then found[#found + 1] = { id = index, name = part.name } end
 	end
+	gems.choosePart(group, before)
 	return #found > 1 and found or nil
 end
 
@@ -700,7 +700,7 @@ function OPS.try()
 		local supports = {}
 		for position, entry in ipairs(gems.supports(group)) do supports[position] = { id = entry.gemId, name = entry.nameSpec } end
 		local hits = false
-		for _, active in ipairs(group.displaySkillList or {}) do hits = hits or active.skillTypes[SkillType.Damage] or active.skillTypes[SkillType.Attack] or active.minion ~= nil end
+		for _, active in ipairs(group.displaySkillList or {}) do hits = hits or gems.canHit(active) end
 		local name, gem = group.displayLabel or "", group.gemList[1]
 		result.groups[index] = { name = name, supports = supports, hits = hits, level = gem and gem.level, new = not startGroups[name] or nil, spare = findSkill(name) ~= index or nil }
 	end
@@ -728,10 +728,10 @@ function OPS.numbers()
 	for index, group in ipairs(build.skillsTab.socketGroupList) do
 		-- PoB2 names a group after every skill in it, like "Spellslinger, Skyfall". The page knows it by the first.
 		local name = group.displayLabel and group.displayLabel:match("^[^,]+")
-		local entry, _, parts = gems.partsOf(group)
-		if name and entry and findSkill(name) == index then
+		local parts = gems.partsOf(group)
+		if name and parts[1] and findSkill(name) == index then
 			local before = partOf(name)
-			for part = 1, parts and #parts or 1 do
+			for part = 1, #parts do
 				gems.choosePart(group, part)
 				local output = calculate({ mainSocketGroup = index })
 				local prefix, now = name .. "|" .. part .. "|", {}
@@ -742,7 +742,7 @@ function OPS.numbers()
 				local sidebar = numbers.sidebar(output, prefix, flags)
 				local named = numbers.namesFor(flags)
 				for key, text in pairs(sidebar.names) do named[key] = text end
-				found[#found + 1] = { skill = name, part = part, partName = parts and parts[part], per = perOf(output), minion = isOfMinion(output) or nil, names = named, now = now, shown = sidebar.shown }
+				found[#found + 1] = { skill = name, part = part, partName = #parts > 1 and parts[part].name or nil, per = perOf(output), minion = isOfMinion(output) or nil, names = named, now = now, shown = sidebar.shown }
 			end
 			gems.choosePart(group, before)
 		end

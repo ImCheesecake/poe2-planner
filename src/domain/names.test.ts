@@ -19,7 +19,7 @@ const skills: SkillNumbers[] = [
   {
     skill: 'Bonestorm',
     part: 2,
-    partName: 'Explosion',
+    partName: 'explosion',
     per: 'hit',
     names: {},
     now: {},
@@ -47,8 +47,14 @@ describe('sentenceCase', () => {
 
 describe('groupName', () => {
   it('leaves out a part named like its skill', () => {
-    expect(groupName({ skill: 'Engage', partName: 'Engage' })).toBe('Engage')
-    expect(groupName({ skill: 'Engage', partName: 'Explosion' })).toBe('Engage, explosion')
+    expect(groupName({ skill: 'Ice Nova', partName: 'ice nova' })).toBe('Ice Nova')
+    expect(groupName({ skill: 'Engage', partName: 'explosion' })).toBe('Engage, explosion')
+  })
+
+  it('names another skill of the group as PoB2 writes it', () => {
+    expect(groupName({ skill: 'Spellslinger', partName: 'Living Bomb' })).toBe(
+      'Spellslinger, Living Bomb'
+    )
   })
 })
 
