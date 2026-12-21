@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { useAnswer, useAnswerInParts } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
-import { placeOfSkill } from '@/build/skills'
 import { GemPicture } from '@/components/Sprite'
 import { SelectField } from '@/components/SelectField'
-import { ToggleButtons } from '@/components/ToggleButtons'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import { parseId } from '@/domain/numbers'
@@ -17,11 +15,11 @@ import { useListView } from '../list/columns'
 import { MeasuredWith } from '../list/MeasuredWith'
 import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { Measuring, OptionHeader, OptionList, OptionSearch } from '../list/OptionList'
-import { openPlace } from '../open-place'
 import { bestToChange, movesOfSupport } from './group-supports'
 import { SocketButtons } from './SocketButtons'
 import { SupportGroupsList } from './SupportGroupsList'
 import { SupportSets } from './SupportSets'
+import { SkillTabs } from '../SkillTabs'
 
 const PARTS = 5
 const TIERS = [1, 2, 3, 4, 5].map((tier) => ({ value: tier, label: `Up to tier ${tier}` }))
@@ -33,7 +31,7 @@ interface SupportOptionsProps {
 }
 /** The supports of one skill: its sockets, the strongest sets, and every support that fits. */
 export function SupportOptions({ skill, socket }: SupportOptionsProps) {
-  const { me, tests, picked, numbers, isCurrent } = useBuild()
+  const { tests, picked, numbers, isCurrent } = useBuild()
   const changeTests = useChangeTests()
   const { bare, sockets } = useSockets(skill)
   const worth = useAnswer('sockets', { on: skill }, { about: skill }).data?.sockets
@@ -57,16 +55,7 @@ export function SupportOptions({ skill, socket }: SupportOptionsProps) {
           </Button>
         )}
       </OptionHeader>
-      <ToggleButtons
-        label="What to change"
-        className="mb-2"
-        value="supports"
-        onChange={(next) => next === 'skill' && openPlace(placeOfSkill({ me, tests }, skill))}
-        choices={[
-          { value: 'supports', label: 'Supports' },
-          { value: 'skill', label: 'Another skill instead' },
-        ]}
-      />
+      <SkillTabs skill={skill} value="supports" />
     </>
   )
   if (!sockets?.length)

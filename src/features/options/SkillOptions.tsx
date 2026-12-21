@@ -16,6 +16,7 @@ import { ListColumns, OptionHeads } from './list/OptionHeads'
 import { FoldedGroup, OptionGroup } from './list/OptionGroup'
 import { Measuring, NothingFound, OptionHeader, OptionList, OptionSearch } from './list/OptionList'
 import { SkillOptionRow } from './SkillOptionRow'
+import { SkillTabs } from './SkillTabs'
 
 const PARTS = 8
 
@@ -31,7 +32,7 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
     <OptionList>
       <OptionHeader
         title={`Instead of ${instead}`}
-        note="Each is measured in its place, with the supports it can take over"
+        note="Each is measured in its place, with the supports it can take over."
         picture={<GemPicture name={name} className="size-11 rounded-[5px]" />}
       >
         {tested && (
@@ -39,8 +40,8 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
             Back to {instead}
           </Button>
         )}
-        <SkillLinks name={name} />
       </OptionHeader>
+      <SkillTabs skill={name} value="skill" />
       <MeasuredWith tests={others}>
         <SkillGroups
           tested={tested?.name}
