@@ -259,12 +259,20 @@ function numbers.nameFor(key, flags)
 	return names[key].labels[1] and names[key].labels[1].text or key
 end
 
--- What the page needs to name and write every number. The names of a skill's numbers come with the skill.
+-- What the page needs to name and write every number. The names of a skill's numbers come with the skill. PoB2 can call
+-- rows of two sections the same, like Hits before death for damaging hits and for all hits: those get their section, where
+-- it says something else.
 function numbers.catalogue()
-	local list = {}
+	local list, uses = {}, {}
+	for _, key in ipairs(order) do
+		local name = numbers.nameFor(key, {})
+		uses[name] = (uses[name] or 0) + 1
+	end
 	for index, key in ipairs(order) do
-		local about = names[key]
-		list[index] = { key = key, name = numbers.nameFor(key, {}), section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar }
+		local about, name = names[key], numbers.nameFor(key, {})
+		local section = about.section and about.section:gsub('"', "")
+		if uses[name] > 1 and section and section ~= name then name = name .. ", " .. section end
+		list[index] = { key = key, name = name, section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar }
 	end
 	return list
 end
