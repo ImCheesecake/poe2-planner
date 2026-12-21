@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useBuild } from '@/build/build'
-import { startingNumbers } from '@/build/questions'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,7 +22,7 @@ import { pickGroups } from './pick-groups'
 
 /** Which numbers the table shows, and the lists as columns. Saved for each character when the dialog closes. */
 export function ChooseNumbers() {
-  const { character, me, setup, main, picked, names, skills = [], you, numbers } = useBuild()
+  const { character, setup, main, picked, start, names, skills = [], you, numbers } = useBuild()
   const [draft, setDraft] = useState<string[]>([])
   const [typed, setTyped] = useState('')
   const [isAll, setAll] = useState(false)
@@ -88,11 +87,7 @@ export function ChooseNumbers() {
               ? "Show only what PoB2's sidebar shows"
               : "Show every number PoB2's Calcs tab has"}
           </Button>
-          <Button
-            variant="outline"
-            className="sm:ml-auto"
-            onClick={() => setDraft(startingNumbers(me))}
-          >
+          <Button variant="outline" className="sm:ml-auto" onClick={() => setDraft(start)}>
             Back to the start
           </Button>
           <DialogClose render={<Button />}>Done</DialogClose>

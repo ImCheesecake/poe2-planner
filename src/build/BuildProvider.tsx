@@ -9,7 +9,7 @@ import type { Character } from '@/stores/characters'
 import { usePage } from '@/stores/page'
 import { usePlan } from '@/stores/plans'
 import { BuildContext, type Build } from './build'
-import { changesOf, pickedOf, setupOf, usesCharm } from './questions'
+import { changesOf, pickedOf, setupOf, startingNumbers, usesCharm } from './questions'
 
 const NOBODY: Me = {
   class: '',
@@ -84,7 +84,8 @@ export function BuildProvider({
       tests: plan.tests,
       setup,
       main,
-      picked: follow(pickedOf(me, plan)),
+      picked: follow(pickedOf(me, plan, numbers.data)),
+      start: follow(startingNumbers(me, numbers.data)),
       extra: follow(plan.extra),
       names: namesFrom(me.numbers, skills.data?.skills ?? [], skills.data?.you),
       skills: skills.data?.skills,

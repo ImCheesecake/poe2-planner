@@ -18,6 +18,8 @@ export interface Build {
   main: string
   /** The numbers you picked, by id, named after a skill that takes the place of yours. */
   picked: string[]
+  /** The numbers to start with, named the same way. */
+  start: string[]
   /** The numbers only the lists show. */
   extra: string[]
   names: Names

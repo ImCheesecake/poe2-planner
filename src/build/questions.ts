@@ -6,10 +6,12 @@ import {
   isSamePart,
   prefixOf,
   skillPartsOf,
+  type Per,
   type SkillNumbers,
   type SkillPart,
+  type Values,
 } from '@/domain/numbers'
-import type { Me, Measured } from '@/engine/types'
+import type { Me, Measured, Numbers } from '@/engine/types'
 import type { Plan } from '@/stores/plans'
 import type { Selection } from '@/stores/page'
 
@@ -25,19 +27,45 @@ export const usesCharm = (tests: Test[], selection: Selection | null) =>
 /** The main skill a build names, and its part. */
 export type Start = Pick<Me, 'main' | 'mainPart'>
 
-/** The numbers to start with: the damage of your main skill, and what it takes to kill you. A start, not a ranking. */
-export const startingNumbers = ({ main, mainPart = 1 }: Start) => [
-  ...(main ? [`${main}|${mainPart}|damage`] : []),
-  'TotalEHP',
-  'Life',
-  'EnergyShield',
-  'Mana',
-  'FireResist',
-  'ColdResist',
-  'LightningResist',
-  'ChaosResist',
-]
-export const pickedOf = (start: Start, plan: Plan) => plan.numbers ?? startingNumbers(start)
+const hitIdOf = (prefix: string) => `${prefix}AverageHit`
+/**
+ * One hit of a part whose damage is a second. A big slow hit and a small fast one have the same damage a second, but a
+ * one-shot and the size of a bleed, ignite or poison follow the hit.
+ */
+export function hitOf(prefix: string, { per, now }: { per: Per; now: Values }) {
+  const id = hitIdOf(prefix)
+  return per === 'second' && now[id] ? id : undefined
+}
+/** The damage of a part, and its hit where that is a number of its own. */
+const damageIdsOf = (prefix: string, measured?: { per: Per; now: Values }) => {
+  const hit = measured && hitOf(prefix, measured)
+  return [`${prefix}damage`, ...(hit ? [hit] : [])]
+}
+
+type Measuring = Pick<Numbers, 'prefix' | 'per' | 'now'>
+/**
+ * The numbers to start with: the damage of your main skill, and what it takes to kill you. A start, not a ranking. Its hit
+ * comes with the numbers PoB2 measured for it.
+ */
+export function startingNumbers({ main, mainPart = 1 }: Start, measured?: Measuring) {
+  const prefix = `${main}|${mainPart}|`
+  const isOfMain = measured?.prefix === prefix
+  return [
+    ...(main
+      ? damageIdsOf(prefix, isOfMain ? { per: measured.per.now, now: measured.now } : undefined)
+      : []),
+    'TotalEHP',
+    'Life',
+    'EnergyShield',
+    'Mana',
+    'FireResist',
+    'ColdResist',
+    'LightningResist',
+    'ChaosResist',
+  ]
+}
+export const pickedOf = (start: Start, plan: Plan, measured?: Measuring) =>
+  plan.numbers ?? startingNumbers(start, measured)
 
 /** The parts of skills your numbers are about. The first is the main one. */
 const partsOfPlan = (start: Start, plan: Plan) =>
@@ -46,12 +74,16 @@ const partsOfPlan = (start: Start, plan: Plan) =>
 export const mainSkillOf = (start: Start, plan: Plan) =>
   partsOfPlan(start, plan)[0]?.skill ?? start.main
 
-/** The damage of the part you pick as the main one goes first, in place of the damage of the main one before. */
-export function withMain(picked: string[], part: SkillPart) {
-  const damage = `${prefixOf(part)}damage`
+/**
+ * The damage of the part you pick as the main one goes first, in place of the damage of the main one before. Its hit
+ * takes the place of the hit before, if you had that.
+ */
+export function withMain(picked: string[], part: SkillNumbers) {
   const [before] = skillPartsOf(picked)
-  const replaced = before && `${prefixOf(before)}damage`
-  return [damage, ...picked.filter((id) => id !== damage && id !== replaced)]
+  const old = before ? [`${prefixOf(before)}damage`, hitIdOf(prefixOf(before))] : []
+  const [damage = '', hit] = damageIdsOf(prefixOf(part), part)
+  const fresh = [damage, ...(hit && picked.includes(old[1] ?? '') ? [hit] : [])]
+  return [...fresh, ...picked.filter((id) => !old.includes(id) && !fresh.includes(id))]
 }
 
 interface Switches {
