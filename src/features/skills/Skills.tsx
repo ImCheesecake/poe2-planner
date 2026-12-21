@@ -24,10 +24,7 @@ export function Skills() {
   const known = new Set(tests.filter(isSkill).map(({ name }) => name))
   const brought = (numbers?.groups ?? []).filter((group) => group.new && !known.has(group.name))
   return (
-    <section
-      aria-label="Skills"
-      className="min-h-0 min-w-0 scrolls panel [grid-area:skills] in-data-[view=tree]:hidden"
-    >
+    <section aria-label="Skills" className="min-w-0 panel in-data-[view=tree]:hidden">
       <PanelHeader title="Skills">
         <Toggle
           variant="outline"

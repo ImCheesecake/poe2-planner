@@ -29,10 +29,7 @@ export function PastedItems() {
   const pasteItem = usePasteItem()
   const measured = useLooseItems(pasted.map(({ text }) => ({ text })))
   return (
-    <section
-      aria-label="Items from the game"
-      className="min-h-30 flex-1 scrolls panel [@container(height<526px)]:min-h-22.5"
-    >
+    <section aria-label="Items from the game" className="panel min-[860px]:max-lg:col-span-full">
       <div className="mb-2 flex min-h-8 items-center">
         <h2 className="text-2xl">
           <label htmlFor="paste">Items from the game</label>

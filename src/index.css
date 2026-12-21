@@ -10,7 +10,8 @@
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
   --breakpoint-md: 760px;
-  --breakpoint-lg: 1180px;
+  --breakpoint-lg: 1100px;
+  --breakpoint-xl: 1500px;
   --breakpoint-2xl: 1800px;
 
   --font-sans: 'Alegreya', serif;

@@ -5,6 +5,8 @@ import { unpoint } from './pointed'
 import { inTab } from './storage'
 
 export type View = 'test' | 'tree'
+/** On a narrow screen one of the two shows at a time. */
+export type Half = 'build' | 'list'
 /** The place you clicked: the list beside it shows what could go there. */
 export type Selection =
   | { kind: 'supports'; skill: string; socket?: string }
@@ -34,6 +36,9 @@ interface Page extends Kept {
   find: string
   /** About the last item you pasted. */
   note: string
+  half: Half
+  /** The title of the list that shows, for the switch to it. */
+  listTitle: string
 }
 
 export const usePage = create<Page>()(
@@ -48,6 +53,8 @@ export const usePage = create<Page>()(
       spend: 'normal',
       find: '',
       note: '',
+      half: 'list',
+      listTitle: '',
     }),
     {
       name: 'poe2-planner.page',

@@ -1,6 +1,5 @@
 import { cn } from 'cn'
-import type { ReactNode } from 'react'
-import { useBuild } from '@/build/build'
+import { useEffect, type ReactNode } from 'react'
 import { Panel, Status } from '@/components/Panel'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
@@ -16,14 +15,12 @@ interface OptionListProps {
 }
 /** The panel with everything that could go in the place you clicked. */
 export function OptionList({ isBesideTree, isOld, children }: OptionListProps) {
-  const hasSteps = !useBuild().tests.length
   return (
     <Panel
       id={OPTIONS_ID}
       aria-label="What could go there"
       className={cn(
-        'flex min-h-0 min-w-0 flex-col overflow-hidden py-0! pr-0! [grid-area:right] max-lg:scroll-mt-60 max-md:scroll-mt-[calc(clamp(272px,42vh,380px)+8px)]',
-        hasSteps && 'max-md:scroll-mt-2'
+        'flex min-h-0 min-w-0 flex-col overflow-hidden py-0! pr-0! [grid-area:list] max-lg:scroll-mt-2 max-lg:in-data-[half=build]:hidden'
       )}
     >
       <div
@@ -48,6 +45,9 @@ interface OptionHeaderProps {
 }
 export function OptionHeader({ title, note, picture, children }: OptionHeaderProps) {
   const isBesideTree = usePage(({ view, selection }) => view === 'tree' && !!selection)
+  useEffect(() => {
+    usePage.setState({ listTitle: title })
+  }, [title])
   return (
     <div className="mb-2 flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1.5">
       {picture}
