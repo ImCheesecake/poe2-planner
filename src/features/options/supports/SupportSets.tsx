@@ -14,19 +14,19 @@ interface SupportSetsProps {
   /** What you test, without the supports of this skill. */
   bare: Test[]
   open?: Socket
-  /** The number the sets are the strongest by. */
+  /** The number the sets are the best by. */
   rankedBy?: string
   sets: { answers: { best?: SupportSet[] }[]; isDone: boolean; percent: number; error?: string }
 }
-/** The supports that are strongest together, for all sockets at once. */
+/** The supports that are best together, for all sockets at once. */
 export function SupportSets({ skill, sockets, sets, rankedBy, ...rest }: SupportSetsProps) {
   const { names } = useBuild()
-  const title = sockets.length === 1 ? 'Strongest support' : `Strongest sets of ${sockets.length}`
+  const title = sockets.length === 1 ? 'Best support' : `Best sets of ${sockets.length}`
   if (sets.error) return null
   if (!sets.isDone)
     return (
       <ComingGroup title={title}>
-        Measuring which supports are strongest together: {sets.percent}%.
+        Measuring which supports are best together: {sets.percent}%.
       </ComingGroup>
     )
   return (

@@ -29,7 +29,7 @@ interface SupportOptionsProps {
   /** The key of the socket you clicked. */
   socket?: string
 }
-/** The supports of one skill: its sockets, the strongest sets, and every support that fits. */
+/** The supports of one skill: its sockets, the best sets, and every support that fits. */
 export function SupportOptions({ skill, socket }: SupportOptionsProps) {
   const { tests, picked, numbers, isCurrent } = useBuild()
   const changeTests = useChangeTests()
@@ -102,16 +102,14 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
   })
   const supports = all.answers.flatMap((answer) => answer.supports)
   const listed = supports.filter(isListed(open?.own?.id, tier, lineage)).map(movesOfSupport)
-  // The sets are the strongest by the column you sort the supports by, so they can't change which one that is. Until you
-  // pick one, by damage: the list may open on a cost.
-  const sorted = useSortBy(useListView(listed, { skill }))
-  const by = sorted === sortBy ? sortBy : undefined
+  // The sets are the best by the column the supports are sorted by, so they can't change which one that is.
+  const by = useSortBy(useListView(listed, { skill }))
   // The sets take longer, so they come after the list.
   const sets = useAnswerInParts(
     'best',
     { on: skill, size: sockets.length, tier, ...(lineage && { lineage }), ...(by && { by }) },
     sockets.length,
-    { tests: bare, about: skill, lead: sortBy, enabled: all.isDone }
+    { tests: bare, about: skill, lead: by, enabled: all.isDone }
   )
   const error = all.error ?? sets.error
   const rows: Moves[] = [...listed, ...(sets.answers.at(-1)?.best ?? [])]
