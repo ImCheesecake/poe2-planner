@@ -138,15 +138,3 @@ export const byChange =
     const order = (b.diff?.[id] ?? 0) - (a.diff?.[id] ?? 0)
     return info?.better === 'down' ? -order : order
   }
-
-/** The numbers of a skill under the ids of the part of a skill it takes the place of. */
-export const moveOnto = (diff: Values = {}, from: string, onto: SkillPart): Values =>
-  Object.fromEntries(
-    Object.entries(diff).map(([id, value]) => {
-      const { key, skill, minion } = parseId(id)
-      return [
-        skill?.skill === from ? `${prefixOf(onto)}${minion ? 'minion:' : ''}${key}` : id,
-        value,
-      ]
-    })
-  )

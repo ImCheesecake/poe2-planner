@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   byChange,
   followed,
-  moveOnto,
   parseId,
   renamed,
   skillPartsOf,
@@ -95,16 +94,6 @@ describe('renamed and followed', () => {
     expect(
       followed({ 'Exsanguinate|1|damage': 8001, Life: 960 }, 'Exsanguinate', 'Bonestorm')
     ).toEqual({ 'Bonestorm|1|damage': 8001, Life: 960 })
-  })
-})
-
-describe('moveOnto', () => {
-  it("shows another skill's numbers in the columns of the one it would replace", () => {
-    const onto = { skill: 'Exsanguinate', part: 1 }
-    expect(moveOnto({ 'Bonestorm|1|damage': 200, Life: -5 }, 'Bonestorm', onto)).toEqual({
-      'Exsanguinate|1|damage': 200,
-      Life: -5,
-    })
   })
 })
 

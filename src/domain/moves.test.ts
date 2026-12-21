@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { movesOf } from './moves'
+import { moveOnto, movesOf } from './moves'
 import { namesFrom } from './names'
 import type { NumberInfo } from './numbers'
 
@@ -55,5 +55,19 @@ describe('movesOf', () => {
 
   it('says every number that moved when the tooltip has none of them', () => {
     expect(movesOf({ diff: { ReqStr: -1 }, shown: [] }, [], names)).toEqual(['ReqStr'])
+  })
+})
+
+describe('moveOnto', () => {
+  it("shows another skill's numbers in the columns of the one it would replace", () => {
+    const onto = { skill: 'Exsanguinate', part: 1 }
+    const moves = {
+      diff: { 'Unearth|1|damage': 200, 'Unearth|1|minion:Life': 667, Life: -5 },
+      shown: ['Unearth|1|minion:Life', 'Life'],
+    }
+    expect(moveOnto(moves, 'Unearth', onto)).toEqual({
+      diff: { 'Exsanguinate|1|damage': 200, 'Exsanguinate|1|minion:Life': 667, Life: -5 },
+      shown: ['Exsanguinate|1|minion:Life', 'Life'],
+    })
   })
 })

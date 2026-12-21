@@ -1,6 +1,6 @@
 import type { Moves } from '@/engine/types'
 import type { Names } from './names'
-import { parseId, prefixOf, writeChange } from './numbers'
+import { parseId, prefixOf, writeChange, type SkillPart } from './numbers'
 
 const moved = (names: Names, diff: Record<string, number>) => (id: string) => {
   const info = names.infoOf(id)
@@ -35,3 +35,13 @@ export const sayMoves = (moves: Moves, first: string[], names: Names, about?: st
   movesOf(moves, first, names).map(
     (id) => `${names.sayName(id, about)} ${writeChange(names.infoOf(id)!, moves.diff?.[id]).text}`
   )
+
+/** What a skill moves, under the ids of the part of a skill it takes the place of. */
+export function moveOnto<T extends Moves>(moves: T, from: string, onto: SkillPart): T {
+  const rename = (id: string) => {
+    const { key, skill, minion } = parseId(id)
+    return skill?.skill === from ? `${prefixOf(onto)}${minion ? 'minion:' : ''}${key}` : id
+  }
+  const diff = moves.diff && Object.entries(moves.diff).map(([id, value]) => [rename(id), value])
+  return { ...moves, diff: diff && Object.fromEntries(diff), shown: moves.shown?.map(rename) }
+}

@@ -6,7 +6,8 @@ import { GemPicture } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import { extraSkills, makeTest, skillInstead, supportsOn, without } from '@/domain/tests'
 import { search } from '@/domain/words'
-import { moveOnto, prefixOf, skillPartsOf } from '@/domain/numbers'
+import { moveOnto } from '@/domain/moves'
+import { prefixOf, skillPartsOf } from '@/domain/numbers'
 import type { SkillOption } from '@/engine/types'
 import { useOpenSupports } from '@/features/skills/useOpenSupports'
 import { changePage } from '@/stores/page'
@@ -129,7 +130,7 @@ function SkillGroups(props: SkillGroupsProps) {
   const there = tested ?? instead
   const onto = there && skillPartsOf(picked).find((part) => part.skill === there)
   const placed = (skill: SkillOption): SkillOption =>
-    onto ? { ...skill, diff: moveOnto(skill.diff, skill.name, onto) } : skill
+    onto ? moveOnto(skill, skill.name, onto) : skill
   const found = all.answers
     .flatMap(({ skills = [] }) => skills)
     .filter(fits)
