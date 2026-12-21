@@ -10,6 +10,8 @@ import {
 interface Choice<T> {
   value: T
   label: string
+  /** Said next to it in the list, not once picked. */
+  side?: string
 }
 interface SelectFieldProps<T> {
   label: string
@@ -28,11 +30,18 @@ export const SelectField = <T extends string | number>({
     <SelectTrigger aria-label={label}>
       <SelectValue />
     </SelectTrigger>
-    <SelectContent alignItemWithTrigger={false} align="start">
+    <SelectContent
+      alignItemWithTrigger={false}
+      align="start"
+      className="w-auto min-w-(--anchor-width)"
+    >
       <SelectGroup>
         {choices.map((choice) => (
           <SelectItem key={choice.value} value={choice.value}>
             {choice.label}
+            {choice.side && (
+              <span className="ml-auto pl-4 text-sm text-muted-foreground">{choice.side}</span>
+            )}
           </SelectItem>
         ))}
       </SelectGroup>
