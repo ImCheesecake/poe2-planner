@@ -27,6 +27,8 @@ export interface NumberInfo {
   derived?: boolean
   /** Without a value it never happens, like a bar that never fills: that is no number to compare. */
   never?: boolean
+  /** Beyond this, before and after a change, it says nothing about a fight, like a bar that takes over a minute to fill. */
+  reach?: number
 }
 
 export interface SkillPart {
@@ -117,18 +119,25 @@ export function writeChange(info: NumberInfo, value = 0): Change {
   return { text, tone: value > 0 === (info.better === 'up') ? 'better' : 'worse' }
 }
 
+export const isBeyond = (info: NumberInfo | undefined, value = 0) =>
+  !!info?.reach && value > info.reach
+
 /**
- * After minus before. A number that is gone is no loss of it: the skill or the item went. A new one counts from nothing,
- * apart from one that is never without a value.
+ * After minus before, as engine/numbers.lua works it out for a change. A number that is gone is no loss of it: the skill or
+ * the item went. A new one counts from nothing, apart from one that is never without a value. One beyond its reach before
+ * and after did not move.
  */
 export const subtract = (
   after: Values,
   before: Values,
-  isNever?: (id: string) => boolean
+  infoOf?: (id: string) => NumberInfo | undefined
 ): Values =>
   Object.fromEntries(
     Object.entries(after)
-      .filter(([id]) => id in before || !isNever?.(id))
+      .filter(([id]) => id in before || !infoOf?.(id)?.never)
+      .filter(
+        ([id, value]) => !isBeyond(infoOf?.(id), value) || !isBeyond(infoOf?.(id), before[id])
+      )
       .map(([id, value]) => [id, value - (before[id] ?? 0)])
   )
 export const add = (values: Values, diff: Values = {}): Values => ({

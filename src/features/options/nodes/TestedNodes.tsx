@@ -35,9 +35,7 @@ export function TestedNodes() {
         points={measured?.points}
         moves={{
           diff:
-            measured?.without &&
-            numbers &&
-            subtract(numbers.after, measured.without, names.isNever),
+            measured?.without && numbers && subtract(numbers.after, measured.without, names.infoOf),
         }}
         state="tested"
         side="Testing"

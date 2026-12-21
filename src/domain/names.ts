@@ -17,8 +17,6 @@ export interface Names {
   /** Every number PoB2 has, in the order of its sidebar and Calcs tab. */
   catalogue: NumberInfo[]
   infoOf: (id: string) => NumberInfo | undefined
-  /** Whether a number is never without a value, so that a missing one is no number to compare. */
-  isNever: (id: string) => boolean
   nameOf: (id: string) => Named
   /** One line, like "Bonestorm, explosion: damage a second". Without the skill when the line is about that skill. */
   sayName: (id: string, about?: string) => string
@@ -54,14 +52,13 @@ export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?:
     if (!group || parseId(id).skill?.skill === about) return name
     return `${group}: ${lowerFirst(name)}`
   }
-  const isNever = (id: string) => !!infoOf(id)?.never
   const order = new Map(catalogue.map((info, index) => [info.key, index]))
   const rank = (id: string) => {
     const { key, minion } = parseId(id)
     return (order.get(key) ?? 0) + (minion ? order.size : 0)
   }
   const byCatalogue = (a: string, b: string) => rank(a) - rank(b)
-  return { catalogue, infoOf, isNever, nameOf, sayName, byCatalogue }
+  return { catalogue, infoOf, nameOf, sayName, byCatalogue }
 }
 
 /** The numbers of one part of a skill side by side, in the order their parts first come. */

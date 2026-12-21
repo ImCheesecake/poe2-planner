@@ -77,13 +77,19 @@ describe('writeChange', () => {
   })
 })
 
-const isNever = (id: string) => id.endsWith('BarTime')
+const infoOf = (id: string) =>
+  id.endsWith('BarTime') ? info({ never: true, reach: 60 }) : info({})
 
 describe('subtract', () => {
   it("leaves out a number that is new but never without a value, like a bar that didn't fill", () => {
-    expect(subtract({ FreezeBarTime: 1.02, Life: 960 }, { Life: 960 }, isNever)).toEqual({
+    expect(subtract({ FreezeBarTime: 1.02, Life: 960 }, { Life: 960 }, infoOf)).toEqual({
       Life: 0,
     })
+  })
+  it('leaves out a number beyond its reach before and after, like a bar no fight fills', () => {
+    const before = { FreezeBarTime: 592097, PinBarTime: 70 }
+    const after = { FreezeBarTime: 379550, PinBarTime: 50 }
+    expect(subtract(after, before, infoOf)).toEqual({ PinBarTime: -20 })
   })
   it('counts a number that is new as gained from nothing', () => {
     expect(subtract({ Life: 960, LifeFlask: 300 }, { Life: 900 })).toEqual({

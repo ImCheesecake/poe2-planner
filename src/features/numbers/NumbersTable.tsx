@@ -81,10 +81,10 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
     return {
       test,
       measured,
-      diff: measured?.without && subtract(after, measured.without, names.isNever),
+      diff: measured?.without && subtract(after, measured.without, names.infoOf),
     }
   })
-  const total = subtract(after, now, names.isNever)
+  const total = subtract(after, now, names.infoOf)
   const span = columns.length + 2
 
   return (

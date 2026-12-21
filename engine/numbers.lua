@@ -94,8 +94,9 @@ end
 -- Ours. A buildup bar fills with each hit; a monster's bar holds for 8 seconds before it drains (Data/Misc.lua).
 local BARS = { { "Pin", "Pin" }, { "HeavyStun", "Heavy stun" }, { "Freeze", "Freeze" }, { "Electrocute", "Electrocute" } }
 for _, bar in ipairs(BARS) do
-	-- Without buildup the bar never fills, which is no time to compare with: never is set.
-	local about = add(bar[1] .. "BarTime", { section = "Non-Damaging Ailments", of = "skill", digits = 2, unit = "s", better = "down", derived = true, never = true })
+	-- Without buildup the bar never fills, which is no time to compare with: never is set. A bar that takes longer than its
+	-- reach to fill, before and after a change, says nothing about a fight.
+	local about = add(bar[1] .. "BarTime", { section = "Non-Damaging Ailments", of = "skill", digits = 2, unit = "s", better = "down", derived = true, never = true, reach = 60 })
 	label(about, { label = bar[2] .. " bar fills in" })
 end
 -- What a flask gives back, worked out in flasks.lua the way PoB2's item card does.
@@ -193,20 +194,26 @@ function numbers.sidebar(output, prefix, flags)
 	return { shown = found, names = named }
 end
 
+local function aboutId(id) return names[id:match("([^|:]+)$")] end
 local function isNever(id)
-	local about = names[id:match("([^|:]+)$")]
+	local about = aboutId(id)
 	return about and about.never
+end
+local function isBeyond(id, value)
+	local about = aboutId(id)
+	return about and about.reach and value > about.reach
 end
 
 -- Only the numbers that moved, as after minus before. A number one side lacks moved from or to nothing, apart from one
--- that is never without a value.
+-- that is never without a value. One beyond its reach before and after did not move.
 function numbers.moved(after, before)
 	local found = {}
 	for id, value in pairs(after) do
 		local old = before[id]
 		if old == nil and isNever(id) then old = value end
 		old = old or 0
-		if math.abs(value - old) > 1e-9 * math.max(1, math.abs(old)) then found[id] = value - old end
+		local isFar = isBeyond(id, value) and isBeyond(id, old)
+		if not isFar and math.abs(value - old) > 1e-9 * math.max(1, math.abs(old)) then found[id] = value - old end
 	end
 	for id, old in pairs(before) do
 		if after[id] == nil and old ~= 0 and not isNever(id) then found[id] = -old end
@@ -227,7 +234,7 @@ function numbers.catalogue()
 	local list = {}
 	for index, key in ipairs(order) do
 		local about = names[key]
-		list[index] = { key = key, name = numbers.nameFor(key, {}), section = about.section or "", column = about.column, of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never }
+		list[index] = { key = key, name = numbers.nameFor(key, {}), section = about.section or "", column = about.column, of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach }
 	end
 	return list
 end
