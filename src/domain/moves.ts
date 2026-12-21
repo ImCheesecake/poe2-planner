@@ -42,16 +42,18 @@ export function commonMoves(rows: Moves[], besides: string[], names: Names) {
     .toSorted(names.byCatalogue)
 }
 
-/** Leaves out a number that says the same as one before it in every row, like a leech rate and a leech amount. */
+/**
+ * Leaves out a number that says the same as one before it in every row, like a leech rate and a leech amount, or a minion's
+ * hit DPS written with one more digit than its damage.
+ */
 export function withoutTwins(ids: string[], rows: Moves[], names: Names) {
-  const said = new Set<string>()
-  return ids.filter((id) => {
-    const info = names.infoOf(id)
-    const key = rows.map(({ diff }) => (info ? writeChange(info, diff?.[id]).text : '')).join('|')
-    if (said.has(key)) return false
-    said.add(key)
-    return true
-  })
+  const isTwin = (a: string, b: string) => {
+    const digits = Math.min(names.infoOf(a)?.digits ?? 0, names.infoOf(b)?.digits ?? 0)
+    return rows.every(({ diff }) => Math.abs((diff?.[a] ?? 0) - (diff?.[b] ?? 0)) < 10 ** -digits)
+  }
+  const kept: string[] = []
+  for (const id of ids) if (!kept.some((other) => isTwin(other, id))) kept.push(id)
+  return kept
 }
 
 /** "Effective hit pool +120", for each number a change moves that is worth saying. About a skill, its name goes. */

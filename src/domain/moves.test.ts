@@ -105,4 +105,18 @@ describe('withoutTwins', () => {
       ids
     )
   })
+
+  it('counts the same number written with more digits as a twin', () => {
+    const ids = ['Exsanguinate|1|damage', 'Exsanguinate|1|AverageHit']
+    const rows = [
+      { diff: { 'Exsanguinate|1|damage': 72097, 'Exsanguinate|1|AverageHit': 72096.9 } },
+      { diff: { 'Exsanguinate|1|damage': -3, 'Exsanguinate|1|AverageHit': -3.2 } },
+    ]
+    expect(withoutTwins(ids, rows, names)).toEqual(['Exsanguinate|1|damage'])
+    const apart = [
+      ...rows,
+      { diff: { 'Exsanguinate|1|damage': 10, 'Exsanguinate|1|AverageHit': 8.6 } },
+    ]
+    expect(withoutTwins(ids, apart, names)).toEqual(ids)
+  })
 })
