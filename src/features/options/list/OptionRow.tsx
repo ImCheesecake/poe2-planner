@@ -43,7 +43,8 @@ export function OptionRow(row: OptionRowProps) {
   const isYours = state === 'yours'
   const about = { card: row.card, node: row.node }
   const said = new Set([...columns, ...twins, ...hidden])
-  const chips = isYours ? [] : movesOf(moves, [], names).filter((id) => !said.has(id))
+  // A part with a column is said, so its other numbers come only as far as PoB2's tooltip shows them.
+  const chips = isYours ? [] : movesOf(moves, columns, names).filter((id) => !said.has(id))
   const hasBelow = chips.length > 0 || !!row.warn || !!row.notes?.length || !!row.text
   return (
     <button

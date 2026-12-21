@@ -53,6 +53,11 @@ describe('movesOf', () => {
     ])
   })
 
+  it('says no Calcs numbers of a part that was asked about, also when its number barely moved', () => {
+    const diff = { 'Engage|1|damage': -0.4, 'Engage|1|RemnantEffectMod': -0.2, ReqStr: 5 }
+    expect(movesOf({ diff, shown: ['ReqStr'] }, ['Engage|1|damage'], names)).toEqual(['ReqStr'])
+  })
+
   it('says every number that moved when the tooltip has none of them', () => {
     expect(movesOf({ diff: { ReqStr: -1 }, shown: [] }, [], names)).toEqual(['ReqStr'])
   })
