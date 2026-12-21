@@ -1,6 +1,6 @@
 import type { Moves } from '@/engine/types'
 import type { Names } from './names'
-import { parseId, prefixOf, writeChange, type SkillPart } from './numbers'
+import { parseId, prefixOf, writeChange, type NumberInfo, type SkillPart } from './numbers'
 
 const moved = (names: Names, diff: Record<string, number>) => (id: string) => {
   const info = names.infoOf(id)
@@ -48,8 +48,13 @@ export function commonMoves(rows: Moves[], besides: string[], names: Names) {
  */
 export function withoutTwins(ids: string[], rows: Moves[], names: Names) {
   const isTwin = (a: string, b: string) => {
-    const digits = Math.min(names.infoOf(a)?.digits ?? 0, names.infoOf(b)?.digits ?? 0)
-    return rows.every(({ diff }) => Math.abs((diff?.[a] ?? 0) - (diff?.[b] ?? 0)) < 10 ** -digits)
+    const infoA = names.infoOf(a)
+    const infoB = names.infoOf(b)
+    if (!infoA || !infoB) return false
+    const digits = Math.min(infoA.digits, infoB.digits)
+    const written = (info: NumberInfo, value?: number) =>
+      writeChange({ ...info, digits }, value).text
+    return rows.every(({ diff }) => written(infoA, diff?.[a]) === written(infoB, diff?.[b]))
   }
   const kept: string[] = []
   for (const id of ids) if (!kept.some((other) => isTwin(other, id))) kept.push(id)

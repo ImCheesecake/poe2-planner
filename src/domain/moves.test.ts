@@ -24,6 +24,16 @@ const catalogue: NumberInfo[] = [
     derived: true,
   },
   { key: 'ReqStr', name: 'Strength Required', section: 'Attributes', of: 'you', digits: 0 },
+  { key: 'Speed', name: 'Attack Rate', section: 'Skill Hit Damage', of: 'skill', digits: 2 },
+  {
+    key: 'CritMultiplier',
+    name: 'Crit Multiplier',
+    section: 'Crits',
+    of: 'skill',
+    digits: 0,
+    unit: '%',
+    scale: 'pc',
+  },
 ]
 const names = namesFrom(catalogue, [])
 
@@ -118,5 +128,14 @@ describe('withoutTwins', () => {
       { diff: { 'Exsanguinate|1|damage': 10, 'Exsanguinate|1|AverageHit': 8.6 } },
     ]
     expect(withoutTwins(ids, apart, names)).toEqual(ids)
+  })
+
+  it('compares numbers as they are written, a share as a percentage', () => {
+    const ids = ['Engage|1|Speed', 'Engage|1|CritMultiplier']
+    const rows = [
+      { diff: { 'Engage|1|Speed': 0.1, 'Engage|1|CritMultiplier': 0.3 } },
+      { diff: { 'Engage|1|Speed': -0.2, 'Engage|1|CritMultiplier': 0.15 } },
+    ]
+    expect(withoutTwins(ids, rows, names)).toEqual(ids)
   })
 })
