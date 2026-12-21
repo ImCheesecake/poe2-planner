@@ -348,7 +348,10 @@ local function measure()
 		build.mainSocketGroup = index or 1
 		refresh()
 	end
-	-- After the refresh, because a skill that was just put in has no name before it.
+	-- After the refresh, because a skill that was just put in has no name before it. The main skill always gets its part, as
+	-- PoB2's own choice can be a skill that is none, like Spellslinger.
+	local _, main = findSkill()
+	if main then gems.choosePart(main, partOf(skill)) end
 	for name, part in pairs(which) do
 		local _, group = findSkill(name)
 		if group then gems.choosePart(group, part) end
@@ -742,7 +745,7 @@ function OPS.numbers()
 				local sidebar = numbers.sidebar(output, prefix, flags)
 				local named = numbers.namesFor(flags)
 				for key, text in pairs(sidebar.names) do named[key] = text end
-				found[#found + 1] = { skill = name, part = part, partName = #parts > 1 and parts[part].name or nil, per = perOf(output), minion = isOfMinion(output) or nil, names = named, now = now, shown = sidebar.shown }
+				found[#found + 1] = { skill = name, part = part, partName = parts[part].name, per = perOf(output), minion = isOfMinion(output) or nil, names = named, now = now, shown = sidebar.shown }
 			end
 			gems.choosePart(group, before)
 		end

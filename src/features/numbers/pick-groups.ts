@@ -1,5 +1,13 @@
 import { groupName, type Names } from '@/domain/names'
-import { parseId, type NumberInfo, type SkillNumbers, type Values } from '@/domain/numbers'
+import {
+  doesDamage,
+  parseId,
+  skillPartsOf,
+  isSamePart,
+  type NumberInfo,
+  type SkillNumbers,
+  type Values,
+} from '@/domain/numbers'
 
 export interface PickGroup {
   title: string
@@ -36,8 +44,14 @@ export function pickGroups(choices: Choices): PickGroup[] {
       .filter((id) => shows(id, names.infoOf(id), part.shown))
       .toSorted(names.byCatalogue)
 
+  // A skill a support brings along can do nothing here, like the Living Bolts of Living Lightning II.
+  const pickedParts = skillPartsOf(picked)
+  const isWorthShowing = (part: SkillNumbers) =>
+    doesDamage(part) ||
+    pickedParts.some((each) => isSamePart(each, part)) ||
+    !skills.some((each) => each.skill === part.skill && doesDamage(each))
   const ofSkills = skills
-    .filter((part) => isLong || part.skill === main)
+    .filter((part) => isLong || (part.skill === main && isWorthShowing(part)))
     .map((part) => ({
       title: groupName(part),
       about: part.skill,

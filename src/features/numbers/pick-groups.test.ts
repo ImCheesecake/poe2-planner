@@ -66,6 +66,26 @@ describe('pickGroups', () => {
       { title: 'Life', ids: ['Life'] },
     ])
   })
+  it('leaves out a part of the main skill that does no damage, unless none of them does or you picked it', () => {
+    const bolt: SkillNumbers = {
+      skill: 'Exsanguinate',
+      part: 2,
+      partName: 'Living Bolt (Attack)',
+      per: 'hit',
+      names: {},
+      now: { 'Exsanguinate|2|damage': 0, 'Exsanguinate|2|Speed': 1 },
+      shown: ['Exsanguinate|2|Speed'],
+    }
+    const titles = (main: string, picked: string[] = []) =>
+      pickGroups({ ...choices, skills: [...skills, bolt], main, picked, isAll: false }).map(
+        ({ title }) => title
+      )
+    expect(titles('Exsanguinate')).not.toContain('Exsanguinate, Living Bolt (Attack)')
+    expect(titles('Exsanguinate', ['Exsanguinate|2|Speed'])).toContain(
+      'Exsanguinate, Living Bolt (Attack)'
+    )
+    expect(titles('Herald of Ice')).toContain('Herald of Ice')
+  })
   it('shows every number of every skill on request', () => {
     expect(shown(true).map(({ title }) => title)).toEqual([
       'Exsanguinate',
