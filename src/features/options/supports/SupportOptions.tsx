@@ -147,13 +147,11 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
         </MeasuredWith>
       )}
       {!typed && (
-        <MeasuredWith tests={bare} about={skill}>
-          <SupportSets
-            {...{ skill, sockets, bare, open, sets }}
-            isWaiting={!all.isDone}
-            rankedBy={by ?? (ranked && `${prefixOf(ranked)}damage`)}
-          />
-        </MeasuredWith>
+        <SupportSets
+          {...{ skill, sockets, bare, open, sets }}
+          isWaiting={!all.isDone}
+          rankedBy={by ?? (ranked && `${prefixOf(ranked)}damage`)}
+        />
       )}
       {open && all.isDone && (
         <MeasuredWith tests={others} about={skill}>
