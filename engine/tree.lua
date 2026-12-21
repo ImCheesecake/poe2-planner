@@ -16,17 +16,6 @@ function tree.describe(node)
 end
 
 -- Points spent per colour, without the ascendancy.
-function tree.count()
-	local count = { normal = 0, red = 0, green = 0 }
-	for _, node in pairs(build.spec.allocNodes) do
-		if tree.isPlain(node) then
-			local colour = lib.COLOUR_NAMES[node.allocMode or 0]
-			count[colour] = (count[colour] or 0) + 1
-		end
-	end
-	return count
-end
-
 -- Shortest path in one colour: a normal point can't continue from a red or green node.
 function tree.path(node, colour)
 	return build.spec:GetAllocationPath(node, lib.COLOURS[colour])
