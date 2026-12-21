@@ -29,7 +29,7 @@ interface SupportGroupsListProps {
   supports: Support[]
   view: ListView
 }
-/** Every support that fits in the open socket. Yours is on top, as the start the others differ from. */
+/** Every other support that fits in the open socket. */
 export function SupportGroupsList(props: SupportGroupsListProps) {
   const { skill, sockets, open, typed, supports, view } = props
   const tier = usePage((page) => page.tier)
@@ -45,8 +45,9 @@ export function SupportGroupsList(props: SupportGroupsListProps) {
   )
   const allowed = fitting.filter(isListed(ownId, tier, lineage))
   const higher = fitting.length - allowed.length
-  const { yours, counting, other, unread, rest } = groupSupports(allowed, open, reach)
-  const isEmpty = !yours && !counting.length && !other.length && !unread.length
+  const { counting, other, unread, rest } = groupSupports(allowed, open, reach)
+  const upTo = `Up to tier ${tier}${lineage ? ' and Lineage' : ''}`
+  const isEmpty = !counting.length && !other.length && !unread.length
   const sorted = (list: Support[]) =>
     list
       .map((support) => ({ support, ...movesOfSupport(support), name: support.name }))
@@ -64,12 +65,7 @@ export function SupportGroupsList(props: SupportGroupsListProps) {
 
   return (
     <>
-      <OptionGroup>
-        {yours && (
-          <SupportRow {...{ skill, sockets, open }} support={yours} moves={movesOfSupport(yours)} />
-        )}
-        {rowsOf(sorted(counting))}
-      </OptionGroup>
+      <OptionGroup title={upTo}>{rowsOf(sorted(counting))}</OptionGroup>
       <FoldedGroup title="Change other numbers" what="support" isOpen={!!typed || !counting.length}>
         {rowsOf(sorted(other))}
       </FoldedGroup>
@@ -111,6 +107,23 @@ interface SupportRowProps {
   support: Support
   moves: Moves
 }
+/** Yours is the first row of the list, with its numbers, as the start the others differ from. */
+export function YourSupport({
+  skill,
+  sockets,
+  open,
+  supports,
+}: Omit<SupportRowProps, 'support' | 'moves'> & { supports: Support[] }) {
+  const yours = supports.find(({ id }) => id === open.own?.id)
+  return (
+    yours && (
+      <OptionGroup>
+        <SupportRow {...{ skill, sockets, open }} support={yours} moves={movesOfSupport(yours)} />
+      </OptionGroup>
+    )
+  )
+}
+
 function SupportRow({ skill, sockets, open, support, moves }: SupportRowProps) {
   const { put, takeOut } = usePutSupport(skill, open)
   const { id, name, clash } = support
@@ -125,7 +138,7 @@ function SupportRow({ skill, sockets, open, support, moves }: SupportRowProps) {
       picture={<GemPicture name={name} className="size-8.5" />}
       moves={moves}
       state={isTested ? 'tested' : isYours ? 'yours' : undefined}
-      side={isTested ? 'Testing' : isYours ? 'Yours' : tierOf(support)}
+      side={isTested ? 'Testing' : isYours ? 'Yours, now' : tierOf(support)}
       warn={clash && `Takes the place of ${clash}, the two can't be on one skill.`}
       notes={notesOf(support)}
       card={<TextCard look="gem" name={name} about={tierOf(support)} lines={support.lines} />}

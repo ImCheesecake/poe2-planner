@@ -64,16 +64,21 @@ export function OptionRow(row: OptionRowProps) {
       )}
       {...pointing(about, 'left')}
     >
-      <span className="sticky left-0 z-1 col-span-2 grid grid-cols-subgrid items-center self-stretch rounded-l-md bg-inherit">
+      <span
+        className={cn(
+          'sticky left-0 z-1 col-span-2 items-center self-stretch rounded-l-md bg-inherit',
+          row.isSet ? 'flex gap-(--gap)' : 'grid grid-cols-subgrid'
+        )}
+      >
         <span
           className={cn(
-            'flex items-center justify-center gap-[3px]',
-            row.isSet && 'col-span-2 justify-self-start'
+            'flex shrink-0 items-center justify-center',
+            row.isSet && '*:not-first:-ml-3'
           )}
         >
           {row.picture}
         </span>
-        <span className={cn('text-[1rem] leading-tight', row.isSet && 'col-start-2')}>
+        <span className="text-[1rem] leading-tight">
           <span className={row.nameClass}>{name}</span>
           <span
             className={cn('block text-sm', isTested ? 'text-testing' : 'text-muted-foreground')}

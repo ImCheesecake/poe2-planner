@@ -17,7 +17,7 @@ import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { Measuring, OptionHeader, OptionList, OptionSearch } from '../list/OptionList'
 import { bestToChange, isListed, movesOfSupport } from './group-supports'
 import { SocketButtons } from './SocketButtons'
-import { SupportGroupsList } from './SupportGroupsList'
+import { SupportGroupsList, YourSupport } from './SupportGroupsList'
 import { SupportSets } from './SupportSets'
 import { SkillTabs } from '../SkillTabs'
 
@@ -130,6 +130,11 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
         </Toggle>
       </OptionSearch>
       <OptionHeads rows={rows} note={open?.own ? `Instead of ${open.own.name}.` : ''} />
+      {open && all.isDone && (
+        <MeasuredWith tests={others}>
+          <YourSupport {...{ skill, sockets, open, supports }} />
+        </MeasuredWith>
+      )}
       {!typed && (
         <MeasuredWith tests={bare}>
           <SupportSets
