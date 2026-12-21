@@ -8,6 +8,7 @@ import { changePage, usePage, type View } from '@/stores/page'
 import { startAdding, startUpdating, useAdding } from './add-character'
 import { CharacterTabs } from './CharacterTabs'
 import { RemoveCharacter } from './RemoveCharacter'
+import { RenameCharacter } from './RenameCharacter'
 
 const VIEWS: { value: View; label: string }[] = [
   { value: 'test', label: 'Skills and items' },
@@ -51,6 +52,7 @@ function BuildTools() {
         {character.isImport ? 'Imported' : 'Added'} {shortDate(character.time)}
         {!character.isImport && (
           <>
+            <RenameCharacter character={character} />
             <Button variant="outline" onClick={() => startUpdating(character)}>
               Update
             </Button>

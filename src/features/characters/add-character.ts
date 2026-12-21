@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { parseId } from '@/domain/numbers'
-import { looksLikeCode, ninjaNameOf, ninjaPageOf } from '@/domain/pob-code'
+import { looksLikeCode, ninjaNameOf, ninjaPageOf, readName } from '@/domain/pob-code'
 import { closeEngine } from '@/engine/engines'
 import { pobQuery, queryClient } from '@/engine/queries'
 import type { Me } from '@/engine/types'
@@ -20,6 +20,8 @@ interface Adding {
   updates?: Pasted
   code: string
   link: string
+  /** The name you gave a new character. */
+  name: string
   problem: string
   isBusy: boolean
 }
@@ -28,6 +30,7 @@ const CLOSED: Adding = {
   updates: undefined,
   code: '',
   link: '',
+  name: '',
   problem: '',
   isBusy: false,
 }
@@ -42,9 +45,11 @@ export function startUpdating(character: Pasted) {
   if (character.link) window.open(character.link, '_blank', 'noreferrer')
 }
 export const typeCode = (code: string) => useAdding.setState({ code, problem: '' })
+export const typeName = (text: string) => useAdding.setState(readName(text))
 
-const aboutOf = (me: Me, link: string) => ({
-  name: (link && ninjaNameOf(link)) || me.ascendancy || me.class,
+/** A name you give it, or what you gave it before. Without one, a code says only its ascendancy. */
+const aboutOf = (me: Me, name: string) => ({
+  name: name.trim() || me.ascendancy || me.class,
   class: me.class,
   ascendancy: me.ascendancy,
   level: me.level,
@@ -62,13 +67,21 @@ const SAME_CODE =
 
 function keepLink(link: string) {
   const { updates } = useAdding.getState()
-  if (updates) saveCharacter({ ...updates, link, name: ninjaNameOf(link) })
-  useAdding.setState({ isOpen: true, link, code: '', problem: '' })
+  const name = ninjaNameOf(link)
+  const renamed = updates && { ...updates, link, name }
+  if (renamed) saveCharacter(renamed)
+  useAdding.setState({ isOpen: true, link, name, updates: renamed, code: '', problem: '' })
+}
+
+/** A name, or the link of the character's page on poe.ninja, which names it and opens with Update. */
+export function renameCharacter(character: Pasted, text: string) {
+  const { name, link } = readName(text.trim())
+  if (name) saveCharacter({ ...character, name, link: link ?? character.link })
 }
 
 /** A code becomes a character once PoB2 could open it. The one you are updating makes place for it. */
 export async function submitCode(typed: string) {
-  const { updates, isBusy, link: known } = useAdding.getState()
+  const { updates, isBusy, link: known, name } = useAdding.getState()
   const code = typed.trim()
   if (isBusy || !code) return
   const link = ninjaPageOf(code)
@@ -87,7 +100,12 @@ export async function submitCode(typed: string) {
     if (problem) throw new Error(problem)
     if (updates) closeEngine(`${updates.id} ${updates.version}`)
     forgetMissingSkills(fresh.id, me)
-    saveCharacter({ ...fresh, ...aboutOf(me, known), time, link: known || undefined })
+    saveCharacter({
+      ...fresh,
+      ...aboutOf(me, updates?.name ?? name),
+      time,
+      link: known || undefined,
+    })
     show(fresh.id)
   } catch (problem) {
     closeEngine(engineId)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { looksLikeCode, ninjaNameOf, ninjaPageOf, unpackCode } from './pob-code'
+import { looksLikeCode, ninjaNameOf, ninjaPageOf, readName, unpackCode } from './pob-code'
 
 async function codeOf(text: string) {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate'))
@@ -8,6 +8,20 @@ async function codeOf(text: string) {
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
 }
+
+describe('readName', () => {
+  it('takes a name as you type it', () => {
+    expect(readName('Lippe')).toEqual({ name: 'Lippe' })
+  })
+  it("takes the name from the link of a character's page on poe.ninja, and the link", () => {
+    const link =
+      'https://poe.ninja/poe2/builds/rise-of-the-abyssal/character/someone-1234/Lippe_CoW?i=0'
+    expect(readName(link)).toEqual({
+      name: 'Lippe_CoW',
+      link: 'https://poe.ninja/poe2/builds/rise-of-the-abyssal/character/someone-1234/Lippe_CoW',
+    })
+  })
+})
 
 describe('unpackCode', () => {
   it('reads a PoB2 code, also with line breaks in it', async () => {

@@ -2,11 +2,20 @@ import { XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PanelHeader, Status } from '@/components/Panel'
 import { Button } from '@/components/ui/button'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { useCharacters } from '@/stores/characters'
 import { CharacterName } from './CharacterName'
-import { dropCharacter, stopAdding, submitCode, typeCode, useAdding } from './add-character'
+import {
+  dropCharacter,
+  stopAdding,
+  submitCode,
+  typeCode,
+  typeName,
+  useAdding,
+} from './add-character'
 
 const BUILDS = 'https://poe.ninja/poe2/builds'
 const Away = ({ to, children }: { to: string; children: ReactNode }) => (
@@ -44,6 +53,7 @@ export function AddCharacter({ canClose }: { canClose: boolean }) {
           ? 'Paste a new code. It takes the place of the old one, and your tests stay.'
           : 'Paste a PoB code, and test skills, supports, items and nodes on that character.'}
       </p>
+      {!updates && <NameField />}
       <CodeForm button={updates ? 'Update' : 'Open'} />
       <div className="grid gap-x-7 gap-y-4 md:grid-cols-2">
         <FromPob
@@ -59,6 +69,28 @@ export function AddCharacter({ canClose }: { canClose: boolean }) {
         it.
       </Note>
     </section>
+  )
+}
+
+/** Before the code, because a pasted code opens at once. */
+function NameField() {
+  const name = useAdding((adding) => adding.name)
+  return (
+    <Field orientation="horizontal" className="flex-wrap gap-x-3">
+      <FieldLabel htmlFor="name" className="flex-none!">
+        Name
+      </FieldLabel>
+      <Input
+        id="name"
+        placeholder="As in the game"
+        value={name}
+        onChange={(event) => typeName(event.target.value)}
+        className="w-72"
+      />
+      <FieldDescription className="w-auto flex-1 basis-60">
+        A code holds no name. Left empty, the character is called after its ascendancy.
+      </FieldDescription>
+    </Field>
   )
 }
 
@@ -126,7 +158,9 @@ function FromNinja({ isNew }: { isNew: boolean }) {
       <Note>
         {link
           ? 'Update opens this page from now on.'
-          : 'Paste the link of its page in the box above too. A code holds no name, the link does, and Update opens the page next time.'}
+          : isNew
+            ? 'Paste the link of its page in Name: the name comes from it, and Update opens that page next time.'
+            : 'Paste the link of its page in the box above too, and Update opens it next time.'}
       </Note>
       {isNew && (
         <Note>

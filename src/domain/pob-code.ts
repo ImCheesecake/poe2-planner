@@ -11,6 +11,12 @@ export function ninjaPageOf(text: string) {
 /** A code holds no character name, only its page on poe.ninja does: it ends in the name. */
 export const ninjaNameOf = (page: string) => decodeURIComponent(page.split('/').at(-1) ?? '')
 
+/** What you write as a name: the name, or the link of the character's page on poe.ninja, which ends in it. */
+export function readName(text: string): { name: string; link?: string } {
+  const link = ninjaPageOf(text)
+  return link ? { name: ninjaNameOf(link), link } : { name: text }
+}
+
 async function inflate(text: string) {
   const packed = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (letter) =>
     letter.charCodeAt(0)
