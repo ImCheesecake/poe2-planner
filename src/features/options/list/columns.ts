@@ -19,7 +19,7 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
  */
 export function useListView(
   rows: Moves[],
-  about: Omit<ListView, 'chosen' | 'columns'> = {}
+  about: Omit<ListView, 'chosen' | 'columns' | 'twins'> = {}
 ): ListView {
   const build = useBuild()
   const { picked, extra, names, main } = build
@@ -31,16 +31,15 @@ export function useListView(
   const chosen = inGroups(moved, names).flatMap(({ ids }) => ids)
   // Most of the rows that open the list: the ones that move a number you picked, or else all.
   const first = chosen.length ? rows.filter((row) => chosen.some(movesIn(names, [row]))) : rows
-  const common = withoutTwins(
-    [...chosen, ...commonMoves(first, chosen, names)],
-    first,
-    names
-  ).filter((id) => !chosen.includes(id))
+  const most = commonMoves(first, chosen, names)
+  const kept = withoutTwins([...chosen, ...most], rows, names)
+  const common = kept.filter((id) => !chosen.includes(id))
   return {
     ...about,
     skill: parts.length < 2 ? skill : undefined,
     chosen,
     columns: [...chosen, ...inGroups(common, names).flatMap(({ ids }) => ids)],
+    twins: most.filter((id) => !kept.includes(id)),
   }
 }
 

@@ -7,11 +7,13 @@ export interface ListView {
   chosen: string[]
   /** Those, then the numbers most rows move. */
   columns: string[]
+  /** Numbers most rows move that say the same as a column in every row, so they have none of their own. */
+  twins: string[]
   hasPoints?: boolean
   /** The skill every row is measured on one part of, which the rows need not name. */
   skill?: string
 }
-export const ListViewContext = createContext<ListView>({ chosen: [], columns: [] })
+export const ListViewContext = createContext<ListView>({ chosen: [], columns: [], twins: [] })
 export const useShownColumns = () => use(ListViewContext)
 
 interface MeasuredFrom {

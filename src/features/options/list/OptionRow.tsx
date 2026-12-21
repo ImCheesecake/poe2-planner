@@ -37,12 +37,13 @@ export interface OptionRowProps {
 export function OptionRow(row: OptionRowProps) {
   const { name, moves = {}, state, onPick } = row
   const { names } = useBuild()
-  const { columns, hasPoints, skill } = useShownColumns()
+  const { columns, twins, hasPoints, skill } = useShownColumns()
   const { base } = useMeasuredFrom()
   const isTested = state === 'tested'
   const isYours = state === 'yours'
   const about = { card: row.card, node: row.node }
-  const chips = isYours ? [] : movesOf(moves, [], names).filter((id) => !columns.includes(id))
+  const said = new Set([...columns, ...twins])
+  const chips = isYours ? [] : movesOf(moves, [], names).filter((id) => !said.has(id))
   const hasBelow = chips.length > 0 || !!row.warn || !!row.notes?.length || !!row.text
   return (
     <button
