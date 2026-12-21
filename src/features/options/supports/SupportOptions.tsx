@@ -10,9 +10,11 @@ import type { Socket } from '@/domain/sockets'
 import { groupOf, without, type Test } from '@/domain/tests'
 import type { Moves } from '@/engine/types'
 import { useSockets } from '@/features/skills/useSockets'
+import { sentences } from '@/domain/words'
 import { changePage, usePage } from '@/stores/page'
 import { useListView, useSortBy } from '../list/columns'
 import { MeasuredWith } from '../list/MeasuredWith'
+import { useSetNote } from '../list/set-note'
 import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { Measuring, OptionHeader, OptionList, OptionSearch } from '../list/OptionList'
 import { bestToChange, isListed, movesOfSupport } from './group-supports'
@@ -42,12 +44,17 @@ export function SupportOptions({ skill, socket }: SupportOptionsProps) {
     sockets?.find(({ key }) => key === socket) ??
     bestToChange(sockets ?? [], before?.sockets, first)
   const isGone = isCurrent && !!numbers && !groupOf(numbers.groups, skill)
+  const setNote = useSetNote(without(tests, open?.test), skill)
 
   const header = (
     <>
       <OptionHeader
         title={`Supports for ${skill}`}
-        note={`Measured on ${skill}. Pick a socket, then a support from the list.`}
+        note={sentences([
+          `Measured on ${skill}.`,
+          setNote,
+          'Pick a socket, then a support from the list.',
+        ])}
         picture={<GemPicture name={skill} className="size-11 rounded-[5px]" />}
       >
         {open?.test && (

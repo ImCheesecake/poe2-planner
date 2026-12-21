@@ -5,7 +5,7 @@ import { NEW_SOCKETS } from '@/build/skills'
 import { GemPicture } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import { extraSkills, makeTest, skillInstead, supportsOn, without } from '@/domain/tests'
-import { search } from '@/domain/words'
+import { search, sentences } from '@/domain/words'
 import { moveOnto } from '@/domain/moves'
 import { prefixOf, skillPartsOf } from '@/domain/numbers'
 import type { SkillOption } from '@/engine/types'
@@ -13,6 +13,7 @@ import { useOpenSupports } from '@/features/skills/useOpenSupports'
 import { changePage } from '@/stores/page'
 import { useListView, useOrder } from './list/columns'
 import { MeasuredWith } from './list/MeasuredWith'
+import { useSetNote } from './list/set-note'
 import { ListColumns, OptionHeads } from './list/OptionHeads'
 import { FoldedGroup, OptionGroup } from './list/OptionGroup'
 import { Measuring, NothingFound, OptionHeader, OptionList, OptionSearch } from './list/OptionList'
@@ -29,11 +30,15 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
   const name = tested?.name ?? instead
   const others = without(tests, tested, ...supportsOn(tests, name), ...supportsOn(tests, instead))
   const stop = () => changeTests(others)
+  const setNote = useSetNote(others, instead)
   return (
     <OptionList>
       <OptionHeader
         title={`Instead of ${instead}`}
-        note="Each is measured in its place, with the supports it can take over."
+        note={sentences([
+          'Each is measured in its place, with the supports it can take over.',
+          setNote,
+        ])}
         picture={<GemPicture name={name} className="size-11 rounded-[5px]" />}
       >
         {tested && (
@@ -76,7 +81,7 @@ export function ExtraSkillOptions({ tested }: { tested?: string }) {
     <OptionList>
       <OptionHeader
         title="One more skill"
-        note={`What it does to your numbers. It gets ${NEW_SOCKETS} sockets`}
+        note={`What it does to your numbers. It gets ${NEW_SOCKETS} sockets.`}
       >
         {test && <SkillLinks name={test.name} />}
       </OptionHeader>

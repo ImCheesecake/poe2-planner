@@ -1,4 +1,5 @@
 import type { OwnSkill, Shortage, WornItem } from '@/engine/types'
+import { romanOf } from './game'
 
 export const count = (amount: number, what: string) =>
   `${amount.toLocaleString('en-US')} ${what}${amount === 1 ? '' : 's'}`
@@ -7,6 +8,10 @@ export const listed = (names: string[]) =>
   names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
 export const sentences = (parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' ')
+
+/** The weapon set PoB2 counts with, and why when it isn't the one you chose. */
+export const saySetOut = (set: number, chosen: number, skill: string) =>
+  `Weapon set ${romanOf(set)} is out${set === chosen ? '' : `, because ${skill} needs it`}.`
 
 export const sayShortage = (short: Shortage[]) =>
   short.map(([name, has, needs]) => `${name} ${has}, you need ${needs}`).join('. ')
