@@ -75,10 +75,10 @@ export function ChooseNumbers() {
             {!groups.length && <p className="text-muted-foreground">No number is called that.</p>}
           </div>
           <p className="pt-2 text-muted-foreground">
-            The groups and names are PoB2's, for this build. Pin bar fills in, and the other bars,
-            are 100% divided by PoB2's buildup a hit times hits a second. To start, the table shows
-            the main skill's damage, effective hit pool, life, energy shield, mana and resistances:
-            a start, not a ranking.
+            The groups and names are PoB2's, for this build. The time a bar takes to fill is 100%
+            divided by PoB2's buildup a hit times hits a second. The table starts with the main
+            skill's damage, effective hit pool, life, energy shield, mana and resistances: a start,
+            not a ranking.
           </p>
         </div>
         <DialogFooter className="sm:justify-start">
