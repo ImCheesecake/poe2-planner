@@ -247,7 +247,7 @@
    luaK_patchtohere(fs, prep);
    if (isnum)  /* numeric for? */
      endfor = luaK_codeAsBx(fs, OP_FORLOOP, base, NO_JUMP);
-@@ -1477,11 +1576,72 @@
+@@ -1477,11 +1576,83 @@
  }
  
  
@@ -279,6 +279,17 @@
 +  expr(ls, &right);
 +  luaK_posfix(fs, op, &value, &right, line);
 +  luaK_storevar(fs, var, &value);
++}
++
++
++static int isconst (LexState *ls) {
++  /* 'const' before a name or 'function' declares locals, as in LuaJIT. Elsewhere it is a name. */
++  if (ls->t.token != TK_NAME || strcmp(getstr(ls->t.seminfo.ts), "const"))
++    return 0;
++  switch (luaX_lookahead(ls)) {
++    case TK_NAME: case TK_FUNCTION: return 1;
++    default: return 0;
++  }
 +}
 +
 +
@@ -321,14 +332,19 @@
    if (ls->t.token == '=' || ls->t.token == ',') { /* stat -> assignment ? */
      v.prev = NULL;
      assignment(ls, &v, 1);
-@@ -1583,8 +1743,9 @@
+@@ -1583,8 +1754,14 @@
        gotostat(ls, luaK_jump(ls->fs));
        break;
      }
 -    default: {  /* stat -> func | assignment */
 -      exprstat(ls);
-+    default: {  /* stat -> 'continue' | func | assignment */
-+      if (iscontinue(ls)) continuestat(ls);
++    default: {  /* stat -> 'const' localstat | 'continue' | func | assignment */
++      if (isconst(ls)) {
++        luaX_next(ls);  /* skip 'const' */
++        if (testnext(ls, TK_FUNCTION)) localfunc(ls);
++        else localstat(ls);
++      }
++      else if (iscontinue(ls)) continuestat(ls);
 +      else exprstat(ls);
        break;
      }

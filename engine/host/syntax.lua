@@ -67,6 +67,13 @@ same("a label called continue", odd, 4236)
 local continue = 4
 continue = continue + 1
 same("a variable called continue", continue, 5)
+const fixed = 4
+const first, second = 1, 2
+const function three() return first + second end
+same("const", fixed + three(), 7)
+local const = 6
+const = const + 1
+same("a variable called const", const, 7)
 same("%+ in gsub", (("a b"):gsub(" ", "%+")), "a+b")
 same("_ENV is a name like any other", (function() local _ENV = nil return type(table) end)(), "table")
 same("%d", ("%d %d"):format(3e9, 2.5), "3000000000 2") same("%d of too much", (pcall(string.format, "%d", math.huge)), true)
