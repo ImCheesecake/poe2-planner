@@ -31,7 +31,7 @@ export function App() {
     </>
   )
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[1660px] flex-col lg:h-[max(100vh,860px)]">
+    <div className="mx-auto flex min-h-screen w-full max-w-[2560px] flex-col lg:h-[max(100vh,860px)]">
       {open ? (
         <BuildProvider key={open.id} character={open}>
           <TreeProvider>{page}</TreeProvider>
