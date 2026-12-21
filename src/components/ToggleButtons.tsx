@@ -3,7 +3,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 interface ToggleButtonsProps<T extends string> {
   label: string
-  choices: { value: T; label: ReactNode; title?: string; className?: string }[]
+  choices: { value: T; label: ReactNode; title?: string; className?: string; disabled?: boolean }[]
   value: T | null
   onChange: (value: T) => void
   size?: 'default' | 'lg'
@@ -33,6 +33,7 @@ export const ToggleButtons = <T extends string>({
         value={choice.value}
         title={choice.title}
         className={choice.className}
+        disabled={choice.disabled}
       >
         {choice.label}
       </ToggleGroupItem>

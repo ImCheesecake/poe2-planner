@@ -17,6 +17,7 @@ import { ListColumns, OptionHeads } from '../list/OptionHeads'
 import { Measuring, OptionHeader, OptionList, OptionSearch } from '../list/OptionList'
 import { bestToChange, isListed, movesOfSupport } from './group-supports'
 import { SocketButtons } from './SocketButtons'
+import { SocketCount } from './SocketCount'
 import { SupportGroupsList, YourSupport } from './SupportGroupsList'
 import { SupportSets } from './SupportSets'
 import { SkillTabs } from '../SkillTabs'
@@ -74,6 +75,7 @@ export function SupportOptions({ skill, socket }: SupportOptionsProps) {
   return (
     <OptionList>
       {header}
+      <SocketCount skill={skill} sockets={sockets} />
       <SocketButtons skill={skill} sockets={sockets} open={open} worth={worth ?? []} />
       <SupportLists {...{ skill, sockets, open, bare }} />
     </OptionList>

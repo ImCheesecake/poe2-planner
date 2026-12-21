@@ -31,3 +31,20 @@ describe('roomIn', () => {
     expect(roomIn({ me: { skills: [] } as unknown as Me, tests: [] }, 'Bonestorm')).toBe(2)
   })
 })
+
+describe('roomIn with sockets you set', () => {
+  const me = { skills: [skill(3, 1)] } as Me
+  it('takes the count you set', () => {
+    expect(roomIn({ me, tests: [], sockets: { Exsanguinate: 5 } }, 'Exsanguinate')).toBe(5)
+    expect(
+      roomIn(
+        { me: { skills: [] } as unknown as Me, tests: [], sockets: { Bonestorm: 3 } },
+        'Bonestorm'
+      )
+    ).toBe(3)
+  })
+
+  it('never gives fewer than the supports in it', () => {
+    expect(roomIn({ me, tests: [], sockets: { Exsanguinate: 2 } }, 'Exsanguinate')).toBe(3)
+  })
+})

@@ -12,6 +12,8 @@ export interface Plan {
   extra: string[]
   /** Numbers you took out of the lists. */
   hidden?: string[]
+  /** How many support sockets you say a skill has, by its name. */
+  sockets?: Record<string, number>
   act?: number
   /** PoB2's choice of enemy, when it isn't the one in the character's settings. */
   enemy?: string
@@ -64,9 +66,19 @@ export const changeAllTests = (change: (tests: Test[]) => Test[]) =>
 export const removePlan = (id: string) =>
   usePlans.setState(({ plans: { [id]: _, ...plans } }) => ({ plans }))
 
-/** After a new import the gear, nodes and act are other ones, so your tests go. The numbers you picked stay. */
+/**
+ * After a new import the gear, nodes, act and sockets are other ones, so your tests go, and so do the sockets you set. The
+ * numbers you picked stay.
+ */
 export function followVersion(id: string, version: string) {
   const { version: old, tests } = planOf(id)
   if (old !== version)
-    changePlan(id, { tests: [], skip: [], act: undefined, version, startedOver: tests.length > 0 })
+    changePlan(id, {
+      tests: [],
+      skip: [],
+      act: undefined,
+      sockets: undefined,
+      version,
+      startedOver: tests.length > 0,
+    })
 }
