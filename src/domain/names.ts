@@ -22,6 +22,8 @@ export interface Names {
   nameOf: (id: string) => Named
   /** One line, like "Bonestorm, explosion: damage a second". Without the skill when the line is about that skill. */
   sayName: (id: string, about?: string) => string
+  /** The order of PoB2's sidebar and Calcs tab, a minion's numbers after yours. */
+  byCatalogue: (a: string, b: string) => number
 }
 
 export const groupName = ({ skill, partName }: Pick<SkillNumbers, 'skill' | 'partName'>) =>
@@ -50,7 +52,13 @@ export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?:
     return `${group}: ${lowerFirst(name)}`
   }
   const isNever = (id: string) => !!infoOf(id)?.never
-  return { catalogue, infoOf, isNever, nameOf, sayName }
+  const order = new Map(catalogue.map((info, index) => [info.key, index]))
+  const rank = (id: string) => {
+    const { key, minion } = parseId(id)
+    return (order.get(key) ?? 0) + (minion ? order.size : 0)
+  }
+  const byCatalogue = (a: string, b: string) => rank(a) - rank(b)
+  return { catalogue, infoOf, isNever, nameOf, sayName, byCatalogue }
 }
 
 /** The numbers of one part of a skill side by side, in the order their parts first come. */

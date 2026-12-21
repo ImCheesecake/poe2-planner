@@ -25,11 +25,6 @@ interface Choices {
 /** What you can pick: each part of each skill, then PoB2's sections for the character. Only numbers the build has. */
 export function pickGroups(choices: Choices): PickGroup[] {
   const { names, skills, main, you, shown, isAll, picked, matches } = choices
-  const order = new Map(names.catalogue.map((info, index) => [info.key, index]))
-  const rank = (id: string) => {
-    const { key, minion } = parseId(id)
-    return (order.get(key) ?? 0) + (minion ? order.size : 0)
-  }
   const isLong = isAll || !!matches
   const shows = (id: string, info: NumberInfo | undefined, inSidebar: string[]) =>
     !!info &&
@@ -39,7 +34,7 @@ export function pickGroups(choices: Choices): PickGroup[] {
   const idsOf = (part: SkillNumbers) =>
     Object.keys(part.now)
       .filter((id) => shows(id, names.infoOf(id), part.shown))
-      .toSorted((a, b) => rank(a) - rank(b))
+      .toSorted(names.byCatalogue)
 
   const ofSkills = skills
     .filter((part) => isLong || part.skill === main)

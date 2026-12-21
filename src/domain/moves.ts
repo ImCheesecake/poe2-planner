@@ -1,19 +1,33 @@
 import type { Moves } from '@/engine/types'
 import type { Names } from './names'
-import { writeChange } from './numbers'
+import { parseId, prefixOf, writeChange } from './numbers'
 
 const moved = (names: Names, diff: Record<string, number>) => (id: string) => {
   const info = names.infoOf(id)
   return !!info && !!writeChange(info, diff[id]).text
 }
 
+/** The part of a skill a number is about, or nothing for the character. */
+const partOf = (id: string) => {
+  const { skill, minion } = parseId(id)
+  return skill ? prefixOf(skill) + (minion ? 'minion:' : '') : ''
+}
+
 /**
  * The numbers a change moves that are worth saying, in order: the ones asked for, the ones worked out here, then the ones
- * PoB2's own tooltip would show. Each once.
+ * PoB2's own tooltip would show. Each once. PoB2's tooltip has nothing about some skills, like the life a remnant gives:
+ * of a skill it says nothing about, it is every number of the Calcs tab that moved. When it says nothing at all, it is
+ * every number that moved.
  */
 export function movesOf({ diff = {}, shown = [] }: Moves, first: string[], names: Names) {
   const derived = Object.keys(diff).filter((id) => names.infoOf(id)?.derived)
-  return [...new Set([...first, ...derived, ...shown])].filter(moved(names, diff))
+  const found = [...new Set([...first, ...derived, ...shown])].filter(moved(names, diff))
+  const said = new Set(found.map(partOf))
+  const rest = Object.keys(diff)
+    .filter((id) => !found.includes(id) && (!found.length || (partOf(id) && !said.has(partOf(id)))))
+    .filter(moved(names, diff))
+    .toSorted(names.byCatalogue)
+  return [...found, ...rest]
 }
 
 /** "Effective hit pool +120", for each number a change moves that is worth saying. About a skill, its name goes. */
