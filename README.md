@@ -52,6 +52,6 @@ The PoB2 version is in `pob.json`. `tools/pob.py` fetches it from PoB2's reposit
 
 ## Licence
 
-MIT, see `LICENSE`. The page ships Path of Building Community (MIT), Lua (MIT) and the Alegreya fonts (SIL Open Font
-License); their licences are in `public/licenses.txt`. The pictures of skills, items and classes are from Path of
-Exile 2. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+MIT, see `LICENSE`. The page ships Path of Building Community (MIT), LuaJIT through luajit-wasm (MIT) and the
+Alegreya fonts (SIL Open Font License); their licences are in `public/licenses.txt`. The pictures of skills, items and
+classes are from Path of Exile 2. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
