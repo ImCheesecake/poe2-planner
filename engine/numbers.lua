@@ -230,10 +230,18 @@ local function isDeadCrit(id, after, before)
 	return prefix and ((after[prefix .. "CritChance"] or 0) == 0 or (before[prefix .. "CritChance"] or 0) == 0)
 end
 
+-- The part of a skill a number is about, like "Bonestorm|2|", or nothing for a number of the character.
+local function partOf(id) return id:match("^(.-|%d+|)") end
+
 -- Only the numbers that moved, as after minus before. A number one side lacks moved from or to nothing, apart from one
--- that is never without a value. One beyond its reach before and after did not move.
+-- that is never without a value. One beyond its reach before and after did not move. A part of a skill that is gone after,
+-- like the other part of a skill another one takes the place of, took its numbers along: only its damage says so.
 function numbers.moved(after, before)
-	local found = {}
+	local found, left = {}, {}
+	for id in pairs(after) do
+		local part = partOf(id)
+		if part then left[part] = true end
+	end
 	for id, value in pairs(after) do
 		local old = before[id]
 		if old == nil and isNever(id) then old = value end
@@ -245,7 +253,8 @@ function numbers.moved(after, before)
 		if after[id] == nil and old ~= 0 and not isNever(id) then found[id] = -old end
 	end
 	for id in pairs(found) do
-		if isDeadCrit(id, after, before) then found[id] = nil end
+		local part = partOf(id)
+		if isDeadCrit(id, after, before) or part and not left[part] and id ~= part .. "damage" then found[id] = nil end
 	end
 	return found
 end
