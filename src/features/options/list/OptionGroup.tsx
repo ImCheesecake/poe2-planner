@@ -11,9 +11,9 @@ interface OptionGroupProps {
 const Group = ({ title, note, children }: OptionGroupProps) => (
   <section className="pt-2">
     {title && (
-      <h3 className="px-1.5 pt-0.5 pb-1 text-lg leading-tight 2xl:text-[1.1rem]">
+      <h3 className="in-view px-1.5 pt-0.5 pb-1 text-lg leading-tight 2xl:text-[1.1rem]">
         {title}
-        {note && <span className="ml-1.5 font-sans text-sm text-muted-foreground">{note}</span>}
+        {note && <span className="font-sans text-sm text-muted-foreground"> {note}</span>}
       </h3>
     )}
     {children}
@@ -62,7 +62,7 @@ export function FoldedGroup({ what, isOpen, always, children, ...head }: FoldedG
       <Rows>{always}</Rows>
       <Button
         variant="link"
-        className="px-1.5 text-muted-foreground underline"
+        className="in-view px-1.5 text-muted-foreground underline"
         onClick={() => setUnfolded(true)}
       >
         Show {count(amount, what)}

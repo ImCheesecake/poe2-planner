@@ -178,6 +178,12 @@
   overflow: auto;
   scrollbar-color: var(--accent) transparent;
 }
+/* Stays where you see it while the rows of a list scroll sideways. */
+@utility in-view {
+  position: sticky;
+  left: 0;
+  max-width: 100cqw;
+}
 /* The least a finger needs. */
 @utility tappable {
   @apply max-md:min-h-11;

@@ -11,21 +11,31 @@ import { AddNumber } from './AddNumber'
 import { useSortBy } from './columns'
 import { ListViewContext, useShownColumns, type ListView } from './list'
 
-/** The same columns in every row and in the heads. */
+const PICTURE = '2.25rem'
+/** The same columns in every row and in the heads. Too many to fit, and the rows scroll sideways under the names. */
 export function ListColumns({ view, children }: { view: ListView; children: ReactNode }) {
   const { columns, hasPoints } = view
-  const template = [
-    '2.25rem',
-    'minmax(9rem,1fr)',
-    ...(hasPoints ? ['2.75rem'] : []),
-    ...columns.map(() => '5.5rem'),
-  ].join(' ')
+  const numbers = [...(hasPoints ? ['2.75rem'] : []), ...columns.map(() => '5.5rem')]
+  const style = {
+    '--row': [PICTURE, 'minmax(9rem,1fr)', ...numbers].join(' '),
+    '--stuck': `calc(${PICTURE} + var(--gap))`,
+    '--below': `calc(100cqw - ${PICTURE} - var(--gap) - 2 * var(--pad))`,
+    minWidth: `calc(${[PICTURE, '9rem', ...numbers].join(' + ')} + ${numbers.length + 1} * var(--gap) + 2 * var(--pad))`,
+  } as CSSProperties
   return (
     <ListViewContext value={view}>
-      <div style={{ '--row': template } as CSSProperties}>{children}</div>
+      <div
+        data-columns
+        className="[--gap:--spacing(2.5)] [--pad:--spacing(1.5)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)]"
+        style={style}
+      >
+        {children}
+      </div>
     </ListViewContext>
   )
 }
+
+const UNDER_NAMES = 'sticky left-0 z-1 col-span-2 self-stretch bg-card'
 
 /** What each column is. A click sorts by it. */
 export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode }) {
@@ -47,7 +57,7 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
   )
   return (
     <>
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5 px-1.5 pt-1 pb-2">
+      <div className="in-view flex flex-wrap items-start gap-x-3 gap-y-1.5 px-1.5 pt-1 pb-2">
         <p className="min-w-60 flex-1 text-sm text-muted-foreground">
           {note}{' '}
           {rows.length > 0 &&
@@ -57,8 +67,9 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
         </p>
         <AddNumber rows={rows} />
       </div>
-      <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-2.5 border-b bg-card px-1.5 pb-1 text-sm text-muted-foreground max-md:gap-x-1.5 max-md:px-0.5 2xl:-top-3.5">
-        <span className={hasPoints ? 'col-span-3' : 'col-span-2'} />
+      <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-(--gap) border-b bg-card px-(--pad) pb-1 text-sm text-muted-foreground 2xl:-top-3.5">
+        <span className={UNDER_NAMES} />
+        {hasPoints && <span />}
         {inGroups(columns, names).map(({ group, ids }) => (
           <span
             key={ids[0]}
@@ -68,7 +79,7 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
             {group}
           </span>
         ))}
-        <span className="col-span-2" />
+        <span className={UNDER_NAMES} />
         {hasPoints && head('points', 'Points', 'points')}
         {columns.map((id) => {
           const { name } = names.nameOf(id)

@@ -22,13 +22,13 @@ export function OptionList({ isBesideTree, isOld, children }: OptionListProps) {
       id={OPTIONS_ID}
       aria-label="What could go there"
       className={cn(
-        'flex min-h-0 min-w-0 flex-col overflow-hidden p-0! [grid-area:right] max-lg:scroll-mt-60 max-md:scroll-mt-[calc(clamp(272px,42vh,380px)+8px)]',
+        'flex min-h-0 min-w-0 flex-col overflow-hidden py-0! pr-0! [grid-area:right] max-lg:scroll-mt-60 max-md:scroll-mt-[calc(clamp(272px,42vh,380px)+8px)]',
         hasSteps && 'max-md:scroll-mt-2'
       )}
     >
       <div
         className={cn(
-          '@container min-h-0 flex-1 scrolls px-3.5 py-2.5 2xl:px-5 2xl:py-3.5',
+          '@container min-h-0 flex-1 scrolls py-2.5 pr-3.5 2xl:py-3.5 2xl:pr-5 [&>:not([data-columns])]:in-view',
           isBesideTree && 'max-lg:max-h-175',
           isOld && 'opacity-60'
         )}
@@ -72,7 +72,7 @@ interface OptionSearchProps {
   children?: ReactNode
 }
 export const OptionSearch = ({ label, value, onChange, children }: OptionSearchProps) => (
-  <div className="mb-2 flex flex-wrap items-center gap-1.5">
+  <div className="in-view mb-2 flex flex-wrap items-center gap-1.5">
     <SearchField
       label={label}
       value={value}
@@ -84,10 +84,10 @@ export const OptionSearch = ({ label, value, onChange, children }: OptionSearchP
 )
 
 export const Measuring = ({ children }: { children?: ReactNode }) => (
-  <Status className="px-1.5 py-2.5 text-muted-foreground">{children}</Status>
+  <Status className="in-view px-1.5 py-2.5 text-muted-foreground">{children}</Status>
 )
 export const ListNote = ({ children }: { children?: ReactNode }) => (
-  <p className="px-1.5 pt-2 text-sm text-muted-foreground empty:hidden">{children}</p>
+  <p className="in-view px-1.5 pt-2 text-sm text-muted-foreground empty:hidden">{children}</p>
 )
 export const NothingFound = ({ typed }: { typed: string }) => (
   <ListNote>Nothing here matches "{typed}".</ListNote>

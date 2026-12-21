@@ -47,7 +47,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
   return (
     <ListColumns view={view}>
       <form
-        className="mb-2 flex flex-wrap items-center gap-1.5"
+        className="in-view mb-2 flex flex-wrap items-center gap-1.5"
         onSubmit={(event) => {
           event.preventDefault()
           if (stat.trim()) put({ add: [...item.add, stat.trim()] })
