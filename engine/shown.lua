@@ -119,11 +119,11 @@ return function(items, gems, findSkill)
 					if gem ~= entry and gem.gemData then inside[#inside + 1] = { id = gem.gemId, name = gem.gemData.name, support = gems.isSupport(gem) or false } end
 				end
 				list[#list + 1] = { name = name, level = entry.level, text = effect.description or "", gems = inside, free = freeIn(name), place = (#inside > 0 and 0 or 1000) + index }
-				if doesDamage(group) and (isMain or not main or not main.chosen and #inside > main.gems) then main = { name = name, gems = #inside, chosen = isMain } end
+				if doesDamage(group) and (isMain or not main or not main.chosen and #inside > main.gems) then main = { name = name, gems = #inside, chosen = isMain, part = entry.skillPart or 1 } end
 			end
 		end
 		table.sort(list, function(a, b) return a.place < b.place end)
-		return list, main and main.name or list[1] and list[1].name
+		return list, main or list[1] and { name = list[1].name, part = 1 } or {}
 	end
 
 	function shown.me()
@@ -132,7 +132,7 @@ return function(items, gems, findSkill)
 			if not slot.nodeId or spec.allocNodes[slot.nodeId] then worn[slot.slotName] = itemIn(slot) end
 		end
 		local enemy = build.configTab.input.enemyIsBoss or build.configTab:GetDefaultState("enemyIsBoss")
-		return { enemy = enemy, level = build.characterLevel, class = spec.curClassName, ascendancy = spec.curAscendClassName ~= "None" and spec.curAscendClassName or nil, items = worn, skills = list, main = main, set = tab.activeItemSet.weaponSet }
+		return { enemy = enemy, level = build.characterLevel, class = spec.curClassName, ascendancy = spec.curAscendClassName ~= "None" and spec.curAscendClassName or nil, items = worn, skills = list, main = main.name, mainPart = main.part, mainChosen = main.chosen or false, set = tab.activeItemSet.weaponSet }
 	end
 
 	local TYPES = { Normal = 0, Notable = 1, Keystone = 2, Socket = 3, AscendClassStart = 4, ClassStart = 5 }

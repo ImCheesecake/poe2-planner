@@ -16,6 +16,7 @@ const NOBODY: Me = {
   ascendancy: '',
   level: 0,
   main: '',
+  mainChosen: false,
   set: 1,
   enemy: '',
   items: {},

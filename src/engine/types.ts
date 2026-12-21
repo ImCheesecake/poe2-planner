@@ -61,7 +61,12 @@ export interface Me {
   class: string
   ascendancy: string
   level: number
+  /** The skill the numbers start with: the build's main skill if it does damage, else the one with the most supports. */
   main: string
+  /** Its part the build names. */
+  mainPart?: number
+  /** Whether the build names it: the code, or the settings of an import. */
+  mainChosen: boolean
   set: number
   enemy: string
   items: Record<string, WornItem>
