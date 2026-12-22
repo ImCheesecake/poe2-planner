@@ -4,6 +4,13 @@ local bases = {}
 -- Where PoB2 keeps the lines of an item.
 bases.LINES = { "enchantModLines", "implicitModLines", "runeModLines", "explicitModLines" }
 
+-- A base as the game drops it, with what is built in: without those lines PoB2 leaves it out.
+function bases.white(base)
+	local lines = base.implicit and "\n" .. base.implicit or ""
+	local _, count = lines:gsub("\n", "")
+	return "Rarity: NORMAL\n" .. base.name .. "\nImplicits: " .. count .. lines
+end
+
 -- Blank items for a slot type. A jewel is a rare one without stats, the rest are the plain base.
 function bases.blank(type, sub)
 	local found = {}

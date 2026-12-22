@@ -27,7 +27,7 @@ export const SelectField = <T extends string | number>({
   onChange,
 }: SelectFieldProps<T>) => (
   <Select items={choices} value={value} onValueChange={(next) => next !== null && onChange(next)}>
-    <SelectTrigger aria-label={label}>
+    <SelectTrigger aria-label={label} className="min-w-0">
       <SelectValue />
     </SelectTrigger>
     <SelectContent

@@ -995,6 +995,7 @@ function OPS.item(request)
 	}
 end
 
+local RANGE = "%((%-?[%d%.]+)%-(%-?[%d%.]+)%)"
 local function shape(text)
 	return (text:gsub("%(?[%d%.]+%-?[%d%.]*%)?", "#"))
 end
@@ -1009,27 +1010,40 @@ local function canRoll(item, mod)
 	return false
 end
 
--- The best tier of every stat that can roll on an item at your level.
+-- The lowest and the highest tier of every stat that can roll on an item at its item level, and that you can wear.
 local function rolls(item)
-	local best = {}
+	local found = {}
 	for _, mod in pairs(item.affixes or {}) do
-		if (mod.type == "Prefix" or mod.type == "Suffix") and canRoll(item, mod) and math.floor(mod.level * 0.8) <= build.characterLevel then
+		local isReached = math.floor(mod.level * 0.8) <= build.characterLevel and mod.level <= (item.itemLevel or math.huge)
+		if (mod.type == "Prefix" or mod.type == "Suffix") and isReached and canRoll(item, mod) then
 			local key = mod.type .. shape(table.concat(mod, "\n"))
-			if not best[key] or best[key].level < mod.level then
-				best[key] = mod
-			end
+			local tiers = found[key] or { low = mod, high = mod }
+			if mod.level < tiers.low.level then tiers.low = mod end
+			if mod.level > tiers.high.level then tiers.high = mod end
+			found[key] = tiers
 		end
 	end
-	return best
+	return found
 end
 
--- The lines of a stat as the game writes them, and at their lowest roll.
-local function linesOf(mod)
-	local names, low = {}, {}
-	for index, text in ipairs(mod) do
-		names[index], low[index] = text, text:gsub("%((%-?[%d%.]+)%-(%-?[%d%.]+)%)", "%1")
+-- The lines of a stat with every number at one end of its range: 1 the lowest, 2 the highest.
+local function linesOf(mod, side)
+	local lines = {}
+	for index, text in ipairs(mod) do lines[index] = (text:gsub(RANGE, "%" .. side)) end
+	return lines
+end
+
+-- A stat as the game writes it, from its weakest roll to its strongest: "+(6-30)% to Fire Resistance".
+local function span(tiers)
+	local lines, low = {}, linesOf(tiers.low, 1)
+	for index, text in ipairs(linesOf(tiers.high, 2)) do
+		local weakest = low[index]:gmatch("[%d%.]+")
+		lines[index] = text:gsub("[%d%.]+", function(most)
+			local least = weakest()
+			return least == most and most or "(" .. least .. "-" .. most .. ")"
+		end)
 	end
-	return names, low
+	return table.concat(lines, ", ")
 end
 
 -- What could go in a slot: every charm or flask base at your level, or every stat a new jewel can have.
@@ -1045,13 +1059,14 @@ function OPS.bases(request)
 			found[#found + 1] = { name = blank.name, raw = blank.raw, level = blank.level, text = blank.text, when = blank.when, worth = change(output, current), diff = moved(output, current), shown = shownOf(output, current), stats = stats(output) }
 		else
 			local empty = inSlot(slot, nil)
-			for key, mod in pairs(rolls(item)) do
+			for key, tiers in pairs(rolls(item)) do
+				local mod = tiers.high
 				if seen[key] then
 					seen[key].on[#seen[key].on + 1] = blank.name
 				else
-					local names, low = linesOf(mod)
+					local low = linesOf(mod, 1)
 					local output = inSlot(slot, edit(blank.raw, {}, low))
-					seen[key] = { name = table.concat(names, ", "), raw = blank.raw, add = low, level = mod.level, kind = mod.type, on = { blank.name }, worth = change(output, current), diff = moved(output, current), shown = shownOf(output, current), alone = moved(output, empty) }
+					seen[key] = { name = table.concat(mod, ", "), raw = blank.raw, add = low, level = mod.level, kind = mod.type, on = { blank.name }, worth = change(output, current), diff = moved(output, current), shown = shownOf(output, current), alone = moved(output, empty) }
 					found[#found + 1] = seen[key]
 				end
 			end
@@ -1060,45 +1075,84 @@ function OPS.bases(request)
 	return { bases = found, slot = request.slot, points = slot.nodeId and #wayTo(slot) or nil }
 end
 
--- Every stat that can roll on this item and that you can wear at your level, at its lowest roll.
-function OPS.look(request)
+-- How many prefixes, and how many suffixes, an item has room for.
+local PLACES = { Jewel = 2, Flask = 1, Charm = 1 }
+local function placesOn(item)
+	local places = {}
+	for _, kind in ipairs({ "Prefix", "Suffix" }) do
+		places[kind] = PLACES[item.type] or 3
+		for _, line in ipairs(listLines(item)) do
+			places[kind] = math.max(0, places[kind] + (tonumber(line.text:match("([+-]%d+) " .. kind .. " Modifiers? allowed")) or 0))
+		end
+	end
+	return places
+end
+
+-- The stats an item has that aren't its base's, and whether each is a prefix or a suffix, as far as its words say.
+local function heldBy(item)
+	local kinds, others, held = {}, {}, {}
+	-- The same words can be a prefix that drops and a suffix that only crafting gives.
+	for _, mod in pairs(item.affixes or {}) do
+		for _, text in ipairs(mod) do (canRoll(item, mod) and kinds or others)[shape(text)] = mod.type end
+	end
+	for position, line in ipairs(listLines(item)) do
+		if line.kind == "explicitModLines" then held[#held + 1] = { at = position, text = line.text, kind = kinds[shape(line.text)] or others[shape(line.text)] } end
+	end
+	return held
+end
+
+-- What each stat an item can roll gives, from its weakest roll to its strongest. One the item has already takes its place,
+-- one its base has comes on top. idle are the ones that change nothing. bare is the item as it is against what you wear.
+function OPS.rolls(request)
 	local place, problem = place(request)
 	if not place then return { error = problem } end
-	local raw, off, add, slot, total, item = place.raw, toSet(request.off), request.add or {}, place.slot, place.output, place.item
-	local best, found = rolls(item), {}
-	local lines = listLines(read(raw))
-	for _, mod in pairs(best) do
-		local without, rest, names, low = off, {}, linesOf(mod)
-		for _, text in ipairs(low) do
-			for position, line in ipairs(lines) do
-				if shape(line.text) == shape(text) then
-					without = with(without, position, true)
+	local item, slot, total = place.item, place.slot, place.output
+	local held, stats, keys, found, idle = heldBy(item), rolls(item), {}, {}, {}
+	for key in pairs(stats) do keys[#keys + 1] = key end
+	table.sort(keys)
+	for position, key in ipairs(keys) do
+		if not request.parts or position % request.parts == request.part then
+			local tiers, off = stats[key], {}
+			local low, high = linesOf(tiers.low, 1), linesOf(tiers.high, 2)
+			for _, text in ipairs(high) do
+				for _, line in ipairs(held) do
+					if shape(line.text) == shape(text) then off[#off + 1] = line.at end
 				end
 			end
-		end
-		for _, text in ipairs(add) do
-			if shape(text) ~= shape(low[1]) then
-				rest[#rest + 1] = text
+			local strongest = inSlot(slot, edit(place.raw, toSet(off), high))
+			local diff = moved(strongest, total)
+			local stat = { id = key, text = span(tiers), kind = tiers.high.type }
+			if next(diff) then
+				stat.off, stat.low, stat.high, stat.diff, stat.shown = off, low, high, diff, shownOf(strongest, total)
+				stat.weakest = moved(inSlot(slot, edit(place.raw, toSet(off), low)), total)
+				found[#found + 1] = stat
+			else
+				idle[#idle + 1] = stat
 			end
 		end
-		for _, text in ipairs(low) do
-			rest[#rest + 1] = text
-		end
-		local output = inSlot(slot, edit(raw, without, rest))
-		local gain = change(output, total)
-		local diff = moved(output, total)
-		if gain[1] >= 0.1 or gain[2] >= 0.1 or request.all and next(diff) then
-			local gone = {}
-			for position in pairs(without) do gone[#gone + 1] = position end
-			found[#found + 1] = { text = table.concat(names, ", "), add = rest, off = gone, level = mod.level, kind = mod.type, worth = gain, diff = diff, shown = shownOf(output, total) }
+	end
+	return {
+		rolls = found, idle = idle, held = held, places = placesOn(item), itemLevel = item.itemLevel, corrupted = item.corrupted or false,
+		instead = nameOf(worn(slot)), bare = moved(total, current), short = shortages(total, current),
+	}
+end
+
+-- The bases you can wear in a slot, to roll on. The ones for the highest level come first.
+function OPS.blanks(request)
+	local slot, found = tab.slots[request.slot], {}
+	for _, base in pairs(data.itemBases) do
+		local level = base.req and base.req.level or 0
+		if not base.hidden and not base.tags.not_for_sale and level <= build.characterLevel then
+			local raw = bases.white(base)
+			local item = read(raw)
+			if item and tab:IsItemValidForSlot(item, request.slot) and wear.fits(slot, item) then found[#found + 1] = { name = base.name, raw = raw, level = level, text = base.implicit } end
 		end
 	end
 	table.sort(found, function(a, b)
-		local first, second = a.worth[1] + a.worth[2], b.worth[1] + b.worth[2]
-		if first ~= second then return first > second end
-		return a.text < b.text
+		if a.level ~= b.level then return a.level > b.level end
+		return a.name < b.name
 	end)
-	return { look = found, slot = slot.slotName }
+	return { blanks = found }
 end
 
 -- What each support on a skill gives now: the difference without it.

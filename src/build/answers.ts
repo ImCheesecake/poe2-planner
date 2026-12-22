@@ -100,7 +100,7 @@ const dataOf = <T>(results: UseQueryResult<T>[]) => results.map(({ data }) => da
 /** The numbers with these tests. About a skill, also those of every part of it a list about it measures. */
 export function useNumbersWith(tests: Test[], about?: string) {
   const { tests: all, numbers, setup, main } = useBuild()
-  const isAll = tests.length === all.length && !about
+  const isAll = !about && JSON.stringify(changesOf(tests)) === JSON.stringify(changesOf(all))
   const { data } = useAnswer('try', {}, { tests, about, enabled: !isAll })
   if (isAll || !data) return isAll ? numbers : data
   return { ...data, after: followed(data.after, setup.skill, main) }

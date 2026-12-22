@@ -48,3 +48,9 @@ export const shortDate = (time: number) =>
 export const lowerFirst = (text: string) =>
   /^\S+[A-Z]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1)
 export const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** The name and the rarity in an item's text, before PoB2 has read it. */
+export function headOfItem(text = '') {
+  const [, rarity, name] = /Rarity: (.*)\n(.*)/.exec(text) ?? []
+  return { name, isWhite: rarity?.trim().toLowerCase() === 'normal' }
+}

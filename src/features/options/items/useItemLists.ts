@@ -1,3 +1,4 @@
+import { headOfItem } from '@/domain/words'
 import { useAnswer, useAnswerInParts, useAnswers, useLooseItems } from '@/build/answers'
 import { isCharm, isFlask, isJewel } from '@/domain/game'
 import type { Test } from '@/domain/tests'
@@ -24,8 +25,10 @@ export const useBases = (slot: string, others: Test[]) =>
 export function usePastedFor(slot: string, others: Test[]) {
   const pasted = usePage((page) => page.pasted)
   const alone = useLooseItems(pasted.map(({ text }) => ({ text })))
-  const fitting = pasted.filter((_, index) =>
-    alone[index]?.choices.some((choice) => choice.slot === slot)
+  // A white item is a base to roll on, and nobody wears one as it is.
+  const fitting = pasted.filter(
+    ({ text }, index) =>
+      !headOfItem(text).isWhite && alone[index]?.choices.some((choice) => choice.slot === slot)
   )
   const measured = useAnswers(
     'item',

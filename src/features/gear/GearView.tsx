@@ -17,7 +17,12 @@ export function GearView() {
       }
     >
       {selection?.kind === 'item' ? (
-        <ItemOptions key={selection.slot} slot={selection.slot} tab={selection.tab} />
+        <ItemOptions
+          key={selection.slot}
+          slot={selection.slot}
+          tab={selection.tab}
+          base={selection.base}
+        />
       ) : (
         <WornItems />
       )}

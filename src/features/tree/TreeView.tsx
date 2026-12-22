@@ -12,7 +12,12 @@ export function TreeView() {
     <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-2.5 max-xl:content-start xl:grid-cols-[minmax(0,1fr)_30rem]">
       <Tree />
       {selection?.kind === 'item' ? (
-        <ItemOptions key={selection.slot} slot={selection.slot} tab={selection.tab} />
+        <ItemOptions
+          key={selection.slot}
+          slot={selection.slot}
+          tab={selection.tab}
+          base={selection.base}
+        />
       ) : spend === 'ascendancy' ? (
         <AscendancyNodes />
       ) : (

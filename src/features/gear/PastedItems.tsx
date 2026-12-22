@@ -7,7 +7,7 @@ import { Status } from '@/components/Panel'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { itemPicture } from '@/domain/pictures'
-import { count, sayNotCounted } from '@/domain/words'
+import { count, headOfItem, sayNotCounted } from '@/domain/words'
 import type { MeasuredItem } from '@/engine/item-answers'
 import { Effects } from '@/features/options/list/Effects'
 import { openPlace } from '@/features/options/open-place'
@@ -76,7 +76,8 @@ function PastedRow({ item, measured }: { item: PastedItem; measured?: MeasuredIt
   const pasteItem = usePasteItem()
 
   const tested = tests.find((test) => test.pasted === item.id)
-  const name = measured?.name ?? item.text.match(/Rarity: .*\n(.*)/)?.[1] ?? 'Item'
+  const head = headOfItem(item.text)
+  const name = measured?.name ?? head.name ?? 'Item'
   const picture = measured && itemPicture(measured.name, measured.on)
   return (
     <li className="flex items-center">
@@ -99,8 +100,13 @@ function PastedRow({ item, measured }: { item: PastedItem; measured?: MeasuredIt
           )}
         </span>
         <span className="flex min-w-0 flex-col gap-1">
-          <NameAndNote name={name} note={sayAbout(measured)} />
-          {measured && numbers && (
+          <NameAndNote
+            name={name}
+            note={
+              measured && head.isWhite ? `${measured.type}. A base to roll on` : sayAbout(measured)
+            }
+          />
+          {measured && numbers && !head.isWhite && (
             <Effects change={measured} before={numbers.now} most={MOST_MOVES} />
           )}
         </span>

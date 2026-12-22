@@ -10,9 +10,10 @@ import type {
 } from '@/domain/numbers'
 import type {
   BaseItem,
+  Blank,
   ItemQuestion,
-  ItemStat,
   MeasuredItem,
+  Rolls,
   Unique,
   WornWorth,
 } from './item-answers'
@@ -264,7 +265,8 @@ export interface Operations {
   ]
   worn: [Measured & InParts, { worn: WornWorth[] }]
   item: [Measured & ItemQuestion, MeasuredItem]
-  look: [Measured & ItemQuestion & { slot: string; all: true }, { look: ItemStat[] }]
+  rolls: [Measured & InParts & ItemQuestion & { slot: string }, Rolls]
+  blanks: [Measured & { slot: string }, { blanks: Blank[] }]
   uniques: [
     Measured & InParts & { slot: string },
     { uniques: Unique[]; loses: string[]; next?: string },

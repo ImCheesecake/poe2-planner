@@ -1,16 +1,17 @@
 import { looseItemQuery } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
 import { isItem, itemIn, makeTest, type Test } from '@/domain/tests'
+import { headOfItem } from '@/domain/words'
 import { queryClient } from '@/engine/queries'
 import type { Change } from '@/engine/types'
-import { changePage, select, usePage, type PastedItem } from '@/stores/page'
+import { changePage, select, usePage, type ItemTab, type PastedItem } from '@/stores/page'
 import { changeAllTests } from '@/stores/plans'
 
 export type ItemChange = Omit<Extract<Change, { kind: 'item' }>, 'kind'>
 interface About {
   name: string
   pasted?: string
-  tab?: 'others' | 'stats'
+  tab?: ItemTab
   /** The test it was, when it goes to another slot. */
   from?: Test
 }
@@ -48,6 +49,8 @@ export function usePasteItem() {
   return async (pasted: string) => {
     const text = pasted.replace(/\r/g, '').trim()
     if (text.length > LONGEST_ITEM) return changePage({ note: 'That is too long for one item.' })
+    if (!build.numbers)
+      return changePage({ note: 'PoB2 is still opening. Paste it again in a moment.' })
     changePage({ note: 'Reading the item.' })
     try {
       const item = await queryClient.fetchQuery(looseItemQuery(build, { text }))
@@ -59,6 +62,7 @@ export function usePasteItem() {
         ({ slot }) => selection?.kind === 'item' && slot === selection.slot
       )
       const slot = fits && selection?.kind === 'item' ? selection.slot : item.slot
+      if (headOfItem(text).isWhite) return select({ kind: 'item', slot, tab: 'rolls', base: text })
       testItem({ slot, text, off: [], add: [] }, { name: item.name, pasted: id })
     } catch (problem) {
       changePage({ note: (problem as Error).message })

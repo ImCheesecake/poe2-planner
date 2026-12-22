@@ -7,12 +7,13 @@ import { inTab } from './storage'
 export type View = 'gear' | 'skills' | 'tree'
 /** On a phone one of the two shows at a time. */
 export type Half = 'sheet' | 'work'
-/** The place you clicked: the list beside it shows what could go there. */
+export type ItemTab = 'rolls' | 'stats' | 'others'
+/** The place you clicked: the list beside it shows what could go there. base is a blank item you look at to roll on. */
 export type Selection =
   | { kind: 'supports'; skill: string; socket?: string }
   | { kind: 'skill'; instead: string }
   | { kind: 'extraSkill'; tested?: string }
-  | { kind: 'item'; slot: string; tab?: 'others' | 'stats' }
+  | { kind: 'item'; slot: string; tab?: ItemTab; base?: string }
 export interface PastedItem {
   id: string
   text: string
