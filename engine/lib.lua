@@ -137,7 +137,7 @@ end
 
 -- Opens a PoB2 code, which is a build the way PoB2 saves it.
 local function openCode(text)
-	loadBuildFromXML(text)
+	loadBuildFromXML(dofile(os.getenv("POE2_LUA") .. "/rewards.lua").asNodes(text))
 	if not build.spec then lib.fail("PoB2 can't open this code.") end
 	for _, group in ipairs(build.skillsTab.socketGroupList) do
 		-- Skills go by their own name here, not by one that was typed in PoB2.
