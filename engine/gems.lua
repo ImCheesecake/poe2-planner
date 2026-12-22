@@ -43,6 +43,18 @@ local function nameOf(part)
 	return label and label ~= name:lower() and name .. ", " .. label or name
 end
 
+-- The gem a listed skill comes from, as the group holds it now. PoB2's list of a weapon set that isn't out can still name an older
+-- copy of it, and a part chosen on that copy changes nothing.
+local function gemOf(group, active)
+	local source = active.activeEffect.srcInstance
+	local twin
+	for _, entry in ipairs(group.gemList or {}) do
+		if entry == source then return entry end
+		if source and entry.skillId and entry.skillId == source.skillId then twin = twin or entry end
+	end
+	return twin or source
+end
+
 -- The parts of a group PoB2 can measure, in its order: each skill in it that can hit, like the spells in Spellslinger, or else
 -- each skill, like Blasphemy and the curse it holds, with the stat sets of each, like the projectile and the explosion of
 -- Bonestorm. PoB2 measures the skill the group's mainActiveSkill points at, with its chosen stat set. Without PoB2's list of
@@ -62,7 +74,7 @@ function gems.partsOf(group)
 		local seen = {}
 		for index, active in ipairs(list) do
 			local effect = active.activeEffect.grantedEffect
-			if isPart(active) and not seen[effect.name] then add(index, effect, active.activeEffect.srcInstance) end
+			if isPart(active) and not seen[effect.name] then add(index, effect, gemOf(group, active)) end
 			seen[effect.name] = true
 		end
 	end
