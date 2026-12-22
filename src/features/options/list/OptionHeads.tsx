@@ -97,14 +97,17 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
           if (!id) return <span key={index} />
           const { name } = names.nameOf(id)
           return (
-            <span key={id} className="group/head relative flex items-end justify-end">
+            <span
+              key={id}
+              className="group/head relative flex items-end justify-end self-stretch pt-5"
+            >
               {head(id, name, names.sayName(id))}
               <NumberHelp id={id} name={name} />
               <Button
                 variant="ghost"
                 size="icon-xs"
                 aria-label={`Remove the column ${names.sayName(id)}`}
-                className="absolute -top-1 -left-1 opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                className="absolute -top-0.5 -right-1 opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                 onClick={() => flipColumn(id, true)}
               >
                 <XIcon />
