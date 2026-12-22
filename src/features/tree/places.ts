@@ -25,8 +25,11 @@ export function nodeAt({ model, standings }: Map, transform: ZoomTransform, x: n
   return best
 }
 
+/** How much of the tree you see at least, in its own measure: with few nodes, also those around them. */
+const LEAST = 4500
+
 export type Fit = 'mine' | 'all' | 'ascendancy'
-/** The place from where you see all of these nodes, below the search and above the buttons. */
+/** The place from where you see all of these nodes, above the buttons. */
 export function transformToFit(
   { model, standings }: Map,
   fit: Fit,
@@ -39,17 +42,19 @@ export function transformToFit(
   })
   const isNarrow = width < 560
   const pad = fit === 'mine' ? 450 : 200
-  const top = isNarrow ? 106 : 52
   const bottom = fit === 'ascendancy' ? (isNarrow ? 164 : 56) : 0
   const spanOf = (values: number[]) => {
     const [low, high] = [Math.min(...values), Math.max(...values)]
-    return { middle: (low + high) / 2, size: high - low + 2 * pad }
+    return {
+      middle: (low + high) / 2,
+      size: Math.max(high - low + 2 * pad, fit === 'mine' ? LEAST : 0),
+    }
   }
   const across = spanOf(nodes.map(({ x }) => x))
   const down = spanOf(nodes.map(({ y }) => y))
-  const scale = Math.min(width / across.size, (height - top - bottom) / down.size)
+  const scale = Math.min(width / across.size, (height - bottom) / down.size)
   return zoomIdentity
-    .translate(width / 2, (height + top - bottom) / 2)
+    .translate(width / 2, (height - bottom) / 2)
     .scale(scale)
     .translate(-across.middle, -down.middle)
 }

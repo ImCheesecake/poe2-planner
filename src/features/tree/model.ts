@@ -7,7 +7,11 @@ export const KEYSTONE = 2
 export const SOCKET = 3
 /** Higher types are the start of a class or ascendancy. Those are only the end of a line. */
 const isRealNode = (type: number) => type <= SOCKET
-const CLASS_START = 5
+export const CLASS_START = 5
+
+/** A node with a name of its own: a notable or a keystone. */
+export const isLargeNode = ({ type, isAscendancy }: TreeNode) =>
+  !isAscendancy && (type === NOTABLE || type === KEYSTONE)
 
 export interface TreeNode {
   id: number

@@ -1,9 +1,9 @@
 import { colourOf, type Spend } from '@/domain/game'
 import {
+  CLASS_START,
   isHeld,
   NOTABLE,
   setOfColour,
-  SOCKET,
   standingOf,
   type Standings,
   type TreeLink,
@@ -24,6 +24,8 @@ export interface Reach {
 }
 
 const isNormal = (node: TreeNode) => node.isReal && !node.isAscendancy
+/** Where a way can begin: a node you have, or the start of your class when you have none next to it. */
+const isBeginning = (node: TreeNode) => isNormal(node) || node.type === CLASS_START
 /** Red and green points can't take keystones and sockets. */
 const takesColour = (node: TreeNode) => isNormal(node) && node.type <= NOTABLE
 
@@ -49,9 +51,9 @@ export function reachOf(model: TreeModel, standings: Standings, spend: Spend): R
   }
   const set = setOfColour(colourOf(spend))
   // Normal points can't continue from a red or green node.
-  const normal = walk((node, own) => isNormal(node) && !own, isNormal)
+  const normal = walk((node, own) => isBeginning(node) && !own, isNormal)
   const coloured = set
-    ? walk((node, own) => isNormal(node) && (!own || own === set), takesColour)
+    ? walk((node, own) => isBeginning(node) && (!own || own === set), takesColour)
     : normal
   const ascendancy = walk(
     (node) => node.isAscendancy,
@@ -82,15 +84,4 @@ export function wayTo(reach: Reach, node: TreeNode) {
 export function paysWith({ spend }: Pick<Reach, 'spend'>, node: TreeNode): Spend {
   if (node.isAscendancy) return 'ascendancy'
   return takesColour(node) && spend !== 'ascendancy' ? spend : 'normal'
-}
-
-export function socketsWithin(model: TreeModel, standings: Standings, reach: Reach, most: number) {
-  return [...model.nodes.values()]
-    .filter((node) => node.type === SOCKET && !node.isAscendancy)
-    .filter((node) => !isHeld(standingOf(standings, node)))
-    .flatMap((node) => {
-      const points = pointsTo(reach, node)
-      return points && points <= most ? [{ node, points }] : []
-    })
-    .toSorted((a, b) => a.points - b.points)
 }

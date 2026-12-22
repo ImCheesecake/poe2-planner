@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { useBuild } from '@/build/build'
 import { isTake } from '@/domain/tests'
+import { useLit } from '@/stores/lit'
 import { point, unpoint, usePointed } from '@/stores/pointed'
 import type { Scene } from './draw'
 import type { TreeNode } from './model'
@@ -24,17 +25,19 @@ function useScene(): Scene | null {
   const { state } = useTree()
   const { me, tests } = useBuild()
   const pointedId = usePointed(({ pointed }) => pointed?.node)
+  const lit = useLit(({ nodes }) => nodes)
   const { icons, frames, stone, face } = useTreePictures(state?.model, me.ascendancy || me.class)
   return useMemo(() => {
     if (!state) return null
     const { nodes } = state.model
     return {
       ...state,
+      hits: lit ? new Set(lit.flatMap((id) => nodes.get(id) ?? [])) : state.hits,
       pointed: pointedId === undefined ? undefined : nodes.get(pointedId),
       named: tests.filter(isTake).flatMap(({ change }) => nodes.get(change.id) ?? []),
       pictures: { icons, frames, stone, face },
     }
-  }, [state, tests, pointedId, icons, frames, stone, face])
+  }, [state, tests, pointedId, lit, icons, frames, stone, face])
 }
 
 export function TreeCanvas() {

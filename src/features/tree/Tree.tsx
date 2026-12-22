@@ -7,7 +7,6 @@ import { count } from '@/domain/words'
 import type { Numbers } from '@/engine/types'
 import { spend, usePage } from '@/stores/page'
 import { TreeCanvas } from './TreeCanvas'
-import { TreeSearch } from './TreeSearch'
 import { useTree } from './tree-context'
 
 const COLOURS: Record<Spend, string> = {
@@ -26,14 +25,13 @@ function sayPoints(kind: Spend, numbers?: Numbers) {
     : `${used} ${kind}`
 }
 
-export function Tree({ className }: { className?: string }) {
+export function Tree() {
   return (
     <section
       aria-label="Passive tree"
-      className={`@container relative overflow-hidden panel bg-tree p-0! max-lg:h-140 max-md:h-115 ${className}`}
+      className="@container relative overflow-hidden panel bg-tree p-0! max-xl:h-140 max-md:h-115"
     >
       <TreeCanvas />
-      <TreeSearch />
       <SpendButtons />
       <MoveButtons />
     </section>
@@ -41,11 +39,13 @@ export function Tree({ className }: { className?: string }) {
 }
 
 function SpendButtons() {
-  const { numbers } = useBuild()
+  const { me, numbers } = useBuild()
   const { mapRef } = useTree()
   const value = usePage((page) => page.spend)
   const sets = numbers?.sets ?? 2
-  const choices = SPENDS.filter((kind) => (POINTS[kind].set ?? 0) <= sets).map((kind) => {
+  const choices = SPENDS.filter(
+    (kind) => (POINTS[kind].set ?? 0) <= sets && (kind !== 'ascendancy' || me.ascendancy)
+  ).map((kind) => {
     const { set } = POINTS[kind]
     return {
       value: kind,

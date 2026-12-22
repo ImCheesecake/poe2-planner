@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TreeAnswer } from '@/engine/types'
-import { KEYSTONE, NOTABLE, SMALL, standingsOf, treeModel } from './model'
+import { CLASS_START, KEYSTONE, NOTABLE, SMALL, standingsOf, treeModel } from './model'
 import { paysWith, pointsTo, reachOf, wayTo } from './reach'
 
 /**
@@ -41,6 +41,18 @@ describe('reachOf', () => {
     const reach = reachOf(model, standings, 'normal')
     expect(pointsTo(reach, node(3))).toBe(2)
     expect(wayTo(reach, node(3)).map((step) => step.node.id)).toEqual([3, 2])
+  })
+  it('begins at the start of the class when no node is taken', () => {
+    const nodes = answer.nodes.map((entry) =>
+      entry[0] === 1 ? ([1, 0, 0, CLASS_START, ...entry.slice(4)] as typeof entry) : entry
+    )
+    const fresh = treeModel({ ...answer, nodes, taken: { 1: 0 } })
+    const reach = reachOf(
+      fresh,
+      standingsOf(fresh, { added: [], removed: [], colours: {} }),
+      'normal'
+    )
+    expect(pointsTo(reach, fresh.nodes.get(3)!)).toBe(2)
   })
   it("doesn't let normal points continue from a red node", () => {
     expect(pointsTo(reachOf(model, standings, 'normal'), node(6))).toBeUndefined()

@@ -89,7 +89,7 @@ export function drawTree(canvas: HTMLCanvasElement, scene: Scene | null, view: V
     if (!face) return
     const size = 1500 * scale
     context.globalAlpha = 0.8
-    for (const [x, y] of [[0, 0] as const, model.art])
+    for (const [x, y] of [[0, 0] as const, ...(model.art ? [model.art] : [])])
       context.drawImage(
         face,
         transform.applyX(x) - size / 2,
