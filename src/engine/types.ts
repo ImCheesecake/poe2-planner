@@ -1,4 +1,5 @@
 import type { NumberInfo, Per, Sidebar, SkillNumbers, SkillPart, Values } from '@/domain/numbers'
+import type { BaseItem, ItemQuestion, ItemStat, MeasuredItem, Unique } from './item-answers'
 
 /** The questions PoB2 answers, and its answers. engine/trial.lua has a function for each one. */
 
@@ -206,65 +207,10 @@ export interface SkillOption extends Moves {
   /** The weapon set PoB2 counts with when it takes the place of the skill a list is about. */
   set?: number
 }
-interface Wearable {
-  level: number
-  tooHigh?: boolean
-  short?: Shortage[]
-  stops?: { slot: string; name: string }[]
-}
-export interface Unique extends Wearable, Moves {
-  name: string
-  base: string
-  raw: string
-  lines: string[]
-  unread: string[]
-  version?: { names: string[]; count: number }
-}
-export interface BaseItem extends Moves {
-  name: string
-  level: number
-  raw: string
-  stats: Values
-  text?: string[]
-  when?: string
-  /** Only for jewels: the bases it can be on, the stat, and what that does without the points to the socket. */
-  on?: string[]
-  add?: string[]
-  alone?: Values
-}
-export interface ItemLine extends Moves {
-  text: string
-  off: boolean
-  unread: boolean
-  needed?: Shortage[]
-  /** Which of the stats you added this is, counted from one. */
-  added?: number
-}
-export interface MeasuredItem extends Wearable, Moves {
-  name: string
-  base?: string
-  on: string
-  type: string
-  rarity: string
-  slot: string
-  instead?: string
-  points?: number
-  lines: ItemLine[]
-  choices: ({ slot: string; worn?: string; points?: number } & Moves)[]
-  short: Shortage[]
-}
-export interface ItemStat extends Moves {
-  text: string
-  level: number
-  off: number[]
-  add: string[]
-}
 export interface NodeWorth extends Moves {
   points: number
   blocked?: boolean
 }
-
-type ItemQuestion = { slot?: string; text?: string; off?: number[]; add?: string[] }
 
 export interface Operations {
   me: [object, Me]

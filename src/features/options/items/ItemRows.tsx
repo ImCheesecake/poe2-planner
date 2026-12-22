@@ -1,6 +1,7 @@
 import { useBuild, useChangeTests } from '@/build/build'
 import { itemIn, without } from '@/domain/tests'
-import type { BaseItem, MeasuredItem, Rarity, Unique } from '@/engine/types'
+import type { BaseItem, MeasuredItem, Unique } from '@/engine/item-answers'
+import type { Rarity } from '@/engine/types'
 import { TextCard } from '@/features/card/Card'
 import { useTestItem } from '@/features/gear/useItemTests'
 import { OptionRow } from '../list/OptionRow'
