@@ -172,6 +172,7 @@ function SkillGroups(props: SkillGroupsProps) {
         skill={skill}
         isTested={skill.name === tested}
         isInColumn={hasColumn && skill.diff?.[damage] !== undefined}
+        own={onto ? prefixOf(onto) : `${skill.name}|`}
         listSet={listSet}
         onPick={() => (skill.name === tested ? onStop() : onTest(skill))}
       />

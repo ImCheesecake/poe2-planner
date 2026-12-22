@@ -42,6 +42,8 @@ interface SkillOptionRowProps {
   isInColumn?: boolean
   /** The weapon set the list counts with. */
   listSet?: number
+  /** How its own numbers start: they need no name in its row. */
+  own?: string
   onPick: () => void
 }
 export function SkillOptionRow({
@@ -49,6 +51,7 @@ export function SkillOptionRow({
   isTested,
   isInColumn = false,
   listSet,
+  own,
   onPick,
 }: SkillOptionRowProps) {
   const { numbers, setup } = useBuild()
@@ -58,6 +61,7 @@ export function SkillOptionRow({
       name={name}
       picture={<GemPicture name={name} className="size-8.5" />}
       moves={skill}
+      own={own}
       state={isTested ? 'tested' : undefined}
       side={isTested ? 'Testing' : `Level ${level}`}
       warn={warningFor(skill, { now: numbers?.now, listSet, chosen: setup.set })}
