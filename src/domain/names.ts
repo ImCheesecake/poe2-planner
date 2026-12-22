@@ -1,4 +1,4 @@
-import { isSamePart, parseId, type NumberInfo, type Sidebar, type SkillNumbers } from './numbers'
+import { isSamePart, parseId, type NumberInfo, type PartNames, type Sidebar } from './numbers'
 import { lowerFirst, upperFirst } from './words'
 
 /** PoB2 writes names in title case. Words with more capitals, like DPS and AoE, stay as they are. */
@@ -29,11 +29,11 @@ export interface Names {
 }
 
 /** A part is named after its stat set, like "explosion", which PoB2 can call like its skill, or another skill of the group. */
-export const groupName = ({ skill, partName }: Pick<SkillNumbers, 'skill' | 'partName'>) =>
+export const groupName = ({ skill, partName }: Pick<PartNames, 'skill' | 'partName'>) =>
   partName && partName.toLowerCase() !== skill.toLowerCase() ? `${skill}, ${partName}` : skill
 
 /** The names of every number, from PoB2's catalogue and what its sidebar says about each skill and the character. */
-export function namesFrom(catalogue: NumberInfo[], skills: SkillNumbers[], you?: Sidebar): Names {
+export function namesFrom(catalogue: NumberInfo[], skills: PartNames[], you?: Sidebar): Names {
   const byKey = new Map(catalogue.map((info) => [info.key, info]))
   const infoOf = (id: string) => byKey.get(parseId(id).key)
   const nameOf = (id: string): Named => {

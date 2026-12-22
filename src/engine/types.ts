@@ -1,4 +1,12 @@
-import type { NumberInfo, Per, Sidebar, SkillNumbers, SkillPart, Values } from '@/domain/numbers'
+import type {
+  NumberInfo,
+  PartNames,
+  Per,
+  Sidebar,
+  SkillNumbers,
+  SkillPart,
+  Values,
+} from '@/domain/numbers'
 import type { BaseItem, ItemQuestion, ItemStat, MeasuredItem, Unique } from './item-answers'
 
 /** The questions PoB2 answers, and its answers. engine/trial.lua has a function for each one. */
@@ -152,6 +160,8 @@ export interface Numbers {
   charms: number
   /** The numbers are about one minion of the skill. */
   minion?: boolean
+  /** How the part the numbers are about names them, before every part is measured. */
+  main?: PartNames
   /** Nothing here does damage, so it isn't PoB2 that misses a number. */
   missing?: boolean
   changes: Measurement[]

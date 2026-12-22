@@ -25,6 +25,9 @@ const NOBODY: Me = {
   ticked: [],
 }
 
+/** Until every part of every skill is measured, the main one is named from the numbers. */
+const partsNamed = (numbers?: Numbers) => (numbers?.main ? [numbers.main] : [])
+
 /** Numbers measured without a skill that takes the place of yours are named after it, so rows line up. */
 function followMain(numbers: Numbers | undefined, from: string, to: string): Numbers | undefined {
   if (!numbers || from === to) return numbers
@@ -88,7 +91,11 @@ export function BuildProvider({
       start: follow(startingNumbers(me, numbers.data)),
       extra: follow(plan.extra),
       hidden: follow(plan.hidden ?? []),
-      names: namesFrom(me.numbers, skills.data?.skills ?? [], skills.data?.you),
+      names: namesFrom(
+        me.numbers,
+        skills.data?.skills ?? partsNamed(numbers.data),
+        skills.data?.you
+      ),
       skills: skills.data?.skills,
       you: skills.data?.you,
       numbers: followMain(numbers.data, setup.skill, main),

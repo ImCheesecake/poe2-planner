@@ -43,12 +43,16 @@ export interface Sidebar {
   shown: string[]
   names: Record<string, string>
 }
-/** A part of a skill as PoB2 measures it. */
-export interface SkillNumbers extends SkillPart, Sidebar {
+/** How a part of a skill names its numbers: after its stat set, its damage as a hit or a second, and as its sidebar does. */
+export interface PartNames extends SkillPart {
   partName?: string
   per: Per
   /** Its damage is what one of its minions does, as PoB2 counts a skill that only brings minions. */
   minion?: boolean
+  names: Record<string, string>
+}
+/** A part of a skill as PoB2 measures it. */
+export interface SkillNumbers extends PartNames, Sidebar {
   now: Values
 }
 

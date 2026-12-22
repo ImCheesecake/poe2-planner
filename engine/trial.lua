@@ -655,6 +655,16 @@ local function partsWithDamage()
 	return #found > 1 and found or nil
 end
 
+-- How the page names the numbers of a part of a skill: by its stat set, its damage as a hit or a second, and the names that
+-- differ for it, like Cast Rate for a spell. With what PoB2's sidebar shows of it.
+local function namedPart(name, part, partName, output)
+	local flags = flagsOf(name)
+	local sidebar = numbers.sidebar(output, name .. "|" .. part .. "|", flags)
+	local named = numbers.namesFor(flags)
+	for key, text in pairs(sidebar.names) do named[key] = text end
+	return { skill = name, part = part, partName = partName, per = perOf(output), minion = isOfMinion(output) or nil, names = named }, sidebar.shown
+end
+
 -- Everything before and after the changes, and what each change is worth on its own.
 function OPS.try()
 	-- An item or a skill can change which skills you have and which weapons they work with, so everything is measured
@@ -708,6 +718,11 @@ function OPS.try()
 		result.groups[index] = { name = name, supports = supports, hits = hits, level = gem and gem.level, new = not startGroups[name] or nil, spare = findSkill(name) ~= index or nil }
 	end
 	result.parts = partsWithDamage()
+	-- Measuring every part takes long, and until then the page names the main one from here.
+	local _, group = findSkill(skill)
+	local part = partOf(skill)
+	local parts = group and gems.partsOf(group) or {}
+	if parts[part] and not current.skillIsMissing then result.main = namedPart(skill, part, parts[part].name, current) end
 	local start = toSet(startTree.hashList)
 	result.colours, result.points, result.sockets = {}, points.count(), {}
 	for id, node in pairs(spec.allocNodes) do
@@ -724,8 +739,8 @@ function OPS.try()
 	return result
 end
 
--- Every part of every skill with its numbers, under the names that differ for it, like Cast Rate for a spell. Each is measured
--- as the main skill, with the same tests.
+-- Every part of every skill with its numbers, under the names that differ for it. Each is measured as the main skill, with
+-- the same tests.
 function OPS.numbers()
 	local found = {}
 	for index, group in ipairs(build.skillsTab.socketGroupList) do
@@ -741,11 +756,9 @@ function OPS.numbers()
 				for id, value in pairs(numbers.read(output, prefix, damageOf(output), damageFrom(output))) do
 					if id:find("|", 1, true) then now[id] = value end
 				end
-				local flags = flagsOf(name)
-				local sidebar = numbers.sidebar(output, prefix, flags)
-				local named = numbers.namesFor(flags)
-				for key, text in pairs(sidebar.names) do named[key] = text end
-				found[#found + 1] = { skill = name, part = part, partName = parts[part].name, per = perOf(output), minion = isOfMinion(output) or nil, names = named, now = now, shown = sidebar.shown }
+				local entry, shown = namedPart(name, part, parts[part].name, output)
+				entry.now, entry.shown = now, shown
+				found[#found + 1] = entry
 			end
 			gems.choosePart(group, before)
 		end
