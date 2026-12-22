@@ -39,7 +39,7 @@ function withoutShares(ids: string[], first: string[], names: Names, diff: Recor
  * of a part of a skill it says nothing about, and nothing was asked about, it is every number of the Calcs tab that moved.
  * When it says nothing at all, it is every number that moved.
  */
-export function movesOf({ diff = {}, shown = [] }: Moves, first: string[], names: Names) {
+function worthSaying({ diff = {}, shown = [] }: Moves, first: string[], names: Names) {
   const derived = Object.keys(diff).filter((id) => names.infoOf(id)?.derived)
   const found = [...new Set([...first, ...derived, ...shown])].filter(moved(names, diff))
   const said = new Set([...found, ...first].map(partOf))
@@ -47,16 +47,19 @@ export function movesOf({ diff = {}, shown = [] }: Moves, first: string[], names
     .filter((id) => !found.includes(id) && (!found.length || (partOf(id) && !said.has(partOf(id)))))
     .filter(moved(names, diff))
     .toSorted(names.byCatalogue)
-  const ids = [...found, ...rest].filter((id) => !movedAsAsked(diff, first)(id))
-  return withoutShares(ids, first, names, diff)
+  return withoutShares([...found, ...rest], first, names, diff)
 }
+
+/** What a change says next to the ones asked for: the numbers worth saying, less those that moved as one of them. */
+export const movesOf = (moves: Moves, first: string[], names: Names) =>
+  worthSaying(moves, first, names).filter((id) => !movedAsAsked(moves.diff ?? {}, first)(id))
 
 /**
  * The numbers more than half of the rows that move anything move, besides these, in the order of PoB2's catalogue. Each
- * row says them as it does under these columns.
+ * row says them as it does under these columns, also where one moved as much as a column: it is worth a column of its own.
  */
 export function commonMoves(rows: Moves[], besides: string[], names: Names) {
-  const moving = rows.map((row) => movesOf(row, besides, names)).filter((ids) => ids.length)
+  const moving = rows.map((row) => worthSaying(row, besides, names)).filter((ids) => ids.length)
   const counts = new Map<string, number>()
   for (const ids of moving)
     for (const id of ids) if (!besides.includes(id)) counts.set(id, (counts.get(id) ?? 0) + 1)

@@ -150,6 +150,20 @@ describe('commonMoves', () => {
     ])
   })
 
+  it('counts a number for a column also in rows where it moved as much as one', () => {
+    const shown = ['Spear Throw|1|AverageHit']
+    const moved: [number, number][] = [
+      [10, 10],
+      [5, 5],
+      [4, 2],
+    ]
+    const rows = moved.map(([damage, average]) => ({
+      diff: { 'Spear Throw|1|damage': damage, 'Spear Throw|1|AverageHit': average },
+      shown,
+    }))
+    expect(commonMoves(rows, ['Spear Throw|1|damage'], names)).toEqual(['Spear Throw|1|AverageHit'])
+  })
+
   it('counts no Calcs numbers of a part with a column, also where its damage barely moved', () => {
     const diff = {
       'Sword Slash|1|damage': 50,
