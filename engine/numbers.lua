@@ -105,13 +105,15 @@ end
 
 -- Ours. A buildup bar fills with each hit; a monster's bar holds for 8 seconds before it drains (Data/Misc.lua).
 local BARS = { { "Pin", "Pin" }, { "HeavyStun", "Heavy stun" }, { "Freeze", "Freeze" }, { "Electrocute", "Electrocute" } }
--- Seconds. A bar that takes longer to fill, before and after a change, says nothing about a fight.
+-- Seconds. A bar that takes longer to fill, or a seal longer to come, before and after a change, says nothing about a fight.
 local BAR_REACH = 60
 for _, bar in ipairs(BARS) do
 	-- Without buildup the bar never fills, which is no time to compare with: never is set.
 	local about = add(bar[1] .. "BarTime", { section = "Non-Damaging Ailments", of = "skill", digits = 2, unit = "s", better = "down", derived = true, never = true, reach = BAR_REACH, bar = bar[2] })
 	label(about, { label = bar[2] .. " bar fills in" })
 end
+-- Seals come only with a support like Unleash. Without one no seal comes, which is no time to compare with, as for a bar.
+for _, key in ipairs({ "SealCooldown", "TimeMaxSeals" }) do names[key].never, names[key].reach = true, BAR_REACH end
 -- What a flask gives back, worked out in flasks.lua the way PoB2's item card does.
 for _, kind in ipairs({ "Life", "Mana" }) do
 	local function flask(key, name, about)
