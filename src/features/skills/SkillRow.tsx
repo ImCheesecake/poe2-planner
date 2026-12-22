@@ -34,12 +34,15 @@ export function SkillRow(props: SkillRowProps) {
         {...(card && pointing({ card }))}
       >
         <GemPicture name={name} className="size-10 rounded-[5px] ring-1 ring-brass ring-inset" />
-        <span className={cn('text-lg leading-tight', isTested && 'text-testing')}>{name}</span>
-        {brings.map((gem) => (
-          <span key={gem} role="img" aria-label={gem} title={gem}>
-            <GemPicture name={gem} className="size-6" />
-          </span>
-        ))}
+        <span className="min-w-0 leading-tight">
+          <span className={cn('text-lg leading-tight', isTested && 'text-testing')}>{name}</span>
+          {brings.map((gem) => (
+            <span key={gem} className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <GemPicture name={gem} className="size-5" />
+              {gem}
+            </span>
+          ))}
+        </span>
         {name === main && !isGone && <Badge variant="outline">Main skill</Badge>}
         <span className="ml-auto text-right text-sm text-muted-foreground">{side}</span>
       </button>
