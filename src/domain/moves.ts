@@ -13,6 +13,18 @@ const partOf = (id: string) => {
   return skill ? prefixOf(skill) + (minion ? 'minion:' : '') : ''
 }
 
+/** A share of a pool that stays the same says what its amount says, so one of them goes: the one not asked for. */
+function withoutShares(ids: string[], first: string[], names: Names, diff: Record<string, number>) {
+  const gone = new Set<string>()
+  for (const id of ids) {
+    const share = names.infoOf(id)?.share
+    if (!share || !ids.includes(share.of) || moved(names, diff)(share.pool)) continue
+    if (first.includes(id) && first.includes(share.of)) continue
+    gone.add(first.includes(id) ? share.of : id)
+  }
+  return ids.filter((id) => !gone.has(id))
+}
+
 /**
  * The numbers a change moves that are worth saying, in order: the ones asked for, the ones worked out here, then the ones
  * PoB2's own tooltip would show. Each once. PoB2's tooltip has nothing about some skills, like the life a remnant gives:
@@ -27,7 +39,7 @@ export function movesOf({ diff = {}, shown = [] }: Moves, first: string[], names
     .filter((id) => !found.includes(id) && (!found.length || (partOf(id) && !said.has(partOf(id)))))
     .filter(moved(names, diff))
     .toSorted(names.byCatalogue)
-  return [...found, ...rest]
+  return withoutShares([...found, ...rest], first, names, diff)
 }
 
 /**

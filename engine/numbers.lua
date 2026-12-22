@@ -95,10 +95,12 @@ for _, block in ipairs(LoadModule("Modules/CalcSections")) do
 	end
 end
 
--- A share of a pool sits with the number it is a share of.
+-- A share of a pool sits with the number it is a share of. Unreserved spirit in % is that amount of the pool.
 for _, key in ipairs(order) do
 	local twin = names[(key:gsub("Percent", ""))]
 	if not names[key].section and twin and twin ~= names[key] then names[key].section = twin.section end
+	local pool = key:match("^(%a-)UnreservedPercent$")
+	if pool and twin and names[pool] then names[key].share = { of = (key:gsub("Percent", "")), pool = pool } end
 end
 
 -- Ours. A buildup bar fills with each hit; a monster's bar holds for 8 seconds before it drains (Data/Misc.lua).
@@ -280,7 +282,7 @@ function numbers.catalogue()
 		local about, name = names[key], numbers.nameFor(key, {})
 		local section = about.section and about.section:gsub('"', "")
 		if uses[name] > 1 and section and section ~= name then name = name .. ", " .. section end
-		list[index] = { key = key, name = name, section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar }
+		list[index] = { key = key, name = name, section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar, share = about.share }
 	end
 	return list
 end

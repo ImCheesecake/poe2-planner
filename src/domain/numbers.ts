@@ -30,6 +30,8 @@ export interface NumberInfo {
   reach?: number
   /** The bar a time is about, like Freeze. */
   bar?: string
+  /** A share of a pool, like unreserved spirit in %: the number it is a share of, and the pool. */
+  share?: { of: string; pool: string }
 }
 
 export interface SkillPart {

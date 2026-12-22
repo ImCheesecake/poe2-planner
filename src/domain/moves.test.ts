@@ -34,10 +34,43 @@ const catalogue: NumberInfo[] = [
     unit: '%',
     scale: 'pc',
   },
+  { key: 'Spirit', name: 'Spirit', section: 'Spirit', of: 'you', digits: 0, sidebar: true },
+  { key: 'SpiritUnreserved', name: 'Unreserved Spirit', section: 'Spirit', of: 'you', digits: 0 },
+  {
+    key: 'SpiritUnreservedPercent',
+    name: 'Unreserved Spirit as % of spirit',
+    section: 'Spirit',
+    of: 'you',
+    digits: 0,
+    unit: '%',
+    share: { of: 'SpiritUnreserved', pool: 'Spirit' },
+  },
 ]
 const names = namesFrom(catalogue, [])
 
 describe('movesOf', () => {
+  const reserves = { SpiritUnreserved: -30, SpiritUnreservedPercent: -23 }
+  const shown = ['SpiritUnreserved', 'SpiritUnreservedPercent']
+
+  it('says a share of a pool that stays the same once, as the amount', () => {
+    expect(movesOf({ diff: reserves, shown }, [], names)).toEqual(['SpiritUnreserved'])
+  })
+
+  it('says a share as well when the pool moves', () => {
+    const diff = { ...reserves, Spirit: 30, SpiritUnreservedPercent: 1 }
+    expect(movesOf({ diff, shown: [...shown, 'Spirit'] }, [], names)).toEqual([
+      'SpiritUnreserved',
+      'SpiritUnreservedPercent',
+      'Spirit',
+    ])
+  })
+
+  it('keeps the share that was asked for and leaves out the amount', () => {
+    expect(movesOf({ diff: reserves, shown }, ['SpiritUnreservedPercent'], names)).toEqual([
+      'SpiritUnreservedPercent',
+    ])
+  })
+
   it('says what the tooltip shows, and no more of a skill it says something about', () => {
     const diff = {
       'Exsanguinate|1|damage': 100,
