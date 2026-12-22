@@ -21,7 +21,10 @@ export const sayNotCounted = (lines: number) => (lines ? `${count(lines, 'line')
 
 export type Matches = (text: string) => boolean
 
-const OTHER_FORMS: Record<string, string> = { freeze: '(freez|frozen)' }
+const OTHER_FORMS: Record<string, string> = {
+  freeze: '(freez|frozen)',
+  es: '(es|energy shield)',
+}
 /** Finds words that start with what was typed. Nothing for less than two letters. */
 export function search(typed: string): Matches | null {
   const word = typed.trim().toLowerCase()

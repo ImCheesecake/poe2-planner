@@ -11,6 +11,9 @@ function numbers.plain(text)
 end
 local plain = numbers.plain
 
+local writeOut = dofile(os.getenv("POE2_LUA") .. "/wording.lua")
+local function named(text) return writeOut(plain(text)) end
+
 local names, order = {}, {}
 local function add(key, about)
 	if not names[key] then
@@ -30,7 +33,7 @@ end
 
 -- A name can depend on the skill, like Cast Rate for a spell and Attack Rate for an attack.
 local function label(about, entry)
-	about.labels[#about.labels + 1] = { text = plain(entry.label), flag = entry.flag, notFlag = entry.notFlag }
+	about.labels[#about.labels + 1] = { text = named(entry.label), flag = entry.flag, notFlag = entry.notFlag }
 end
 
 -- Ours, first in its group: what a skill does, as the page counts it.
@@ -38,6 +41,9 @@ label(add("damage", { section = "Skill Hit Damage", of = "skill", digits = 0, be
 
 -- The colours of the sidebar that name an element.
 local TONES = { [colorCodes.FIRE] = "fire", [colorCodes.COLD] = "cold", [colorCodes.LIGHTNING] = "lightning", [colorCodes.CHAOS] = "chaos" }
+
+-- PoB2 writes a chance to block with three.
+local MOST_DIGITS = 2
 
 -- The sidebar is what PoB2 compares items and nodes with, and the only place that says which way is better. Its numbers
 -- are the ones a change shows first. Its first block, up to the first empty row, is about the skill.
@@ -48,7 +54,7 @@ for _, list in ipairs({ display.displayStats, display.minionDisplayStats }) do
 		if entry.stat and entry.label and not entry.childStat and not entry.labelStat then
 			local digits, unit = (entry.fmt or "d"):match("^%+?%.?(%d*)[df](.*)$")
 			unit = (unit or ""):gsub("%%%%", "%%")
-			local about = add(entry.stat, { of = entry.stat:find("UsingSkill") and "skill" or of, digits = tonumber(digits) or 0, unit = unit ~= "" and unit or nil, scale = entry.pc and "pc" or entry.mod and "mod" or nil })
+			local about = add(entry.stat, { of = entry.stat:find("UsingSkill") and "skill" or of, digits = math.min(MOST_DIGITS, tonumber(digits) or 0), unit = unit ~= "" and unit or nil, scale = entry.pc and "pc" or entry.mod and "mod" or nil })
 			about.better, about.sidebar = about.better or (entry.lowerIsBetter and "down" or "up"), true
 			about.tone = about.tone or TONES[entry.color or ""]
 			label(about, { label = labelOf(entry), flag = entry.flag, notFlag = entry.notFlag })
@@ -70,7 +76,7 @@ local function fromRow(row, cell, section, column)
 	about.section = about.section or section.label
 	-- The Calcs tab knows whether it is about the skill or about you.
 	about.of = section.of
-	label(about, { label = column and row.label .. ", " .. column or row.label, flag = row.flag, notFlag = row.notFlag })
+	label(about, { label = column and named(row.label) .. ", " .. column or row.label, flag = row.flag, notFlag = row.notFlag })
 end
 
 local function cellsOf(row)
@@ -86,7 +92,7 @@ end
 for _, block in ipairs(LoadModule("Modules/CalcSections")) do
 	local of, heads = block[4] == colorCodes.OFFENCE and "skill" or "you", nil
 	for _, part in ipairs(block[5]) do
-		local section = { label = plain(part.label or ""), of = of }
+		local section = { label = named(part.label or ""), of = of }
 		for _, row in ipairs(part.data or {}) do
 			if type(row) == "table" and type(row.label) == "string" then
 				local isSpread = cellsOf(row) > 1
@@ -95,7 +101,7 @@ for _, block in ipairs(LoadModule("Modules/CalcSections")) do
 				end
 			elseif type(row) == "table" and type(row[1]) == "table" and type(row[1].format) == "string" then
 				heads = {}
-				for index, cell in ipairs(row) do heads[index] = plain(cell.format) end
+				for index, cell in ipairs(row) do heads[index] = named(cell.format) end
 			end
 		end
 	end
@@ -199,7 +205,7 @@ end
 -- With prefix, those of the skill and its minion; without, those of the character. PoB2 names some by what holds, like
 -- Elemental Max Hit when fire, cold and lightning are alike, so the names it shows them by come along.
 function numbers.sidebar(output, prefix, flags)
-	local found, named = {}, {}
+	local found, called = {}, {}
 	for _, shown in ipairs(SHOWN) do
 		local entry = shown.entry
 		local values = output
@@ -211,11 +217,11 @@ function numbers.sidebar(output, prefix, flags)
 			if entry.condFunc then holds = entry.condFunc(value, values) else holds = value ~= 0 end
 			if holds then
 				found[#found + 1] = (prefix or "") .. (shown.minion and "minion:" or "") .. entry.stat
-				if not shown.minion then named[entry.stat] = plain(labelOf(entry)) end
+				if not shown.minion then called[entry.stat] = named(labelOf(entry)) end
 			end
 		end
 	end
-	return { shown = found, names = named }
+	return { shown = found, names = called }
 end
 
 local function aboutId(id) return names[id:match("([^|:]+)$")] end
