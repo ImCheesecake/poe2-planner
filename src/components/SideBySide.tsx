@@ -12,7 +12,7 @@ interface SideBySideProps {
 export const SideBySide = ({ own, children, className }: SideBySideProps) => (
   <div
     className={cn(
-      'grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-2.5 xl:grid-cols-[22.5rem_minmax(0,1fr)] xl:content-stretch',
+      'grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-2.5 xl:grid-cols-[22.5rem_minmax(0,1fr)] xl:content-stretch 2xl:grid-cols-[21rem_minmax(0,1fr)]',
       className
     )}
   >

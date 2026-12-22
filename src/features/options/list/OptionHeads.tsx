@@ -34,7 +34,7 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
     <ListViewContext value={view}>
       <div
         data-columns
-        className="[--cut:--spacing(5)] [--gap:--spacing(1)] [--name:8rem] [--number:3.75rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--pad:--spacing(0.5)] @5xl:[--name:12rem]"
+        className="[--cut:--spacing(5)] [--gap:--spacing(0.5)] [--name:8rem] [--number:3.5rem] [--pad:--spacing(1.5)] [--space:0rem] max-md:[--pad:--spacing(0.5)] @5xl:[--name:12rem]"
         style={style}
       >
         {children}
@@ -99,7 +99,10 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
             {groups.map(({ group, ids }, index) => (
               <Fragment key={ids[0]}>
                 {index > 0 && <span />}
-                <span className="pr-(--cut) pb-0.5" style={{ gridColumn: `span ${ids.length}` }}>
+                <span
+                  className="-ml-(--cut) min-w-0 pr-(--cut) pb-0.5"
+                  style={{ gridColumn: `span ${ids.length}` }}
+                >
                   {group && (
                     <GroupHead isWide={ids.length > 1}>
                       {names.headOf(ids[0]!, isOfOne ? skill : undefined) ?? group}
