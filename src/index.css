@@ -5,6 +5,8 @@
 @import '@fontsource/alegreya-sc/latin-400.css';
 
 @custom-variant dark (&:is(.dark *));
+/* Room for your gear above the tree, and a tree that is still worth looking at. */
+@custom-variant roomy (@media (width >= theme(--breakpoint-xl)) and (height >= 1100px));
 
 @theme {
   --breakpoint-*: initial;

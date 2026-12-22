@@ -12,11 +12,12 @@ import { usePasteItems } from './usePasteAnywhere'
 
 /**
  * Mobile first: one column, your numbers on top and a switch between your build and the list. From lg your build is a
- * column next to them, and on the tree the tree and the list sit side by side. Until xl the tree needs that room.
+ * column next to them. On the tree your gear is next to your numbers where the window is tall and wide enough, and the
+ * tree and the list share the full width under them.
  */
 const LAYOUTS = {
   test: 'lg:grid-cols-[360px_minmax(0,1fr)] lg:[grid-template-areas:"build_table""build_list"] xl:grid-cols-[430px_minmax(0,1fr)]',
-  tree: 'lg:grid-cols-[minmax(0,1fr)_440px] lg:[grid-template-areas:"table_table""map_list"] xl:grid-cols-[430px_minmax(0,1fr)_520px] xl:[grid-template-areas:"build_table_table""build_map_list"] 2xl:grid-cols-[430px_minmax(0,1fr)_640px]',
+  tree: 'lg:grid-cols-2 lg:[grid-template-areas:"table_table""map_list"] roomy:grid-cols-[430px_minmax(0,1fr)_56%] roomy:[grid-template-areas:"build_table_table""map_map_list"]',
 }
 
 export function Work() {
@@ -35,7 +36,7 @@ export function Work() {
     >
       <YourNumbers className="[grid-area:table]" />
       <HalfSwitch />
-      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2.5 [grid-area:build] max-lg:in-data-[half=list]:hidden min-[860px]:max-lg:grid-cols-[430px_minmax(0,1fr)] lg:min-h-0 lg:scrolls lg:max-xl:in-data-[view=tree]:hidden">
+      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2.5 [grid-area:build] max-lg:in-data-[half=list]:hidden min-[860px]:max-lg:grid-cols-[430px_minmax(0,1fr)] lg:min-h-0 lg:scrolls lg:in-data-[view=tree]:hidden roomy:in-data-[view=tree]:grid">
         <Gear />
         <Skills />
         <PastedItems />
