@@ -1159,7 +1159,18 @@ function OPS.others(request)
 		-- In the place of the main skill, PoB2 counts everything with the weapon set the new one is on.
 		local group = isMain and build.skillsTab.socketGroupList[place]
 		local set = group and build.skillsTab:GetSocketGroupWeaponSet(group) or nil
-		local ok, result = pcall(about, gem, { damage = ownDamage(itself), per = perOf(itself), minion = minionDamage(itself), diff = moved(output, current), shown = shownOf(output, current), short = shortages(output, current), set = set })
+		local after = stats(output)
+		local diff = numbers.moved(after, stats(current))
+		if isMain then
+			-- A number the new skill has none of, like the average hit of a trap, is no loss, as in the table once you test it.
+			-- Nor is one hit a difference from what the old one does a second.
+			local prefix = prefixOf(skill)
+			for id in pairs(diff) do
+				if after[id] == nil and id:sub(1, #prefix) == prefix then diff[id] = nil end
+			end
+			if perOf(itself) ~= perOf(current) then diff[prefix .. "damage"] = nil end
+		end
+		local ok, result = pcall(about, gem, { damage = ownDamage(itself), per = perOf(itself), minion = minionDamage(itself), diff = diff, shown = shownOf(output, current), short = shortages(output, current), set = set })
 		skill = main
 		if not ok then error(result, 0) end
 		return result

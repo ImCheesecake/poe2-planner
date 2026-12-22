@@ -11,7 +11,7 @@ import { prefixOf, skillPartsOf } from '@/domain/numbers'
 import type { SkillOption } from '@/engine/types'
 import { useOpenSupports } from '@/features/skills/useOpenSupports'
 import { changePage } from '@/stores/page'
-import { useListView, useOrder } from './list/columns'
+import { useListView, useOrder, useSortBy } from './list/columns'
 import { MeasuredWith } from './list/MeasuredWith'
 import { useSetNote } from './list/set-note'
 import { ListColumns, OptionHeads } from './list/OptionHeads'
@@ -157,14 +157,21 @@ function SkillGroups(props: SkillGroupsProps) {
   const rest = all.answers.flatMap((answer) => answer.rest ?? []).filter(fits)
   const view = useListView(found, { skill: onto ? onto.skill : undefined })
   const order = useOrder(view)
-  const isInColumn = !!onto && view.columns.includes(`${prefixOf(onto)}damage`)
+  const damage = onto && `${prefixOf(onto)}damage`
+  const hasColumn = !!damage && view.columns.includes(damage)
+  // Damage of another kind, like a hit in place of damage a second, has no place in the order of that column.
+  const sortBy = useSortBy(view)
+  const isApart = (skill: SkillOption) =>
+    !!damage && sortBy === damage && skill.diff?.[damage] === undefined
+  const byOrder = (a: SkillOption, b: SkillOption) =>
+    Number(isApart(a)) - Number(isApart(b)) || order(a, b)
   const rowsOf = (skills: SkillOption[]) =>
     skills.map((skill) => (
       <SkillOptionRow
         key={skill.id}
         skill={skill}
         isTested={skill.name === tested}
-        isInColumn={isInColumn}
+        isInColumn={hasColumn && skill.diff?.[damage] !== undefined}
         listSet={listSet}
         onPick={() => (skill.name === tested ? onStop() : onTest(skill))}
       />
@@ -173,7 +180,7 @@ function SkillGroups(props: SkillGroupsProps) {
     <ListColumns view={view}>
       <OptionSearch label="Find a skill or what it does" value={typed} onChange={setTyped} />
       <OptionHeads rows={found} />
-      <OptionGroup title={title}>{rowsOf(found.toSorted(order))}</OptionGroup>
+      <OptionGroup title={title}>{rowsOf(found.toSorted(byOrder))}</OptionGroup>
       {all.isDone && (
         <FoldedGroup title={restTitle} what="skill" isOpen={!!typed}>
           {rowsOf(rest.toSorted((a, b) => a.name.localeCompare(b.name)))}
