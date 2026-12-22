@@ -30,7 +30,7 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
     <ListViewContext value={view}>
       <div
         data-columns
-        className="[--gap:--spacing(2.5)] [--name:8rem] [--number:4rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)] xl:[--name:14rem] xl:[--number:5rem]"
+        className="[--gap:--spacing(2.5)] [--name:8rem] [--number:4rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)] xl:[--number:5rem] @5xl:[--name:14rem]"
         style={style}
       >
         {children}
