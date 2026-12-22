@@ -34,11 +34,7 @@ interface SocketButtonsProps {
 export function SocketButtons({ skill, sockets, open, worth }: SocketButtonsProps) {
   const { picked, names } = useBuild()
   return (
-    <div
-      role="group"
-      aria-label="The socket to change"
-      className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-1.5"
-    >
+    <div role="group" aria-label="The socket to change" className="mb-2 flex flex-wrap gap-1.5">
       {sockets.map(({ key, gem, test }) => {
         const support = worth.find(({ id }) => id === gem?.id)
         const { text, tone } = gem ? worthOf(support, skill, picked, names) : { text: '' }
@@ -49,7 +45,7 @@ export function SocketButtons({ skill, sockets, open, worth }: SocketButtonsProp
             aria-pressed={key === open?.key}
             onClick={() => changePage({ selection: { kind: 'supports', skill, socket: key } })}
             className={cn(
-              'flex min-h-13 items-center gap-2 rounded-md border bg-sunk px-2 py-[5px] text-left hover:border-muted-foreground aria-pressed:border-primary aria-pressed:bg-accent',
+              'flex min-h-13 max-w-68 min-w-38 flex-1 items-center gap-2 rounded-md border bg-sunk px-2 py-[5px] text-left hover:border-muted-foreground aria-pressed:border-primary aria-pressed:bg-accent',
               test && 'border-testing aria-pressed:border-testing'
             )}
             {...(gem && pointing({ card: <SupportCard skill={skill} {...gem} /> }))}

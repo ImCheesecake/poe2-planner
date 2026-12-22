@@ -78,15 +78,10 @@ export function OptionRow(row: OptionRowProps) {
       <span
         className={cn(
           'sticky left-0 z-1 col-span-2 items-center self-stretch rounded-l-md bg-inherit',
-          row.isSet ? 'flex gap-(--gap)' : 'grid grid-cols-subgrid'
+          row.isSet ? 'flex gap-2' : 'grid grid-cols-subgrid'
         )}
       >
-        <span
-          className={cn(
-            'flex shrink-0 items-center justify-center',
-            row.isSet && '*:not-first:-ml-3'
-          )}
-        >
+        <span className={cn('flex shrink-0 items-center', row.isSet && '*:not-first:-ml-3')}>
           {row.picture}
         </span>
         <span className="text-[1rem] leading-tight">
@@ -104,14 +99,14 @@ export function OptionRow(row: OptionRowProps) {
         if (!id || !info) return <span key={id ?? index} />
         const value = base?.[id]
         return isYours ? (
-          <span key={id} className="text-right whitespace-nowrap">
+          <span key={id} className="pr-(--cut) text-right whitespace-nowrap">
             {value === undefined ? '' : writeValue(info, value)}
           </span>
         ) : (
           <ChangeText
             key={id}
             change={writeChange(info, moves.diff?.[id])}
-            className="text-right whitespace-nowrap"
+            className="pr-(--cut) text-right whitespace-nowrap"
           />
         )
       })}

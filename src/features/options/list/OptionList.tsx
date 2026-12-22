@@ -78,7 +78,7 @@ export const OptionSearch = ({ label, value, onChange, children }: OptionSearchP
       label={label}
       value={value}
       onChange={onChange}
-      className="w-auto min-w-37.5 flex-1"
+      className="w-auto max-w-80 min-w-37.5 flex-1"
     />
     {children}
   </div>

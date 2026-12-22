@@ -12,16 +12,17 @@ import { useFlipColumn } from './flip-column'
 import { sayFarBars, useFarBars } from './far-bars'
 import { ListViewContext, useShownColumns, type ListView } from './list'
 
-const PICTURE = '2.25rem'
-/** The same columns in every row and in the heads. Too many to fit, and the rows scroll sideways under the names. */
+const PICTURE = '2.75rem'
+const WIDEST_NAME = '22rem'
+/** The same columns in every row and in the heads, next to the names however wide the list is. Too many to fit, and the rows scroll sideways under the names. */
 export function ListColumns({ view, children }: { view: ListView; children: ReactNode }) {
   const { cells, hasPoints } = view
   const numbers = [
     ...(hasPoints ? ['2.75rem'] : []),
-    ...cells.map((id) => (id ? 'var(--number)' : 'var(--space)')),
+    ...cells.map((id) => (id ? 'calc(var(--number) + var(--cut))' : 'var(--space)')),
   ]
   const style = {
-    '--row': [PICTURE, 'minmax(var(--name),1fr)', ...numbers].join(' '),
+    '--row': [PICTURE, `minmax(var(--name),${WIDEST_NAME})`, ...numbers].join(' '),
     '--stuck': `calc(${PICTURE} + var(--gap))`,
     '--below': `calc(100cqw - ${PICTURE} - var(--gap) - 2 * var(--pad))`,
     minWidth: `calc(${[PICTURE, 'var(--name)', ...numbers].join(' + ')} + ${numbers.length + 1} * var(--gap) + 2 * var(--pad))`,
@@ -30,7 +31,7 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
     <ListViewContext value={view}>
       <div
         data-columns
-        className="[--gap:--spacing(2.5)] [--name:8rem] [--number:4rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)] xl:[--number:5rem] @5xl:[--name:14rem]"
+        className="[--cut:--spacing(5)] [--gap:--spacing(1)] [--name:8rem] [--number:3.75rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--pad:--spacing(0.5)] xl:[--number:4.25rem] @5xl:[--name:12rem]"
         style={style}
       >
         {children}
@@ -61,15 +62,15 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
       aria-label={`Sort by ${label}`}
       aria-pressed={id === sortBy}
       onClick={() => changePage({ sortBy: id })}
-      className="min-h-7 tappable text-right leading-tight hover:text-white aria-pressed:text-primary"
+      className="flex tappable items-end justify-end text-right leading-tight hover:text-white aria-pressed:text-primary"
     >
       {name}
     </button>
   )
   return (
     <>
-      <div className="in-view flex flex-wrap items-start gap-x-3 gap-y-1.5 px-1.5 pt-1 pb-2">
-        <p className="flex min-w-60 flex-1 flex-col gap-0.5 text-sm text-muted-foreground">
+      <div className="in-view flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1.5 pt-1 pb-2">
+        <p className="flex min-w-60 flex-col gap-0.5 text-sm text-muted-foreground">
           <span>
             {note} {rows.length > 0 && sayColumns(view)}
           </span>
@@ -77,7 +78,7 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
         </p>
         <ChooseColumns rows={rows} />
       </div>
-      <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-(--gap) border-b bg-card px-(--pad) pb-1 text-sm text-muted-foreground 2xl:-top-3.5">
+      <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-(--gap) border-b bg-card px-(--pad) pb-1 text-sm text-foreground 2xl:-top-3.5">
         <span className={UNDER_NAMES} />
         {hasPoints && <span />}
         {inGroups(columns, names).map(({ ids }, index) => (
@@ -97,17 +98,14 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
           if (!id) return <span key={index} />
           const { name } = names.nameOf(id)
           return (
-            <span
-              key={id}
-              className="group/head relative flex items-end justify-end self-stretch pt-5"
-            >
+            <span key={id} className="relative flex items-end justify-end self-stretch pr-(--cut)">
               {head(id, name, names.sayName(id))}
               <NumberHelp id={id} name={name} />
               <Button
                 variant="ghost"
                 size="icon-xs"
                 aria-label={`Remove the column ${names.sayName(id)}`}
-                className="absolute -top-0.5 -right-1 opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                className="absolute right-0 -bottom-0.5 w-(--cut) text-muted-foreground"
                 onClick={() => flipColumn(id, true)}
               >
                 <XIcon />
