@@ -1,4 +1,4 @@
-import type { OwnSkill, Shortage, WornItem } from '@/engine/types'
+import type { Shortage } from '@/engine/types'
 import { romanOf } from './game'
 
 export const count = (amount: number, what: string) =>
@@ -35,13 +35,6 @@ export function search(typed: string): Matches | null {
   )
   return (text) => pattern.test(text)
 }
-
-export const textOfItem = (item: WornItem) =>
-  [item.name, item.base, ...item.grants, ...item.implicit, ...item.mods, ...item.runeMods].join(
-    '\n'
-  )
-export const textOfSkill = (skill: OwnSkill) =>
-  [skill.name, skill.text, ...skill.gems.map((gem) => gem.name)].join('\n')
 
 export const shortDate = (time: number) =>
   new Date(time).toLocaleString('en-GB', {
