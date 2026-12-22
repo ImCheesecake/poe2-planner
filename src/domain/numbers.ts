@@ -196,10 +196,6 @@ export const subtract = (
 /** One hit is no difference from damage a second, so a change of what PoB2 counts leaves the damage out. */
 export const sameKind = (diff: Values, damage: string, before: Per, after: Per): Values =>
   before === after ? diff : Object.fromEntries(Object.entries(diff).filter(([id]) => id !== damage))
-export const add = (values: Values, diff: Values = {}): Values => ({
-  ...values,
-  ...Object.fromEntries(Object.entries(diff).map(([id, value]) => [id, (values[id] ?? 0) + value])),
-})
 
 /** Best first by one number, by the way PoB2 says is better, or else the biggest. */
 export const byChange =

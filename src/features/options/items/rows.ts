@@ -1,4 +1,3 @@
-import { isJewel } from '@/domain/game'
 import { count, listed, sayNotCounted, sayShortage, sentences } from '@/domain/words'
 import type { Shortage } from '@/engine/types'
 
@@ -16,8 +15,5 @@ export const sayWearable = ({ stops = [], tooHigh, level, short = [] }: Wearable
     short.length > 0 && `${sayShortage(short)}.`,
     unread > 0 && `${sayNotCounted(unread)}.`,
   ])
-
-export const sayPlace = (slot: string, socketName: (slot: string) => string) =>
-  isJewel(slot) ? `Jewel socket by ${socketName(slot)}` : slot
 
 export const sayPoints = (points?: number) => (points ? count(points, 'point') : '')
