@@ -37,8 +37,15 @@ export function SupportOptions({ skill, socket }: SupportOptionsProps) {
   const { tests, picked, numbers, isCurrent } = useBuild()
   const changeTests = useChangeTests()
   const { bare, sockets } = useSockets(skill)
-  const worth = useAnswer('sockets', { on: skill }, { about: skill }).data?.sockets
-  const { data: before } = useAnswer('sockets', { on: skill }, { tests: bare, about: skill })
+  const now = useAnswer('sockets', { on: skill }, { about: skill })
+  const { data: before, error: notBefore } = useAnswer(
+    'sockets',
+    { on: skill },
+    { tests: bare, about: skill }
+  )
+  const worth = now.data?.sockets
+  // Which socket the list opens on comes from these, so without them the list can't start.
+  const failed = (now.error ?? notBefore)?.message
   const first = picked.find((id) => parseId(id).skill?.skill === skill)
   const open =
     sockets?.find(({ key }) => key === socket) ??
@@ -84,7 +91,7 @@ export function SupportOptions({ skill, socket }: SupportOptionsProps) {
       {header}
       <SocketCount skill={skill} sockets={sockets} />
       <SocketButtons skill={skill} sockets={sockets} open={open} worth={worth ?? []} />
-      <SupportLists {...{ skill, sockets, open, bare }} />
+      <SupportLists {...{ skill, sockets, open, bare, failed }} />
     </OptionList>
   )
 }
@@ -94,8 +101,10 @@ interface SupportListsProps {
   sockets: Socket[]
   open?: Socket
   bare: Test[]
+  /** Why the sockets couldn't be measured. */
+  failed?: string
 }
-function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
+function SupportLists({ skill, sockets, open, bare, failed }: SupportListsProps) {
   const build = useBuild()
   const { tests } = build
   const [typed, setTyped] = useState('')
@@ -120,7 +129,7 @@ function SupportLists({ skill, sockets, open, bare }: SupportListsProps) {
     sockets.length,
     { tests: bare, about: skill, lead: by, enabled: all.isDone }
   )
-  const error = all.error ?? sets.error
+  const error = failed ?? all.error ?? sets.error
   const rows: Moves[] = [...listed, ...(sets.answers.at(-1)?.best ?? [])]
   const view = useListView(rows, { skill })
   return (
