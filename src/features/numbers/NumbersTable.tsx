@@ -13,7 +13,15 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { inGroups } from '@/domain/names'
-import { subtract, writeChange, writeValue, type NumberInfo, type Values } from '@/domain/numbers'
+import {
+  sameKind,
+  subtract,
+  writeChange,
+  writeValue,
+  type NumberInfo,
+  type Per,
+  type Values,
+} from '@/domain/numbers'
 import { stop } from '@/domain/tests'
 import type { Numbers } from '@/engine/types'
 import { NumberHelp } from './NumberHelp'
@@ -70,7 +78,19 @@ const NumbersRow = ({ name, columns, cell, end, className }: NumbersRowProps) =>
 export function NumbersTable({ numbers }: { numbers: Numbers }) {
   const { tests, picked, names, isCurrent } = useBuild()
   const changeTests = useChangeTests()
-  const { now, after } = numbers
+  const { now, after, per, prefix } = numbers
+  const damage = `${prefix}damage`
+  const changeOf = (before: Values, kind: Per) =>
+    sameKind(subtract(after, before, names.infoOf), damage, kind, per.after)
+  // The column is named for the damage after your tests, so damage of another kind says what it is.
+  const nowIn = (column: Column) => (
+    <>
+      {valueIn(now)(column)}
+      {column.id === damage && per.now !== per.after && (
+        <span className="block text-sm text-muted-foreground">a {per.now}</span>
+      )}
+    </>
+  )
   const groups = inGroups(
     picked.filter((id) => names.infoOf(id)),
     names
@@ -81,10 +101,10 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
     return {
       test,
       measured,
-      diff: measured?.without && subtract(after, measured.without, names.infoOf),
+      diff: measured?.without && changeOf(measured.without, measured.per ?? per.after),
     }
   })
-  const total = subtract(after, now, names.infoOf)
+  const total = changeOf(now, per.now)
   const span = columns.length + 2
 
   return (
@@ -141,7 +161,7 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        <NumbersRow name="Now" columns={columns} cell={valueIn(now)} />
+        <NumbersRow name="Now" columns={columns} cell={nowIn} />
         {rows.map(({ test, measured, diff }) => (
           <NumbersRow
             key={test.id}

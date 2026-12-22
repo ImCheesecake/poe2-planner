@@ -695,7 +695,7 @@ function OPS.try()
 				rest = calculate({ addNodes = removedSet, removeNodes = addedSet })
 			end
 		end
-		if rest then entry.worth, entry.without = change(current, rest), stats(rest) end
+		if rest then entry.worth, entry.without, entry.per = change(current, rest), stats(rest), perOf(rest) end
 		result.changes[index] = entry
 	end
 	result.groups = {}

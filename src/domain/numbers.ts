@@ -156,6 +156,9 @@ export const subtract = (
       .filter(([id]) => !isDeadCrit(id, after, before))
       .map(([id, value]) => [id, value - (before[id] ?? 0)])
   )
+/** One hit is no difference from damage a second, so a change of what PoB2 counts leaves the damage out. */
+export const sameKind = (diff: Values, damage: string, before: Per, after: Per): Values =>
+  before === after ? diff : Object.fromEntries(Object.entries(diff).filter(([id]) => id !== damage))
 export const add = (values: Values, diff: Values = {}): Values => ({
   ...values,
   ...Object.fromEntries(Object.entries(diff).map(([id, value]) => [id, (values[id] ?? 0) + value])),

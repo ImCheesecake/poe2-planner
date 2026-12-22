@@ -120,6 +120,8 @@ export interface Moves {
 export interface Measurement {
   name: string
   without?: Values
+  /** How PoB2 counts the damage without it. */
+  per?: Per
   error?: string
   waits?: Wait[]
   loses?: string[]
