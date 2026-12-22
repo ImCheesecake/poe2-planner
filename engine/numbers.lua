@@ -60,7 +60,13 @@ end
 local function fromRow(row, cell, section, column)
 	local digits, key, unit = cell.format:match("{(%d+):output:([%w_]+)}([%%sm]?)")
 	if not key then return end
-	local about = add(key, { digits = tonumber(digits), unit = unit ~= "" and unit or nil })
+	-- "x 0.7000" is a factor, which reads as a share: 70%, and -30% for a change.
+	local isFactor = cell.format:find("^x {") ~= nil
+	local about = add(key, {
+		digits = isFactor and math.min(1, math.max(0, tonumber(digits) - 2)) or tonumber(digits),
+		unit = isFactor and "%" or unit ~= "" and unit or nil,
+		scale = isFactor and "pc" or nil,
+	})
 	about.section = about.section or section.label
 	-- The Calcs tab knows whether it is about the skill or about you.
 	about.of = section.of
