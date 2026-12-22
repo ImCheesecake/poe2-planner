@@ -107,9 +107,11 @@ end
 local BARS = { { "Pin", "Pin" }, { "HeavyStun", "Heavy stun" }, { "Freeze", "Freeze" }, { "Electrocute", "Electrocute" } }
 -- Seconds. A bar that takes longer to fill, or a seal longer to come, before and after a change, says nothing about a fight.
 local BAR_REACH = 60
+-- Seconds. What a bar that never fills counts as in a change, so one that stops or starts filling is a difference.
+local FOREVER = 1e9
 for _, bar in ipairs(BARS) do
 	-- Without buildup the bar never fills, which is no time to compare with: never is set.
-	local about = add(bar[1] .. "BarTime", { section = "Non-Damaging Ailments", of = "skill", digits = 2, unit = "s", better = "down", derived = true, never = true, reach = BAR_REACH, bar = bar[2] })
+	local about = add(bar[1] .. "BarTime", { section = "Non-Damaging Ailments", of = "skill", digits = 2, unit = "s", better = "down", derived = true, never = true, reach = BAR_REACH, forever = FOREVER, bar = bar[2] })
 	label(about, { label = bar[2] .. " bar fills in" })
 end
 -- Seals come only with a support like Unleash. Without one no seal comes, which is no time to compare with, as for a bar.
@@ -220,6 +222,12 @@ local function isBeyond(id, value)
 	return about and about.reach and value > about.reach
 end
 
+-- How long a bar takes that a fight can fill, on the way to never, or nothing for another number.
+local function toForever(id, value)
+	local about = aboutId(id)
+	return about and about.forever and value <= about.reach and about.forever - value or nil
+end
+
 -- What a number is worth to a search for the best: more is better, also where PoB2 says less is. A bar counts up to its
 -- reach, and one that never fills as at its reach.
 function numbers.worth(values, id)
@@ -239,22 +247,31 @@ local function partOf(id) return id:match("^(.-|%d+|)") end
 
 -- Only the numbers that moved, as after minus before. A number one side lacks moved from or to nothing, apart from one
 -- that is never without a value. One beyond its reach before and after did not move. A part of a skill that is gone after,
--- like the other part of a skill another one takes the place of, took its numbers along: only its damage says so.
+-- like the other part of a skill another one takes the place of, took its numbers along: only its damage says so. A bar a
+-- fight can fill that stops or starts filling moved to or from forever, unless the part wasn't there before.
 function numbers.moved(after, before)
-	local found, left = {}, {}
+	local found, left, had = {}, {}, {}
 	for id in pairs(after) do
 		local part = partOf(id)
 		if part then left[part] = true end
 	end
+	for id in pairs(before) do
+		local part = partOf(id)
+		if part then had[part] = true end
+	end
 	for id, value in pairs(after) do
 		local old = before[id]
-		if old == nil and isNever(id) then old = value end
+		if old == nil and isNever(id) then
+			local starts = had[partOf(id)] and toForever(id, value)
+			found[id], old = starts and -starts or nil, value
+		end
 		old = old or 0
 		local isFar = isBeyond(id, value) and isBeyond(id, old)
 		if not isFar and math.abs(value - old) > 1e-9 * math.max(1, math.abs(old)) then found[id] = value - old end
 	end
 	for id, old in pairs(before) do
-		if after[id] == nil and old ~= 0 and not isNever(id) then found[id] = -old end
+		if after[id] == nil and isNever(id) then found[id] = toForever(id, old)
+		elseif after[id] == nil and old ~= 0 then found[id] = -old end
 	end
 	for id in pairs(found) do
 		local part = partOf(id)
@@ -284,7 +301,7 @@ function numbers.catalogue()
 		local about, name = names[key], numbers.nameFor(key, {})
 		local section = about.section and about.section:gsub('"', "")
 		if uses[name] > 1 and section and section ~= name then name = name .. ", " .. section end
-		list[index] = { key = key, name = name, section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, bar = about.bar, share = about.share }
+		list[index] = { key = key, name = name, section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, forever = about.forever, bar = about.bar, share = about.share }
 	end
 	return list
 end

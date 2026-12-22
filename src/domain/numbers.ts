@@ -28,6 +28,8 @@ export interface NumberInfo {
   never?: boolean
   /** Beyond this, before and after a change, it says nothing about a fight, like a bar that takes over a minute to fill. */
   reach?: number
+  /** What a bar that never fills counts as in a change, so one that stops or starts filling is a difference. */
+  forever?: number
   /** The bar a time is about, like Freeze. */
   bar?: string
   /** A share of a pool, like unreserved spirit in %: the number it is a share of, and the pool. */
@@ -128,6 +130,11 @@ export interface Change {
 }
 /** A change as it is shown. The text is empty when it rounds to nothing. */
 export function writeChange(info: NumberInfo, value = 0): Change {
+  const { forever } = info
+  if (forever && Math.abs(value) > forever / 2)
+    return value > 0
+      ? { text: 'never', tone: 'worse' }
+      : { text: writeValue(info, value + forever), tone: 'better' }
   const size = Math.abs(scaledChange(info, value))
   if (!/[1-9]/.test(digitsOf(info, size))) return { text: '' }
   const text = (value > 0 ? '+' : '-') + amountOf(info, size)
@@ -143,17 +150,38 @@ const isDeadCrit = (id: string, after: Values, before: Values) => {
   const prefix = /^(.*)CritMultiplier$/.exec(id)?.[1]
   return prefix !== undefined && (!after[`${prefix}CritChance`] || !before[`${prefix}CritChance`])
 }
+const partOf = (id: string) => {
+  const { skill } = parseId(id)
+  return skill && prefixOf(skill)
+}
+/** The bars that fill in one and never in the other, for the parts of skills both have. */
+const barsThatStop = (
+  filled: Values,
+  never: Values,
+  infoOf: ((id: string) => NumberInfo | undefined) | undefined,
+  sign: 1 | -1
+): Values => {
+  const parts = new Set(Object.keys(never).map(partOf))
+  return Object.fromEntries(
+    Object.entries(filled).flatMap(([id, value]) => {
+      const info = infoOf?.(id)
+      const isStop =
+        info?.forever && !(id in never) && !isBeyond(info, value) && parts.has(partOf(id))
+      return isStop ? [[id, sign * (info.forever! - value)]] : []
+    })
+  )
+}
 /**
  * After minus before, as engine/numbers.lua works it out for a change. A number that is gone is no loss of it: the skill or
  * the item went. A new one counts from nothing, apart from one that is never without a value. One beyond its reach before
- * and after did not move.
+ * and after did not move. A bar a fight can fill that stops or starts filling moved to or from forever.
  */
 export const subtract = (
   after: Values,
   before: Values,
   infoOf?: (id: string) => NumberInfo | undefined
-): Values =>
-  Object.fromEntries(
+): Values => ({
+  ...Object.fromEntries(
     Object.entries(after)
       .filter(([id]) => id in before || !infoOf?.(id)?.never)
       .filter(
@@ -161,7 +189,10 @@ export const subtract = (
       )
       .filter(([id]) => !isDeadCrit(id, after, before))
       .map(([id, value]) => [id, value - (before[id] ?? 0)])
-  )
+  ),
+  ...barsThatStop(before, after, infoOf, 1),
+  ...barsThatStop(after, before, infoOf, -1),
+})
 /** One hit is no difference from damage a second, so a change of what PoB2 counts leaves the damage out. */
 export const sameKind = (diff: Values, damage: string, before: Per, after: Per): Values =>
   before === after ? diff : Object.fromEntries(Object.entries(diff).filter(([id]) => id !== damage))

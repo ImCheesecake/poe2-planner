@@ -78,14 +78,35 @@ describe('writeChange', () => {
   })
 })
 
+describe('writeChange of a bar', () => {
+  const bar = info({ better: 'down', digits: 2, unit: 's', forever: 1e9 })
+  it('says never for one that stops filling, and how fast one that starts fills', () => {
+    expect(writeChange(bar, 1e9 - 1.28)).toEqual({ text: 'never', tone: 'worse' })
+    expect(writeChange(bar, 1.28 - 1e9)).toEqual({ text: '1.28 s', tone: 'better' })
+    expect(writeChange(bar, -0.24)).toEqual({ text: '-0.24 s', tone: 'better' })
+  })
+})
+
 const infoOf = (id: string) =>
-  id.endsWith('BarTime') ? info({ never: true, reach: 60 }) : info({})
+  id.endsWith('BarTime') ? info({ never: true, reach: 60, forever: 1e9 }) : info({})
+
+const seals = (id: string) => (id === 'SealCooldown' ? info({ never: true, reach: 60 }) : info({}))
 
 describe('subtract', () => {
-  it("leaves out a number that is new but never without a value, like a bar that didn't fill", () => {
-    expect(subtract({ FreezeBarTime: 1.02, Life: 960 }, { Life: 960 }, infoOf)).toEqual({
-      Life: 0,
-    })
+  it('leaves out a number that is new but never without a value, like the time of a seal', () => {
+    expect(subtract({ SealCooldown: 2, Life: 960 }, { Life: 960 }, seals)).toEqual({ Life: 0 })
+  })
+  it('counts a bar that stops or starts filling as from or to forever', () => {
+    const [bar, damage] = ['Freezing Trap|1|FreezeBarTime', 'Freezing Trap|1|damage']
+    const fills = { [bar]: 1.28, [damage]: 100 }
+    const never = { [damage]: 100 }
+    expect(subtract(never, fills, infoOf)).toEqual({ [bar]: 1e9 - 1.28, [damage]: 0 })
+    expect(subtract(fills, never, infoOf)).toEqual({ [bar]: 1.28 - 1e9, [damage]: 0 })
+  })
+  it('says nothing of a bar no fight fills that stops, or of a part that is gone', () => {
+    const [bar, damage] = ['Freezing Trap|1|FreezeBarTime', 'Freezing Trap|1|damage']
+    expect(subtract({ [damage]: 1 }, { [bar]: 70, [damage]: 1 }, infoOf)).toEqual({ [damage]: 0 })
+    expect(subtract({ Life: 1 }, { [bar]: 2, [damage]: 1, Life: 1 }, infoOf)).toEqual({ Life: 0 })
   })
   it('leaves out a number beyond its reach before and after, like a bar no fight fills', () => {
     const before = { FreezeBarTime: 592097, PinBarTime: 70 }
