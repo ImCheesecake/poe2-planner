@@ -7,7 +7,7 @@ import type { Opens, PobWorker } from './worker'
 /** The numbers of the whole go before every list. */
 const FIRST = 1e9
 /** The table's own questions: its numbers, and the names of every skill's. */
-const OF_THE_TABLE = new Set<Operation>(['try', 'numbers'])
+const OF_THE_TABLE = new Set<Operation>(['try', 'boxes', 'numbers'])
 
 /** Questions from one moment belong together. A later moment is a later round, and goes first. */
 function countRounds() {

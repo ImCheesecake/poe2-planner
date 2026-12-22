@@ -228,6 +228,8 @@ export interface Operations {
   me: [object, Me]
   tree: [object, TreeAnswer]
   try: [Measured, Numbers]
+  /** The numbers each ticked box moves. */
+  boxes: [Measured, { boxes: { name: string; ids: string[] }[] }]
   numbers: [Measured, { skills: SkillNumbers[]; you: Sidebar }]
   sockets: [Measured & { on: string }, { sockets: Support[] }]
   supports: [Measured & InParts & { on: string; out?: string }, { supports: Support[] }]

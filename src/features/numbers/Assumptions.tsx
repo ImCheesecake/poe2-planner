@@ -8,14 +8,16 @@ import { saySituation } from '@/domain/situations'
 import { upperFirst } from '@/domain/words'
 import type { Numbers } from '@/engine/types'
 import { changePlan } from '@/stores/plans'
+import { useBoxesThatCount } from './boxes-that-count'
 
 /** What the numbers are counted against. Every choice is PoB2's own, and each can be changed here. */
 export function Assumptions({ numbers }: { numbers: Numbers }) {
   const { character, me, plan } = useBuild()
+  const boxesThatCount = useBoxesThatCount()
   const change = (next: Parameters<typeof changePlan>[1]) => changePlan(character.id, next)
   const flip = (name: string) => change(flipped({ me, plan, isCode: !character.isImport }, name))
   const switches = [
-    ...numbers.ticked,
+    ...numbers.ticked.filter(({ name }) => boxesThatCount.has(name)),
     ...numbers.counted.map(({ name, on }) => ({ name, on, label: upperFirst(saySituation(name)) })),
   ]
   return (

@@ -680,6 +680,26 @@ local function namedPart(name, part, partName, output)
 	return { skill = name, part = part, partName = partName, per = perOf(output), minion = isOfMinion(output) or nil, names = named }, sidebar.shown
 end
 
+-- The numbers each ticked box moves. PoB2 offers a box when anything in the build names it, like Ignited for a build that
+-- deals no fire damage, so only measuring says whether it does something here.
+function OPS.boxes()
+	local asked, before, moves = state.request, stats(current), {}
+	for _, box in ipairs(TICKED) do
+		local skip, isOff = {}, false
+		for _, name in ipairs(asked.skip or {}) do
+			if name == box.name then isOff = true else skip[#skip + 1] = name end
+		end
+		if not isOff then skip[#skip + 1] = box.name end
+		enter(with(asked, "skip", skip))
+		local ids = {}
+		for id in pairs(numbers.moved(stats(current), before)) do ids[#ids + 1] = id end
+		table.sort(ids)
+		moves[#moves + 1] = { name = box.name, ids = ids }
+	end
+	enter(asked)
+	return { boxes = moves }
+end
+
 -- Everything before and after the changes, and what each change is worth on its own.
 function OPS.try()
 	-- An item or a skill can change which skills you have and which weapons they work with, so everything is measured
