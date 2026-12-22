@@ -62,6 +62,8 @@ export function SkillOptionRow({
       picture={<GemPicture name={name} className="size-8.5" />}
       moves={skill}
       own={own}
+      // Measured against an empty place it does something, which can be what the one it replaces did.
+      ifStill="None of your numbers change."
       state={isTested ? 'tested' : undefined}
       side={isTested ? 'Testing' : `Level ${level}`}
       warn={warningFor(skill, { now: numbers?.now, listSet, chosen: setup.set })}

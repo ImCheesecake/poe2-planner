@@ -23,6 +23,8 @@ export interface OptionRowProps {
   moves?: Moves
   /** How the row's own numbers start, like those of a skill in its own row: they need no name there. */
   own?: string
+  /** What to say when none of the numbers it shows move. */
+  ifStill?: string
   /** Yours shows the numbers it is measured against, as the start the others differ from. */
   state?: 'tested' | 'yours'
   /** A row of several supports, with all their pictures in front. */
@@ -47,7 +49,12 @@ export function OptionRow(row: OptionRowProps) {
   const said = new Set([...columns, ...twins, ...hidden])
   // A part with a column is said, so its other numbers come only as far as PoB2's tooltip shows them.
   const chips = isYours ? [] : movesOf(moves, columns, names).filter((id) => !said.has(id))
-  const hasBelow = chips.length > 0 || !!row.warn || !!row.notes?.length || !!row.text
+  const shows = (id: string | null) => {
+    const info = id && names.infoOf(id)
+    return !!info && !!writeChange(info, moves.diff?.[id]).text
+  }
+  const isStill = !!row.ifStill && !!moves.diff && chips.length === 0 && !cells.some(shows)
+  const hasBelow = chips.length > 0 || isStill || !!row.warn || !!row.notes?.length || !!row.text
   const chipName = (id: string) => {
     if (row.own && id.startsWith(row.own)) return names.nameOf(id).name
     return skill && !isOnePart ? names.sayPart(id, skill) : names.sayName(id, skill)
@@ -120,6 +127,7 @@ export function OptionRow(row: OptionRowProps) {
               })}
             </span>
           )}
+          {isStill && <span>{row.ifStill}</span>}
           {row.warn && <span className="text-worse">{row.warn}</span>}
           {row.notes?.map((note) => (
             <span key={note}>{note}</span>
