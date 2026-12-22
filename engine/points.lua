@@ -7,10 +7,6 @@ local function colourFor(node, colour)
 	return colour or "normal"
 end
 
-function points.takes(node, colour)
-	return colourFor(node, colour) == (colour or "normal")
-end
-
 function points.path(node, colour)
 	return tree.path(node, colourFor(node, colour))
 end
@@ -78,6 +74,16 @@ function points.as(node, path, colour, option, work)
 	for step, mode in pairs(modes) do step.allocMode = mode end
 	if not ok then error(result, 0) end
 	return result
+end
+
+-- The lines of a node PoB2 can't read, so it counts nothing of them.
+function points.unread(node)
+	local lines = {}
+	for index, line in ipairs(node.sd or {}) do
+		local mod = (node.mods or {})[index]
+		if mod and not mod.combined and (not mod.list or mod.extra) then lines[#lines + 1] = line end
+	end
+	return lines[1] and lines or nil
 end
 
 -- Points spent, the way the game counts them: what an item or the ascendancy gives for free is left out.

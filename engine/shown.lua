@@ -1,5 +1,5 @@
 -- What the page shows of a character before anything is measured: gear, skills and the passive tree.
-return function(items, gems, findSkill)
+return function(items, gems, numbering, findSkill)
 	local shown = {}
 	local spec, tab = build.spec, build.itemsTab
 
@@ -102,6 +102,14 @@ return function(items, gems, findSkill)
 		return free
 	end
 
+	-- The words of a gem, like spell and minion, for what on the tree is about it.
+	local function tagsOf(gem)
+		local found = {}
+		for tag in pairs(gem and gem.tags or {}) do found[#found + 1] = tag end
+		table.sort(found)
+		return found
+	end
+
 	-- The skills the player uses come first: the ones without supports are mostly what a weapon brings. The numbers start with
 	-- the skill the build is about in PoB2, or with the one that holds the most gems.
 	local function skillList()
@@ -118,7 +126,7 @@ return function(items, gems, findSkill)
 				for _, gem in ipairs(group.gemList) do
 					if gem ~= entry and gem.gemData then inside[#inside + 1] = { id = gem.gemId, name = gem.gemData.name, support = gems.isSupport(gem) or false } end
 				end
-				list[#list + 1] = { name = name, level = entry.level, text = effect.description or "", gems = inside, free = freeIn(name), place = (#inside > 0 and 0 or 1000) + index }
+				list[#list + 1] = { name = name, level = entry.level, text = effect.description or "", gems = inside, free = freeIn(name), tags = tagsOf(entry.gemData), weapons = entry.gemData and entry.gemData.weaponRequirements, hits = doesDamage(group) or nil, part = numbering.at(name, group, gems.currentPart(group)), place = (#inside > 0 and 0 or 1000) + index }
 				if doesDamage(group) and (isMain or not main or not main.chosen and #inside > main.gems) then main = { name = name, gems = #inside, chosen = isMain, part = gems.currentPart(group) } end
 			end
 		end
@@ -132,7 +140,7 @@ return function(items, gems, findSkill)
 			if not slot.nodeId or spec.allocNodes[slot.nodeId] then worn[slot.slotName] = itemIn(slot) end
 		end
 		local enemy = build.configTab.input.enemyIsBoss or build.configTab:GetDefaultState("enemyIsBoss")
-		return { enemy = enemy, level = build.characterLevel, class = spec.curClassName, ascendancy = spec.curAscendClassName ~= "None" and spec.curAscendClassName or nil, items = worn, skills = list, main = main.name, mainPart = main.part, mainChosen = main.chosen or false, set = tab.activeItemSet.weaponSet }
+		return { enemy = enemy, level = build.characterLevel, class = spec.curClassName, ascendancy = spec.curAscendClassName ~= "None" and spec.curAscendClassName or nil, items = worn, skills = list, main = main.name, set = tab.activeItemSet.weaponSet }
 	end
 
 	local TYPES = { Normal = 0, Notable = 1, Keystone = 2, Socket = 3, AscendClassStart = 4, ClassStart = 5 }

@@ -469,11 +469,12 @@ end
 
 -- The situations where a support gives something, when it gives nothing as things are now. Pass the gain if it is known.
 local function waitsFor(gem, group, list, without, gain)
-	local found = {}
+	local situations, found = gems.situations(gem), {}
+	if not situations[1] then return nil end
 	local function measured(gemList) return withGems(group, gemList) end
 	local always = gain or change(measured(list), measured(without))
 	if always[1] ~= 0 or always[2] ~= 0 then return nil end
-	for _, gain in ipairs(gainsIn(gems.situations(gem), group, list, without)) do
+	for _, gain in ipairs(gainsIn(situations, group, list, without)) do
 		if gain.worth[1] ~= 0 or gain.worth[2] ~= 0 then found[#found + 1] = gain end
 	end
 	table.sort(found, function(a, b) return a.damage > b.damage end)
@@ -499,44 +500,46 @@ local function situationsOn(gem)
 	return found[1] and found or nil
 end
 
--- What the supports you use wait for, on every skill whose numbers are asked for. They are there because they work, so that
--- counts.
-local yours = {}
--- The other skills whose numbers are asked for, each once.
-local function namesOfAlso()
-	local names, seen = {}, { [skill] = true }
-	for _, each in ipairs(also) do
-		if not seen[each.skill] then seen[each.skill], names[#names + 1] = true, each.skill end
+-- What the supports of a skill wait for, each measured with that skill as the main one. Kept once all of it is known, as the
+-- page can stop a question halfway.
+local waits = {}
+local function waitsOf(name, group, settings)
+	local waiting = {}
+	for _, entry in ipairs(gems.supports(group)) do
+		if gems.situations(entry.gemData)[1] then waiting[#waiting + 1] = entry end
 	end
-	return names
+	if not waiting[1] then return waiting end
+	local key = name .. "|" .. partOf(name) .. settings
+	if waits[key] then return waits[key] end
+	skill = name
+	measure()
+	local found = {}
+	for _, entry in ipairs(waiting) do
+		local gains = waitsFor(entry.gemData, group, group.gemList, gems.swapped(group, entry.gemId, nil))
+		if gains and gains[1].damage > 0 then found[#found + 1] = gains[1].name end
+	end
+	waits[key] = found
+	return found
 end
-local function waitsOfYours(id)
-	if not yours[id] then
-		yours[id] = {}
-		local seen = {}
-		local main = skill
-		-- The supports of every skill whose numbers are asked for, each measured as the main skill.
-		for _, name in ipairs({ main, unpack(namesOfAlso()) }) do
-			skill = name
-			measure()
-			local _, group = findSkill()
-			for _, entry in ipairs(group and gems.supports(group) or {}) do
-				local waits = waitsFor(entry.gemData, group, group.gemList, gems.swapped(group, entry.gemId, nil))
-				if waits and waits[1].damage > 0 and not seen[waits[1].name] then
-					seen[waits[1].name] = true
-					table.insert(yours[id], waits[1].name)
-				end
-			end
+
+-- What the supports you use wait for, on every skill. They are there because they work, so that counts, and it counts the
+-- same whichever skill a question is about.
+local function waitsOfYours(settings)
+	local main, found = skill, {}
+	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		local name = group.displayLabel and group.displayLabel:match("^[^,]+")
+		if name and group.enabled and findSkill(name) == index then
+			for _, situation in ipairs(waitsOf(name, group, settings)) do found[#found + 1] = situation end
 		end
-		skill = main
-		if #also > 0 then measure() end
 	end
-	return yours[id]
+	skill = main
+	measure()
+	return found
 end
 
 -- The situations that count by themselves: with assume those of your own supports, and those of what you test. skip says
 -- which ones not to count.
-local function assumed(request, id)
+local function assumed(request, settings)
 	local found, on, skip = {}, {}, {}
 	for _, name in ipairs(request.when or {}) do on[name] = true end
 	for _, name in ipairs(request.skip or {}) do skip[name] = true end
@@ -548,7 +551,7 @@ local function assumed(request, id)
 			end
 		end
 	end
-	if request.assume then add(waitsOfYours(id)) end
+	if request.assume then add(waitsOfYours(settings)) end
 	for _, entry in ipairs(request.changes or {}) do add(entry.needs or {}) end
 	return found
 end
@@ -578,10 +581,11 @@ local function enter(request)
 		addSituation(name)
 	end
 	reset()
-	local id = skill .. act .. table.concat(request.when or {}, ",") .. (request.set or "") .. dkjson.encode(which) .. dkjson.encode(request.skip or {}) .. config.enemyIsBoss .. dkjson.encode(also)
+	local settings = act .. table.concat(request.when or {}, ",") .. (request.set or "") .. dkjson.encode(request.skip or {}) .. config.enemyIsBoss
+	local id = skill .. settings .. dkjson.encode(which) .. dkjson.encode(also)
 	-- Without tests the build numbers its parts itself.
 	numbering.use()
-	local counted = assumed(request, id)
+	local counted = assumed(request, settings)
 	for _, situation in ipairs(counted) do
 		if situation.on then
 			addSituation(situation.name)
@@ -767,6 +771,8 @@ function OPS.try()
 		if slot then result.sockets[#result.sockets + 1] = { slot = slot.slotName, id = id, item = nameOf(worn(slot)), on = worn(slot) and worn(slot).baseName } end
 	end
 	table.sort(result.sockets, function(a, b) return a.id < b.id end)
+	result.caps = {}
+	for _, kind in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do result.caps[kind .. "Resist"] = current[kind .. "Resist"] + current["Missing" .. kind .. "Resist"] end
 	result.charms = current.mods:Sum("BASE", nil, "CharmLimit")
 	for id in pairs(start) do
 		if not spec.allocNodes[id] then result.removed[#result.removed + 1] = id end
@@ -809,34 +815,36 @@ local function whatIfTaken(node, path, colour, option)
 end
 
 -- What taking this node and the way to it gives, or what giving it back costs.
-function OPS.node(request)
-	local node = spec.nodes[request.id]
-	if not node then return {} end
+local function worthOfNode(node, colour)
 	if node.alloc then
 		local _, set = ids(node.depends)
 		local output = calculate({ removeNodes = set })
-		return { points = -#node.depends, worth = change(output, current), diff = moved(output, current), shown = shownOf(output, current) }
+		return { points = -#node.depends, diff = moved(output, current), shown = shownOf(output, current), short = shortages(output, current) }
 	end
-	local path = points.path(node, request.colour)
+	local path = points.path(node, colour)
 	if not path then return { blocked = true } end
 	local _, _, attributes = ids(path)
-	local output = whatIfTaken(node, path, request.colour)
-	return { points = #path, attributes = attributes, worth = change(output, current), diff = moved(output, current), shown = shownOf(output, current) }
+	local output = whatIfTaken(node, path, colour)
+	return { points = #path, attributes = attributes, diff = moved(output, current), shown = shownOf(output, current), short = shortages(output, current), unread = points.unread(node) }
 end
 
--- Every notable and keystone you can reach with that many points of one colour.
-function OPS.near(request)
+function OPS.node(request)
+	local node = spec.nodes[request.id]
+	return node and worthOfNode(node, request.colour) or {}
+end
+
+-- The same for a list of nodes.
+function OPS.nodes(request)
 	local found = {}
-	for id, node in pairs(spec.nodes) do
-		if id % request.parts == request.part and (node.type == "Notable" or node.type == "Keystone") and tree.isPlain(node) and not node.alloc and (node.pathDist or 999) <= request.points and points.takes(node, request.colour) then
-			local path = points.path(node, request.colour)
-			if path and #path <= request.points then
-				local output = whatIfTaken(node, path, request.colour)
-				found[#found + 1] = { id = node.id, name = node.dn, points = #path, worth = change(output, current), diff = moved(output, current), shown = shownOf(output, current) }
-			end
+	for _, id in ipairs(request.ids) do
+		local node = spec.nodes[id]
+		if node then
+			local entry = worthOfNode(node, request.colour)
+			entry.id = id
+			found[#found + 1] = entry
 		end
 	end
-	return { near = found }
+	return { nodes = found }
 end
 
 local function toNodes(list)
@@ -954,6 +962,19 @@ local function worthOfLines(raw, off, add, slot, total)
 		lines[#lines + 1] = { text = text, added = index, off = false, worth = change(total, other), diff = moved(total, other), shown = shownOf(total, other), needed = {}, unread = not line or line.unread }
 	end
 	return lines
+end
+
+-- What each item you have on gives: everything as it is against the slot left empty.
+function OPS.worn(request)
+	local found = {}
+	for position, slot in ipairs(tab.orderedSlots) do
+		local item = worn(slot)
+		if position % request.parts == request.part and item and item.type ~= "Flask" and item.type ~= "Charm" and isAvailable(slot) and not slot.inactive then
+			local without = inSlot(slot, nil)
+			found[#found + 1] = { slot = slot.slotName, name = nameOf(item), on = item.baseName, rarity = item.rarity:lower(), diff = moved(current, without), shown = shownOf(current, without), needed = shortages(without, current), loses = wear.loses(item, nil), unread = unreadIn(item), changesNodes = rewritesNodes(item) or nil }
+		end
+	end
+	return { worn = found }
 end
 
 function OPS.item(request)
@@ -1281,7 +1302,7 @@ function OPS.skills(request)
 end
 
 -- These are about the character as it is, so nothing has to be put on or measured first.
-local shown = own("shown")({ worn = worn, nameOf = nameOf, listLines = listLines }, gems, findSkill)
+local shown = own("shown")({ worn = worn, nameOf = nameOf, listLines = listLines }, gems, numbering, findSkill)
 -- The character comes with the name, section and way of writing of every number PoB2 shows, so the page can name the
 -- first numbers it gets, and with the boxes its settings tick, so the page can start without them.
 local character = shown.me

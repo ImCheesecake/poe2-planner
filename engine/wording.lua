@@ -11,6 +11,7 @@ local WORDS = {
 local NAMES = {
 	["Light Recoup"] = "Lightning Recoup", ["Net Max."] = "Net Recoup Max", ["Net Avg."] = "Net Recoup Average",
 	["Endurance"] = "Endurance Charges", ["Frenzy"] = "Frenzy Charges", ["Power"] = "Power Charges",
+	["Movement Speed Modifier"] = "Movement Speed",
 }
 
 local function word(text)
