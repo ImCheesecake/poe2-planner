@@ -21,16 +21,22 @@ import { SkillOptionRow } from './SkillOptionRow'
 import { SkillTabs } from './SkillTabs'
 
 const PARTS = 8
+const UNCHANGED = 'Change none of your numbers'
 
-/** Another skill in the place of one of yours. */
+/**
+ * Another skill in the place of one of yours. Each is measured on the one it replaces, as the table measures it once you
+ * test it, unless that one does no damage: then on your main skill.
+ */
 export function SkillInsteadOptions({ instead }: { instead: string }) {
-  const { tests } = useBuild()
+  const build = useBuild()
+  const { tests } = build
   const changeTests = useChangeTests()
   const tested = skillInstead(tests, instead)
   const name = tested?.name ?? instead
   const others = without(tests, tested, ...supportsOn(tests, name), ...supportsOn(tests, instead))
+  const about = partsOfList(build, instead).length ? instead : undefined
   const stop = () => changeTests(others)
-  const setNote = useSetNote(others, instead)
+  const setNote = useSetNote(others, about)
   return (
     <OptionList>
       <OptionHeader
@@ -48,13 +54,14 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
         )}
       </OptionHeader>
       <SkillTabs skill={name} value="skill" />
-      <MeasuredWith tests={others} about={instead}>
+      <MeasuredWith tests={others} about={about}>
         <SkillGroups
           tested={tested?.name}
           others={others}
           instead={instead}
+          about={about}
           title="With the supports that fit"
-          restTitle="No number in PoB2, or they need another weapon"
+          restTitle={about ? 'No number in PoB2, or they need another weapon' : UNCHANGED}
           onStop={stop}
           onTest={({ id, name: next }) =>
             changeTests([
@@ -90,7 +97,7 @@ export function ExtraSkillOptions({ tested }: { tested?: string }) {
           tested={test?.name}
           others={others}
           title="Change your numbers"
-          restTitle="Change no number in PoB2"
+          restTitle={UNCHANGED}
           onStop={() => {
             changeTests(others)
             openExtraSkill()
@@ -118,17 +125,19 @@ interface SkillGroupsProps {
   tested?: string
   others: Parameters<typeof without>[0]
   instead?: string
+  /** The skill the rows are measured on, when that isn't the main one. */
+  about?: string
   title: string
   restTitle: string
   onStop: () => void
   onTest: (skill: SkillOption) => void
 }
 function SkillGroups(props: SkillGroupsProps) {
-  const { tested, others, instead, title, restTitle, onStop, onTest } = props
+  const { tested, others, instead, about, title, restTitle, onStop, onTest } = props
   const build = useBuild()
   const [typed, setTyped] = useState('')
-  const all = useAnswerInParts('others', { on: instead }, PARTS, { tests: others, about: instead })
-  const listSet = useNumbersWith(others, instead)?.set
+  const all = useAnswerInParts('others', { on: instead }, PARTS, { tests: others, about })
+  const listSet = useNumbersWith(others, about)?.set
   const matches = search(typed)
   const fits = ({ name, tags, text }: SkillOption) =>
     !matches || matches([name, tags, text].join('\n'))
