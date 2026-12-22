@@ -141,8 +141,12 @@ local also = {}
 local function findSkill(name) return lib.findSkill(name or skill) end
 
 -- Damage a second holds everything the skill does: its hits, what burns, bleeds and poisons, and what culling saves.
--- Where PoB2 has no damage a second, or it misleads, it is the damage of one hit.
-local function isPerSecond(output) return lib.request.profile.metric ~= "AverageDamage" and not output.isAverage and (output.TotalDPS or 0) ~= 0 end
+-- Where PoB2 has no damage a second, or it misleads, it is the damage of one hit. A skill that hits nothing, like the
+-- debuff of Essence Drain, has only damage a second.
+local function isOnlyOverTime(output) return (output.TotalDot or 0) > 0 and (output.AverageHit or 0) == 0 end
+local function isPerSecond(output)
+	return isOnlyOverTime(output) or lib.request.profile.metric ~= "AverageDamage" and not output.isAverage and (output.TotalDPS or 0) ~= 0
+end
 local function ownDamage(output) return isPerSecond(output) and output.CombinedDPS or output.AverageDamage or 0 end
 -- What one minion of the skill does a second.
 local function minionDamage(output) return output.Minion and output.Minion.CombinedDPS or 0 end
