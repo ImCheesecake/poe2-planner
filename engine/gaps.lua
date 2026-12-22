@@ -39,10 +39,17 @@ local function readSupports()
 	end
 end
 
+-- A curse in Blasphemy costs no mana in the game. PoB2 gives it the cost it has when you cast it.
+local function freeCursesInBlasphemy()
+	local stat = "curse_supported_by_blasphemy"
+	data.skillStatMap[stat] = data.skillStatMap[stat] or { { name = "HasNoCost", type = "FLAG", value = true, flags = 0, keywordFlags = 0 } }
+end
+
 function gaps.fill()
 	countHazardDamage()
 	fillFlags()
 	readSupports()
+	freeCursesInBlasphemy()
 end
 
 return gaps
