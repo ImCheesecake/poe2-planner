@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { useBuild } from '@/build/build'
 import { ChangeText, toneClass } from '@/components/ChangeText'
-import { movesOf } from '@/domain/moves'
+import { movesOf, saysTheSame } from '@/domain/moves'
 import { writeChange, writeValue } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
 import { pointing } from '@/stores/pointed'
@@ -46,9 +46,11 @@ export function OptionRow(row: OptionRowProps) {
   const isTested = state === 'tested'
   const isYours = state === 'yours'
   const about = { card: row.card, node: row.node }
-  const said = new Set([...columns, ...twins, ...hidden])
+  const said = new Set([...columns, ...hidden])
   // A part with a column is said, so its other numbers come only as far as PoB2's tooltip shows them.
-  const chips = isYours ? [] : movesOf(moves, columns, names).filter((id) => !said.has(id))
+  const isSaid = (id: string) =>
+    said.has(id) || (!!twins[id] && saysTheSame(id, twins[id], names, moves.diff))
+  const chips = isYours ? [] : movesOf(moves, columns, names).filter((id) => !isSaid(id))
   const shows = (id: string | null) => {
     const info = id && names.infoOf(id)
     return !!info && !!writeChange(info, moves.diff?.[id]).text

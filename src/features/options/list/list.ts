@@ -12,8 +12,8 @@ export interface ListView {
   columns: string[]
   /** The columns, with a null for room between those of two parts. */
   cells: (string | null)[]
-  /** Numbers most rows move that say the same as a column in every row, so they have none of their own. */
-  twins: string[]
+  /** Numbers that say the same as a column in most rows, with that column. The rows where they differ say them. */
+  twins: Record<string, string>
   hasPoints?: boolean
   /** The skill the rows are measured on, which they need not name. */
   skill?: string
@@ -24,7 +24,7 @@ export const ListViewContext = createContext<ListView>({
   chosen: [],
   columns: [],
   cells: [],
-  twins: [],
+  twins: {},
 })
 export const useShownColumns = () => use(ListViewContext)
 

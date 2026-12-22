@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { commonMoves, moveOnto, movesOf, withoutTwins } from './moves'
+import type { Moves } from '@/engine/types'
+import { commonMoves, moveOnto, movesOf, saysTheSame, twinsOf } from './moves'
 import { namesFrom } from './names'
 import type { NumberInfo } from './numbers'
 
@@ -197,39 +198,32 @@ describe('commonMoves', () => {
   })
 })
 
-describe('withoutTwins', () => {
-  it('leaves out a number that says the same as one before it in every row', () => {
-    const rows = [
-      { diff: { 'Exsanguinate|1|damage': 54, 'Exsanguinate|1|LifeGainPerRemnant': 54 } },
-      { diff: { 'Exsanguinate|1|damage': -20, 'Exsanguinate|1|LifeGainPerRemnant': -20 } },
-    ]
-    const ids = ['Exsanguinate|1|damage', 'Exsanguinate|1|LifeGainPerRemnant']
-    expect(withoutTwins(ids, rows, names)).toEqual(['Exsanguinate|1|damage'])
-    expect(withoutTwins(ids, [...rows, { diff: { 'Exsanguinate|1|damage': 1 } }], names)).toEqual(
-      ids
-    )
+describe('twinsOf', () => {
+  const damage = 'Exsanguinate|1|damage'
+  const average = 'Exsanguinate|1|AverageHit'
+  const row = (first: number, second: number) => ({ diff: { [damage]: first, [average]: second } })
+
+  it('finds a number that says the same as one before it in most rows, also with more digits', () => {
+    const rows = [row(72097, 72096.9), row(-3, -3.2), row(10, 8.6)]
+    expect(twinsOf([damage, average], rows, names)).toEqual({ [average]: damage })
+    expect(rows.map(({ diff }) => saysTheSame(damage, average, names, diff))).toEqual([
+      true,
+      true,
+      false,
+    ])
   })
 
-  it('counts the same number written with more digits as a twin', () => {
-    const ids = ['Exsanguinate|1|damage', 'Exsanguinate|1|AverageHit']
-    const rows = [
-      { diff: { 'Exsanguinate|1|damage': 72097, 'Exsanguinate|1|AverageHit': 72096.9 } },
-      { diff: { 'Exsanguinate|1|damage': -3, 'Exsanguinate|1|AverageHit': -3.2 } },
-    ]
-    expect(withoutTwins(ids, rows, names)).toEqual(['Exsanguinate|1|damage'])
-    const apart = [
-      ...rows,
-      { diff: { 'Exsanguinate|1|damage': 10, 'Exsanguinate|1|AverageHit': 8.6 } },
-    ]
-    expect(withoutTwins(ids, apart, names)).toEqual(ids)
+  it('leaves two numbers that differ in half of the rows', () => {
+    expect(twinsOf([damage, average], [row(54, 54), row(10, 8.6)], names)).toEqual({})
+  })
+
+  it('counts no row that moves neither', () => {
+    const rows: Moves[] = [row(10, 8.6), {}, { diff: { Spirit: 3 } }]
+    expect(twinsOf([damage, average], rows, names)).toEqual({})
   })
 
   it('compares numbers as they are written, a share as a percentage', () => {
-    const ids = ['Engage|1|Speed', 'Engage|1|CritMultiplier']
-    const rows = [
-      { diff: { 'Engage|1|Speed': 0.1, 'Engage|1|CritMultiplier': 0.3 } },
-      { diff: { 'Engage|1|Speed': -0.2, 'Engage|1|CritMultiplier': 0.15 } },
-    ]
-    expect(withoutTwins(ids, rows, names)).toEqual(ids)
+    const rows = [{ diff: { 'Engage|1|Speed': 0.1, 'Engage|1|CritMultiplier': 0.3 } }]
+    expect(twinsOf(['Engage|1|Speed', 'Engage|1|CritMultiplier'], rows, names)).toEqual({})
   })
 })

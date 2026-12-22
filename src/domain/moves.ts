@@ -74,23 +74,41 @@ export function commonMoves(rows: Moves[], besides: string[], names: Names) {
     .toSorted(names.byCatalogue)
 }
 
+/** Both changes as they are written, with the digits of the one that has fewest. */
+function writtenAlike(a: string, b: string, names: Names, diff: Record<string, number> = {}) {
+  const infoA = names.infoOf(a)
+  const infoB = names.infoOf(b)
+  if (!infoA || !infoB) return undefined
+  const digits = Math.min(infoA.digits, infoB.digits)
+  const written = (info: NumberInfo, id: string) => writeChange({ ...info, digits }, diff[id]).text
+  return { a: written(infoA, a), b: written(infoB, b) }
+}
+
+/** Whether a change says the same of these two numbers. */
+export function saysTheSame(a: string, b: string, names: Names, diff?: Record<string, number>) {
+  const both = writtenAlike(a, b, names, diff)
+  return !!both && both.a === both.b
+}
+
 /**
- * Leaves out a number that says the same as one before it in every row, like a leech rate and a leech amount, or a minion's
- * hit DPS written with one more digit than its damage.
+ * The numbers that say the same as one before them in more than half of the rows that move either, with that one: a leech
+ * rate and a leech amount, or a minion's hit DPS and its damage. A row where they differ has to say so itself.
  */
-export function withoutTwins(ids: string[], rows: Moves[], names: Names) {
+export function twinsOf(ids: string[], rows: Moves[], names: Names) {
   const isTwin = (a: string, b: string) => {
-    const infoA = names.infoOf(a)
-    const infoB = names.infoOf(b)
-    if (!infoA || !infoB) return false
-    const digits = Math.min(infoA.digits, infoB.digits)
-    const written = (info: NumberInfo, value?: number) =>
-      writeChange({ ...info, digits }, value).text
-    return rows.every(({ diff }) => written(infoA, diff?.[a]) === written(infoB, diff?.[b]))
+    const moving = rows
+      .map(({ diff }) => writtenAlike(a, b, names, diff))
+      .filter((both) => both && (both.a || both.b))
+    return moving.filter((both) => both!.a === both!.b).length * 2 > moving.length
   }
+  const twins: Record<string, string> = {}
   const kept: string[] = []
-  for (const id of ids) if (!kept.some((other) => isTwin(other, id))) kept.push(id)
-  return kept
+  for (const id of ids) {
+    const twin = kept.find((other) => isTwin(other, id))
+    if (twin) twins[id] = twin
+    else kept.push(id)
+  }
+  return twins
 }
 
 /** "Effective hit pool +120", for each number a change moves that is worth saying. About a skill, its name goes. */

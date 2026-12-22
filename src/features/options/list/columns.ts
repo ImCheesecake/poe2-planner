@@ -1,7 +1,7 @@
 import { partsOfList } from '@/build/answers'
 import { useBuild } from '@/build/build'
 import { byGroup, spaced, type Names } from '@/domain/names'
-import { commonMoves, movesOf, withoutTwins } from '@/domain/moves'
+import { commonMoves, movesOf, twinsOf } from '@/domain/moves'
 import { byChange, prefixOf, skillPartsOf, writeChange, type Values } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
 import { usePage } from '@/stores/page'
@@ -37,8 +37,8 @@ export function useListView(
   // Most of the rows that open the list: the ones that move a number you picked, or else all.
   const first = chosen.length ? rows.filter((row) => chosen.some(movesIn(names, [row]))) : rows
   const most = commonMoves(first, chosen, names).filter(isShown)
-  const kept = withoutTwins([...chosen, ...most], rows, names)
-  const common = kept.filter((id) => !chosen.includes(id))
+  const twins = twinsOf([...chosen, ...most], rows, names)
+  const common = most.filter((id) => !twins[id])
   const columns = byGroup([...chosen, ...common], names)
   return {
     ...about,
@@ -47,7 +47,7 @@ export function useListView(
     chosen,
     columns,
     cells: spaced(columns, names),
-    twins: most.filter((id) => !kept.includes(id)),
+    twins,
   }
 }
 
