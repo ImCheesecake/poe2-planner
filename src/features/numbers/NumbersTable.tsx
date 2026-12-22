@@ -33,7 +33,7 @@ const TONES = {
   lightning: 'text-lightning',
   chaos: 'text-chaos',
 }
-const CELL = 'border-t px-2.5 py-1 text-right whitespace-nowrap'
+const CELL = 'border-t px-2 py-1 text-right whitespace-nowrap'
 const NAME = 'sticky left-0 z-1 bg-card text-left'
 
 interface Column {
@@ -128,7 +128,7 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
                 key={ids[0]}
                 colSpan={ids.length}
                 className={cn(
-                  'h-auto px-2.5 pb-0.5 text-center leading-tight font-normal whitespace-normal text-foreground',
+                  'h-auto px-2 pb-0.5 text-center leading-tight font-normal whitespace-normal text-foreground',
                   group && 'border-b'
                 )}
               >
@@ -147,7 +147,7 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
               key={id}
               title={names.sayName(id)}
               className={cn(
-                'h-auto px-2.5 pt-1 pb-1.5 text-right align-bottom text-sm leading-tight font-normal whitespace-normal text-muted-foreground',
+                'h-auto px-2 pt-1 pb-1.5 text-right align-bottom text-sm leading-tight font-normal whitespace-normal text-foreground',
                 info.tone && TONES[info.tone]
               )}
             >
