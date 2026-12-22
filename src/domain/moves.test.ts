@@ -75,6 +75,13 @@ describe('movesOf', () => {
     expect(movesOf(moves, ['Navira|1|damage'], minions)).toEqual(['Navira|1|damage'])
   })
 
+  it("leaves out the steps to a minion's hit pool, but not when only steps moved", () => {
+    const steps = { 'Skeletal Cleric|1|minion:RemnantEffectMod': -0.3 }
+    const diff = { ...steps, 'Skeletal Cleric|1|minion:Spirit': -40 }
+    expect(movesOf({ diff }, [], names)).toEqual(['Skeletal Cleric|1|minion:Spirit'])
+    expect(movesOf({ diff: steps }, [], names)).toEqual(Object.keys(steps))
+  })
+
   it('says a number of another part that moved as much', () => {
     const diff = { 'Essence Drain|2|damage': 100, 'Essence Drain|1|AverageHit': 100 }
     const moves = { diff, shown: ['Essence Drain|1|AverageHit'] }

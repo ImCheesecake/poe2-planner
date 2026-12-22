@@ -31,6 +31,17 @@ function withoutShares(ids: string[], first: string[], names: Names, diff: Recor
 }
 
 /**
+ * PoB2 works out a minion's defences in twenty steps, like the hit taken of each damage type and the hits before death.
+ * When one moves that its sidebar shows for you, like the effective hit pool, that says it, and the steps go.
+ */
+function withoutSteps(ids: string[], names: Names) {
+  const isResult = (id: string) => !!names.infoOf(id)?.sidebar
+  const ofMinions = ids.filter((id) => parseId(id).minion)
+  const said = new Set(ofMinions.filter(isResult).map(names.whoseOf))
+  return ids.filter((id) => !ofMinions.includes(id) || isResult(id) || !said.has(names.whoseOf(id)))
+}
+
+/**
  * The numbers a change moves that are worth saying, in order: the ones asked for, the ones worked out here, then the ones
  * PoB2's own tooltip would show. Each once. PoB2's tooltip has nothing about some skills, like the life a remnant gives:
  * of a part of a skill it says nothing about, and nothing was asked about, it is every number of the Calcs tab that moved.
@@ -52,7 +63,7 @@ function worthSaying({ diff = {}, shown = [] }: Moves, first: string[], names: N
     )
     .filter(isWorthIt)
     .toSorted(names.byCatalogue)
-  return withoutShares([...found, ...rest], first, names, diff)
+  return withoutShares([...found, ...withoutSteps(rest, names)], first, names, diff)
 }
 
 /** What a change says next to the ones asked for: the numbers worth saying, less those that moved as one of them. */
