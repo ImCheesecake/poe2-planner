@@ -60,8 +60,8 @@ end
 local function fromRow(row, cell, section, column)
 	local digits, key, unit = cell.format:match("{(%d+):output:([%w_]+)}([%%sm]?)")
 	if not key then return end
-	-- "x 0.7000" is a factor, which reads as a share: 70%, and -30% for a change.
-	local isFactor = cell.format:find("^x {") ~= nil
+	-- "x 0.7000" is a factor, which reads as a share: 70%, and -30% for a change. Presence Mod is one without its x.
+	local isFactor = cell.format:find("^x {") ~= nil or unit == "" and key:find("Mod$") ~= nil
 	local about = add(key, {
 		digits = isFactor and math.min(1, math.max(0, tonumber(digits) - 2)) or tonumber(digits),
 		unit = isFactor and "%" or unit ~= "" and unit or nil,
