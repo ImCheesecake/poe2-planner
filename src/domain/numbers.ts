@@ -132,16 +132,16 @@ export function writeChange(info: NumberInfo, value = 0): Change {
 export const isBeyond = (info: NumberInfo | undefined, value = 0) =>
   !!info?.reach && value > info.reach
 
-/**
- * After minus before, as engine/numbers.lua works it out for a change. A number that is gone is no loss of it: the skill or
- * the item went. A new one counts from nothing, apart from one that is never without a value. One beyond its reach before
- * and after did not move.
- */
 /** A crit multiplier says nothing about hits that can't crit, before or after. */
 const isDeadCrit = (id: string, after: Values, before: Values) => {
   const prefix = /^(.*)CritMultiplier$/.exec(id)?.[1]
   return prefix !== undefined && (!after[`${prefix}CritChance`] || !before[`${prefix}CritChance`])
 }
+/**
+ * After minus before, as engine/numbers.lua works it out for a change. A number that is gone is no loss of it: the skill or
+ * the item went. A new one counts from nothing, apart from one that is never without a value. One beyond its reach before
+ * and after did not move.
+ */
 export const subtract = (
   after: Values,
   before: Values,
