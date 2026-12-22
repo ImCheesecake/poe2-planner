@@ -21,16 +21,16 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
     ...cells.map((id) => (id ? 'var(--number)' : 'var(--space)')),
   ]
   const style = {
-    '--row': [PICTURE, 'minmax(8rem,1fr)', ...numbers].join(' '),
+    '--row': [PICTURE, 'minmax(var(--name),1fr)', ...numbers].join(' '),
     '--stuck': `calc(${PICTURE} + var(--gap))`,
     '--below': `calc(100cqw - ${PICTURE} - var(--gap) - 2 * var(--pad))`,
-    minWidth: `calc(${[PICTURE, '8rem', ...numbers].join(' + ')} + ${numbers.length + 1} * var(--gap) + 2 * var(--pad))`,
+    minWidth: `calc(${[PICTURE, 'var(--name)', ...numbers].join(' + ')} + ${numbers.length + 1} * var(--gap) + 2 * var(--pad))`,
   } as CSSProperties
   return (
     <ListViewContext value={view}>
       <div
         data-columns
-        className="[--gap:--spacing(2.5)] [--number:4rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)] xl:[--number:5rem]"
+        className="[--gap:--spacing(2.5)] [--name:8rem] [--number:4rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--gap:--spacing(1.5)] max-md:[--pad:--spacing(0.5)] xl:[--name:14rem] xl:[--number:5rem]"
         style={style}
       >
         {children}
