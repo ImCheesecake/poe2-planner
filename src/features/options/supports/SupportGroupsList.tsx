@@ -66,7 +66,11 @@ export function SupportGroupsList(props: SupportGroupsListProps) {
   return (
     <>
       <OptionGroup title={upTo}>{rowsOf(sorted(counting))}</OptionGroup>
-      <FoldedGroup title="Change other numbers" what="support" isOpen={!!typed || !counting.length}>
+      <FoldedGroup
+        title={counting.length ? 'Change other numbers' : upTo}
+        what="support"
+        isOpen={!!typed || !counting.length}
+      >
         {rowsOf(sorted(other))}
       </FoldedGroup>
       <OptionGroup title="PoB2 has no number for what these do" note="Read what they say.">
