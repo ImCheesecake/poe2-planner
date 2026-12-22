@@ -13,6 +13,14 @@ const partOf = (id: string) => {
   return skill ? prefixOf(skill) + (minion ? 'minion:' : '') : ''
 }
 
+const isSame = (a?: number, b?: number) =>
+  a !== undefined && b !== undefined && Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b))
+
+/** A number of a part that moved exactly as one asked about of that part, like DoT DPS where all damage is over time. */
+const movedAsAsked = (diff: Record<string, number>, first: string[]) => (id: string) =>
+  !first.includes(id) &&
+  first.some((other) => partOf(other) === partOf(id) && isSame(diff[id], diff[other]))
+
 /** A share of a pool that stays the same says what its amount says, so one of them goes: the one not asked for. */
 function withoutShares(ids: string[], first: string[], names: Names, diff: Record<string, number>) {
   const gone = new Set<string>()
@@ -39,7 +47,8 @@ export function movesOf({ diff = {}, shown = [] }: Moves, first: string[], names
     .filter((id) => !found.includes(id) && (!found.length || (partOf(id) && !said.has(partOf(id)))))
     .filter(moved(names, diff))
     .toSorted(names.byCatalogue)
-  return withoutShares([...found, ...rest], first, names, diff)
+  const ids = [...found, ...rest].filter((id) => !movedAsAsked(diff, first)(id))
+  return withoutShares(ids, first, names, diff)
 }
 
 /**

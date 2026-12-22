@@ -52,6 +52,21 @@ describe('movesOf', () => {
   const reserves = { SpiritUnreserved: -30, SpiritUnreservedPercent: -23 }
   const shown = ['SpiritUnreserved', 'SpiritUnreservedPercent']
 
+  it('leaves out a number of a part that moved exactly as one asked about', () => {
+    const diff = { 'Essence Drain|2|damage': 70950.2, 'Essence Drain|2|AverageHit': 70950.2 }
+    const moves = { diff, shown: ['Essence Drain|2|AverageHit'] }
+    expect(movesOf(moves, ['Essence Drain|2|damage'], names)).toEqual(['Essence Drain|2|damage'])
+  })
+
+  it('says a number of another part that moved as much', () => {
+    const diff = { 'Essence Drain|2|damage': 100, 'Essence Drain|1|AverageHit': 100 }
+    const moves = { diff, shown: ['Essence Drain|1|AverageHit'] }
+    expect(movesOf(moves, ['Essence Drain|2|damage'], names)).toEqual([
+      'Essence Drain|2|damage',
+      'Essence Drain|1|AverageHit',
+    ])
+  })
+
   it('says a share of a pool that stays the same once, as the amount', () => {
     expect(movesOf({ diff: reserves, shown }, [], names)).toEqual(['SpiritUnreserved'])
   })
