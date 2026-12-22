@@ -21,7 +21,6 @@ import { SkillOptionRow } from './SkillOptionRow'
 import { SkillTabs } from './SkillTabs'
 
 const PARTS = 8
-const UNCHANGED = 'Change none of your numbers'
 
 /**
  * Another skill in the place of one of yours. Each is measured on the one it replaces, as the table measures it once you
@@ -61,7 +60,7 @@ export function SkillInsteadOptions({ instead }: { instead: string }) {
           instead={instead}
           about={about}
           title="With the supports that fit"
-          restTitle={about ? 'No number in PoB2, or they need another weapon' : UNCHANGED}
+          restTitle="No number in PoB2, or they need another weapon"
           onStop={stop}
           onTest={({ id, name: next }) =>
             changeTests([
@@ -97,7 +96,7 @@ export function ExtraSkillOptions({ tested }: { tested?: string }) {
           tested={test?.name}
           others={others}
           title="Change your numbers"
-          restTitle={UNCHANGED}
+          restTitle="Change none of your numbers"
           onStop={() => {
             changeTests(others)
             openExtraSkill()
