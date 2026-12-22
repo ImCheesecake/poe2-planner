@@ -67,7 +67,7 @@ export function OptionRow(row: OptionRowProps) {
       onClick={onPick}
       aria-pressed={isTested}
       className={cn(
-        'grid min-h-11 w-full grid-cols-(--row) items-center gap-x-(--gap) gap-y-0.5 rounded-md bg-card px-(--pad) py-[5px] text-left tabular-nums hover:bg-secondary',
+        'grid min-h-11 w-full grid-cols-(--row) items-center gap-x-(--gap) gap-y-0.5 rounded-md border-b border-border/50 bg-card px-(--pad) py-[5px] text-left tabular-nums hover:bg-secondary',
         isTested && 'bg-accent ring-1 ring-testing ring-inset',
         isYours && 'text-primary',
         !onPick && 'cursor-default!',
@@ -129,7 +129,7 @@ export function OptionRow(row: OptionRowProps) {
           {row.notes?.map((note) => (
             <span key={note}>{note}</span>
           ))}
-          {row.text && <span className="line-clamp-2">{row.text}</span>}
+          {row.text && <span className="line-clamp-2 max-w-3xl">{row.text}</span>}
         </span>
       )}
     </button>

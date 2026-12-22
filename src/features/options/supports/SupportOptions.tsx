@@ -133,43 +133,39 @@ function SupportLists({ skill, sockets, open, bare, failed }: SupportListsProps)
   const rows: Moves[] = [...listed, ...(sets.answers.at(-1)?.best ?? [])]
   const view = useListView(rows, { skill })
   return (
-    <ListColumns view={view}>
-      <OptionSearch label="Find a support or effect" value={typed} onChange={setTyped}>
-        <SelectField
-          label="Highest tier you have"
-          choices={TIERS}
-          value={tier}
-          onChange={(next) => changePage({ tier: next })}
-        />
-        <Toggle
-          variant="outline"
-          pressed={lineage}
-          onPressedChange={(next) => changePage({ lineage: next })}
-        >
-          Lineage supports
-        </Toggle>
-      </OptionSearch>
-      <OptionHeads rows={rows} note={open?.own ? `Instead of ${open.own.name}.` : ''} />
-      {open && all.isDone && (
-        <MeasuredWith tests={others} about={skill}>
-          <YourSupport {...{ skill, sockets, open, supports }} />
-        </MeasuredWith>
-      )}
-      {!typed && isRanked && (
-        <SupportSets
-          {...{ skill, sockets, bare, open, sets }}
-          isWaiting={!all.isDone}
-          rankedBy={by}
-        />
-      )}
-      {open && all.isDone && (
-        <MeasuredWith tests={others} about={skill}>
+    <MeasuredWith tests={others} about={skill}>
+      <ListColumns view={view}>
+        <OptionSearch label="Find a support or effect" value={typed} onChange={setTyped}>
+          <SelectField
+            label="Highest tier you have"
+            choices={TIERS}
+            value={tier}
+            onChange={(next) => changePage({ tier: next })}
+          />
+          <Toggle
+            variant="outline"
+            pressed={lineage}
+            onPressedChange={(next) => changePage({ lineage: next })}
+          >
+            Lineage supports
+          </Toggle>
+        </OptionSearch>
+        <OptionHeads rows={rows} note={open?.own ? `Instead of ${open.own.name}.` : ''} />
+        {open && all.isDone && <YourSupport {...{ skill, sockets, open, supports }} />}
+        {!typed && isRanked && (
+          <SupportSets
+            {...{ skill, sockets, bare, open, sets }}
+            isWaiting={!all.isDone}
+            rankedBy={by}
+          />
+        )}
+        {open && all.isDone && (
           <SupportGroupsList {...{ skill, sockets, open, typed, supports, view }} />
-        </MeasuredWith>
-      )}
-      <Measuring>
-        {error ?? (!all.isDone && `Measuring every support that fits: ${all.percent}%.`)}
-      </Measuring>
-    </ListColumns>
+        )}
+        <Measuring>
+          {error ?? (!all.isDone && `Measuring every support that fits: ${all.percent}%.`)}
+        </Measuring>
+      </ListColumns>
+    </MeasuredWith>
   )
 }

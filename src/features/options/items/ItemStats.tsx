@@ -54,7 +54,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
           setStat('')
         }}
       >
-        <InputGroup className="w-auto min-w-37.5 flex-1">
+        <InputGroup className="w-auto max-w-120 min-w-37.5 flex-1">
           <InputGroupInput
             aria-label="A stat to test on this item"
             placeholder="Type a stat, like +30% to Cold Resistance"

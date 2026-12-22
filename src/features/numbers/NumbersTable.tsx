@@ -3,6 +3,7 @@ import { XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useBuild, useChangeTests } from '@/build/build'
 import { ChangeText } from '@/components/ChangeText'
+import { GroupHead } from '@/components/GroupHead'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -36,12 +37,15 @@ const TONES = {
 const CELL = 'border-t px-2 py-1 text-right whitespace-nowrap'
 const NAME = 'sticky left-0 z-1 bg-card text-left'
 
+const NO_MOVE = 'Changes none of these numbers. Choose numbers adds those of other skills.'
+
 interface Column {
   id: string
   info: NumberInfo
 }
 const valueIn = (values: Values) => (column: Column) =>
   column.id in values ? writeValue(column.info, values[column.id]!) : ''
+const moves = (diff: Values) => (column: Column) => !!writeChange(column.info, diff[column.id]).text
 const changeIn = (diff?: Values) => (column: Column) => (
   <ChangeText change={writeChange(column.info, diff?.[column.id])} />
 )
@@ -57,20 +61,29 @@ interface NumbersRowProps {
   name: ReactNode
   columns: Column[]
   cell: (column: Column) => ReactNode
-  end?: ReactNode
   className?: string
+  /** What to say in place of the numbers. */
+  instead?: string
 }
-const NumbersRow = ({ name, columns, cell, end, className }: NumbersRowProps) => (
+const NumbersRow = ({ name, columns, cell, className, instead }: NumbersRowProps) => (
   <TableRow className={cn('border-0 hover:bg-transparent', className)}>
     <TableHead scope="row" className={cn(CELL, NAME, 'h-auto truncate font-normal')}>
       {name}
     </TableHead>
-    {columns.map((column) => (
-      <TableCell key={column.id} className={CELL}>
-        {cell(column)}
+    {instead ? (
+      <TableCell
+        colSpan={columns.length}
+        className={cn(CELL, 'text-left text-sm text-muted-foreground')}
+      >
+        {instead}
       </TableCell>
-    ))}
-    <TableCell className={cn(CELL, 'p-0')}>{end}</TableCell>
+    ) : (
+      columns.map((column) => (
+        <TableCell key={column.id} className={CELL}>
+          {cell(column)}
+        </TableCell>
+      ))
+    )}
   </TableRow>
 )
 
@@ -105,37 +118,33 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
     }
   })
   const total = changeOf(now, per.now)
-  const span = columns.length + 2
+  const span = columns.length + 1
 
   return (
     <Table
-      className="table-fixed border-separate border-spacing-0 tabular-nums"
-      style={{ width: `calc(var(--name) + ${columns.length} * var(--column) + 2rem)` }}
+      className="w-full table-fixed border-separate border-spacing-0 tabular-nums"
+      style={{ minWidth: `calc(var(--name) + ${columns.length} * var(--column))` }}
     >
       <colgroup>
         <col className="w-(--name)" />
         {columns.map(({ id }) => (
           <col key={id} className="w-(--column)" />
         ))}
-        <col className="w-8" />
       </colgroup>
       <TableHeader>
-        {groups.some(({ group }) => group) && (
+        {/* The numbers of one skill need no heading: Main skill above the table names it. */}
+        {groups.filter(({ group }) => group).length > 1 && (
           <TableRow className="border-0 hover:bg-transparent">
             <TableHead className={cn(NAME, 'h-auto')} />
             {groups.map(({ group, ids }) => (
               <TableHead
                 key={ids[0]}
                 colSpan={ids.length}
-                className={cn(
-                  'h-auto px-2 pb-0.5 text-center leading-tight font-normal whitespace-normal text-foreground',
-                  group && 'border-b'
-                )}
+                className="h-auto px-2 pb-0.5 whitespace-normal"
               >
-                {group}
+                {group && <GroupHead>{group}</GroupHead>}
               </TableHead>
             ))}
-            <TableHead className="h-auto" />
           </TableRow>
         )}
         <TableRow className="border-0 hover:bg-transparent">
@@ -155,9 +164,6 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
               <NumberHelp id={id} name={names.nameOf(id).name} />
             </TableHead>
           ))}
-          <TableHead className="h-auto">
-            <span className="sr-only">Stop testing</span>
-          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -165,20 +171,23 @@ export function NumbersTable({ numbers }: { numbers: Numbers }) {
         {rows.map(({ test, measured, diff }) => (
           <NumbersRow
             key={test.id}
-            name={<TestName test={test} measured={measured} diff={diff} />}
+            name={
+              <span className="flex items-center justify-between gap-1">
+                <TestName test={test} measured={measured} diff={diff} />
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`Stop testing ${test.name}`}
+                  onClick={() => changeTests(stop(tests, test))}
+                >
+                  <XIcon />
+                </Button>
+              </span>
+            }
             columns={columns}
             cell={changeIn(diff)}
+            instead={diff && !columns.some(moves(diff)) ? NO_MOVE : undefined}
             className={cn(!isCurrent && 'opacity-45')}
-            end={
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={`Stop testing ${test.name}`}
-                onClick={() => changeTests(stop(tests, test))}
-              >
-                <XIcon />
-              </Button>
-            }
           />
         ))}
         <TableRow className="border-0 hover:bg-transparent">

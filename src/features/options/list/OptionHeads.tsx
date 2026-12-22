@@ -1,6 +1,7 @@
 import { XIcon } from 'lucide-react'
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { useBuild } from '@/build/build'
+import { GroupHead } from '@/components/GroupHead'
 import { inGroups } from '@/domain/names'
 import { Button } from '@/components/ui/button'
 import type { Moves } from '@/engine/types'
@@ -13,16 +14,17 @@ import { sayFarBars, useFarBars } from './far-bars'
 import { ListViewContext, useShownColumns, type ListView } from './list'
 
 const PICTURE = '2.75rem'
-const WIDEST_NAME = '22rem'
-/** The same columns in every row and in the heads, next to the names however wide the list is. Too many to fit, and the rows scroll sideways under the names. */
+const NUMBER = 'calc(var(--number) + var(--cut))'
+/** The same columns in every row and in the heads. They share the room with the names, up to the right edge. Too many to fit, and the rows scroll sideways under the names. */
 export function ListColumns({ view, children }: { view: ListView; children: ReactNode }) {
   const { cells, hasPoints } = view
   const numbers = [
     ...(hasPoints ? ['2.75rem'] : []),
-    ...cells.map((id) => (id ? 'calc(var(--number) + var(--cut))' : 'var(--space)')),
+    ...cells.map((id) => (id ? NUMBER : 'var(--space)')),
   ]
+  const growing = numbers.map((width) => (width === NUMBER ? `minmax(${NUMBER},1fr)` : width))
   const style = {
-    '--row': [PICTURE, `minmax(var(--name),${WIDEST_NAME})`, ...numbers].join(' '),
+    '--row': [PICTURE, 'minmax(var(--name),3fr)', ...growing].join(' '),
     '--stuck': `calc(${PICTURE} + var(--gap))`,
     '--below': `calc(100cqw - ${PICTURE} - var(--gap) - 2 * var(--pad))`,
     minWidth: `calc(${[PICTURE, 'var(--name)', ...numbers].join(' + ')} + ${numbers.length + 1} * var(--gap) + 2 * var(--pad))`,
@@ -31,7 +33,7 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
     <ListViewContext value={view}>
       <div
         data-columns
-        className="[--cut:--spacing(5)] [--gap:--spacing(1)] [--name:8rem] [--number:3.75rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--pad:--spacing(0.5)] xl:[--number:4.25rem] @5xl:[--name:12rem]"
+        className="[--cut:--spacing(5)] [--gap:--spacing(1)] [--name:8rem] [--number:4.25rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--pad:--spacing(0.5)] @5xl:[--name:12rem]"
         style={style}
       >
         {children}
@@ -47,6 +49,10 @@ const sayColumns = ({ columns }: ListView) =>
     ? 'Pick a column to sort by it.'
     : 'None of the numbers you picked change here. What each one changes is under its name.'
 
+/** Whose numbers they are, when that is one part of one skill: a heading would have nothing to set it apart from. */
+const sayOnlyPart = (groups: { group?: string }[]) =>
+  groups.length === 1 ? `Skill numbers are for ${groups[0]!.group}.` : ''
+
 /** What each column is. Picking one sorts by it. */
 export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode }) {
   const { names } = useBuild()
@@ -55,14 +61,16 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
   const sortBy = useSortBy(view)
   const flipColumn = useFlipColumn()
   const far = sayFarBars(useFarBars(rows))
-  const head = (id: string, name: ReactNode, label: string) => (
+  const groups = inGroups(columns, names)
+  const ofSkills = groups.filter(({ group }) => group)
+  const head = (id: string, name: string, label: string) => (
     <button
       key={id}
       type="button"
       aria-label={`Sort by ${label}`}
       aria-pressed={id === sortBy}
       onClick={() => changePage({ sortBy: id })}
-      className="flex tappable items-end justify-end text-right leading-tight hover:text-white aria-pressed:text-primary"
+      className="tappable max-w-(--number) self-end text-right leading-tight hover:text-white aria-pressed:text-primary"
     >
       {name}
     </button>
@@ -72,40 +80,43 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
       <div className="in-view flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1.5 pt-1 pb-2">
         <p className="flex min-w-60 flex-col gap-0.5 text-sm text-muted-foreground">
           <span>
-            {note} {rows.length > 0 && sayColumns(view)}
+            {note} {sayOnlyPart(ofSkills)} {rows.length > 0 && sayColumns(view)}
           </span>
           {far && <span>{far}</span>}
         </p>
-        <ChooseColumns rows={rows} />
+        <span className="ml-auto">
+          <ChooseColumns rows={rows} />
+        </span>
       </div>
       <div className="sticky -top-2.5 z-2 grid grid-cols-(--row) items-end gap-x-(--gap) border-b bg-card px-(--pad) pb-1 text-sm text-foreground 2xl:-top-3.5">
-        <span className={UNDER_NAMES} />
-        {hasPoints && <span />}
-        {inGroups(columns, names).map(({ ids }, index) => (
-          <Fragment key={ids[0]}>
-            {index > 0 && <span />}
-            <span
-              className="border-b pb-0.5 text-center leading-tight text-foreground empty:border-0"
-              style={{ gridColumn: `span ${ids.length}` }}
-            >
-              {names.headOf(ids[0]!, skill)}
-            </span>
-          </Fragment>
-        ))}
+        {ofSkills.length > 1 && (
+          <>
+            <span className={UNDER_NAMES} />
+            {hasPoints && <span />}
+            {groups.map(({ group, ids }, index) => (
+              <Fragment key={ids[0]}>
+                {index > 0 && <span />}
+                <span className="pr-(--cut) pb-0.5" style={{ gridColumn: `span ${ids.length}` }}>
+                  {group && <GroupHead>{names.headOf(ids[0]!, skill) ?? group}</GroupHead>}
+                </span>
+              </Fragment>
+            ))}
+          </>
+        )}
         <span className={UNDER_NAMES} />
         {hasPoints && head('points', 'Points', 'points')}
         {cells.map((id, index) => {
           if (!id) return <span key={index} />
           const { name } = names.nameOf(id)
           return (
-            <span key={id} className="relative flex items-end justify-end self-stretch pr-(--cut)">
+            <span key={id} className="flex items-end justify-end self-stretch">
               {head(id, name, names.sayName(id))}
               <NumberHelp id={id} name={name} />
               <Button
                 variant="ghost"
                 size="icon-xs"
                 aria-label={`Remove the column ${names.sayName(id)}`}
-                className="absolute right-0 -bottom-0.5 w-(--cut) text-muted-foreground"
+                className="-mb-0.5 w-(--cut) text-muted-foreground"
                 onClick={() => flipColumn(id, true)}
               >
                 <XIcon />
