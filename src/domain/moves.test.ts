@@ -23,7 +23,14 @@ const catalogue: NumberInfo[] = [
     digits: 0,
     derived: true,
   },
-  { key: 'ReqStr', name: 'Strength Required', section: 'Attributes', of: 'you', digits: 0 },
+  {
+    key: 'ReqStr',
+    name: 'Strength Required',
+    section: 'Attributes',
+    of: 'you',
+    digits: 0,
+    price: 'attributes',
+  },
   { key: 'Speed', name: 'Attack Rate', section: 'Skill Hit Damage', of: 'skill', digits: 2 },
   {
     key: 'CritMultiplier',
@@ -76,6 +83,12 @@ describe('movesOf', () => {
     ])
   })
 
+  it('says what it asks of your attributes only when asked for', () => {
+    const moves = { diff: { ReqStr: 5, Spirit: 10 }, shown: ['ReqStr'] }
+    expect(movesOf(moves, [], names)).toEqual(['Spirit'])
+    expect(movesOf(moves, ['ReqStr'], names)).toEqual(['ReqStr'])
+  })
+
   it('says a share of a pool that stays the same once, as the amount', () => {
     expect(movesOf({ diff: reserves, shown }, [], names)).toEqual(['SpiritUnreserved'])
   })
@@ -121,12 +134,12 @@ describe('movesOf', () => {
   })
 
   it('says no Calcs numbers of a part that was asked about, also when its number barely moved', () => {
-    const diff = { 'Engage|1|damage': -0.4, 'Engage|1|RemnantEffectMod': -0.2, ReqStr: 5 }
-    expect(movesOf({ diff, shown: ['ReqStr'] }, ['Engage|1|damage'], names)).toEqual(['ReqStr'])
+    const diff = { 'Engage|1|damage': -0.4, 'Engage|1|RemnantEffectMod': -0.2, Spirit: 5 }
+    expect(movesOf({ diff, shown: ['Spirit'] }, ['Engage|1|damage'], names)).toEqual(['Spirit'])
   })
 
   it('says every number that moved when the tooltip has none of them', () => {
-    expect(movesOf({ diff: { ReqStr: -1 }, shown: [] }, [], names)).toEqual(['ReqStr'])
+    expect(movesOf({ diff: { Spirit: -1 }, shown: [] }, [], names)).toEqual(['Spirit'])
   })
 })
 

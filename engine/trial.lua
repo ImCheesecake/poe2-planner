@@ -215,14 +215,8 @@ local function shownOf(new, old)
 	return numbers.compared(new, old, flagsOf(skill), prefixOf(skill))
 end
 
--- The numbers that are different, as after minus before. What gems ask of your attributes can be left out.
-local function moved(new, old, noNeeds)
-	local diff = numbers.moved(stats(new), stats(old))
-	if noNeeds then
-		for _, name in ipairs({ "ReqStr", "ReqDex", "ReqInt" }) do diff[name] = nil end
-	end
-	return diff
-end
+-- The numbers that are different, as after minus before.
+local function moved(new, old) return numbers.moved(stats(new), stats(old)) end
 
 local function reset()
 	-- PoB2 goes on working in the table it gets, so without a copy the start would collect the choices on attribute
@@ -1097,7 +1091,7 @@ function OPS.supports(request)
 		if not entry.clash then
 			local output = withGems(group, list)
 			entry.worth, entry.diff, entry.damage = change(output, current), moved(output, current), damageOf(output)
-			entry.shown = shownOf(output, current)
+			entry.shown, entry.short = shownOf(output, current), shortages(output, current)
 			entry.alone, entry.gives = change(output, rest), moved(output, rest)
 			entry.waits = waitsFor(gem, group, list, without, entry.alone)
 			if entry.waits and request.out and request.out ~= gem.id then
@@ -1154,7 +1148,7 @@ function OPS.best(request)
 			shown[#shown + 1] = set.gems
 			local names = {}
 			for position, gem in ipairs(set.gems) do names[position] = { id = gem.id, name = gem.name, tier = gem.Tier } end
-			found[#found + 1] = { gems = names, worth = change(set.output, current), diff = moved(set.output, current), shown = shownOf(set.output, current), damage = damageOf(set.output), waits = swapWaits(group, listOf(set.gems), group.gemList) }
+			found[#found + 1] = { gems = names, worth = change(set.output, current), diff = moved(set.output, current), shown = shownOf(set.output, current), short = shortages(set.output, current), damage = damageOf(set.output), waits = swapWaits(group, listOf(set.gems), group.gemList) }
 		end
 	end
 	return { best = found, pool = pool }
@@ -1181,7 +1175,7 @@ function OPS.others(request)
 	local bare = not isMain and calculate({})
 	putBack()
 	local function isWorth(place)
-		if not isMain then return next(moved(calculate({}), bare, true)) ~= nil end
+		if not isMain then return numbers.isMoreThanNeeds(moved(calculate({}), bare)) end
 		return inAnySet(function()
 			local output = calculate({ mainSocketGroup = place })
 			return damageOf(output) > 0

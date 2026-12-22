@@ -189,10 +189,12 @@ export interface Support extends Moves {
   /** The situations it waits for that are on now. */
   when?: string[]
   clash?: string
+  short?: Shortage[]
   waits?: (Wait & Moves & { gives?: number })[]
 }
 export interface SupportSet extends Moves {
   gems: { id: string; name: string }[]
+  short?: Shortage[]
   waits?: Wait[]
 }
 export interface TreeOption extends Moves {

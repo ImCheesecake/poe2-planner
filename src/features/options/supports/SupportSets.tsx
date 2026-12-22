@@ -1,6 +1,7 @@
 import { useBuild } from '@/build/build'
 import { GemPicture } from '@/components/Sprite'
 import { isWorseThan, sayWait } from '@/domain/situations'
+import { sayShortage, sentences } from '@/domain/words'
 import { putSet, type Socket } from '@/domain/sockets'
 import { supportsOn, type Test } from '@/domain/tests'
 import type { SupportSet } from '@/engine/types'
@@ -15,7 +16,7 @@ interface SupportSetsProps {
   bare: Test[]
   open?: Socket
   /** The number the sets are the best by. */
-  rankedBy?: string
+  rankedBy: string
   /** They are measured once every support that fits is. */
   isWaiting: boolean
   sets: { answers: { best?: SupportSet[] }[]; isDone: boolean; percent: number; error?: string }
@@ -41,7 +42,7 @@ export function SupportSets({
       </ComingGroup>
     )
   return (
-    <OptionGroup title={title} note={rankedBy && `By ${names.sayName(rankedBy)}.`}>
+    <OptionGroup title={title} note={`By ${names.sayName(rankedBy)}.`}>
       {(sets.answers.at(-1)?.best ?? []).map((set) => (
         <SetRow key={set.gems.map(({ id }) => id).join()} {...{ skill, sockets, set, ...rest }} />
       ))}
@@ -49,12 +50,12 @@ export function SupportSets({
   )
 }
 
-interface SetRowProps extends Omit<SupportSetsProps, 'sets' | 'isWaiting'> {
+interface SetRowProps extends Omit<SupportSetsProps, 'sets' | 'isWaiting' | 'rankedBy'> {
   set: SupportSet
 }
 /** Says which supports it takes out, and what it does in a situation one of them waits for. */
 function SetRow({ skill, sockets, set, bare, open }: SetRowProps) {
-  const { gems, waits } = set
+  const { gems, waits, short = [] } = set
   const { tests, picked } = useBuild()
   const { change } = usePutSupport(skill, open)
   const has = (id?: string) => gems.some((gem) => gem.id === id)
@@ -75,7 +76,10 @@ function SetRow({ skill, sockets, set, bare, open }: SetRowProps) {
       moves={set}
       state={isIn ? 'tested' : undefined}
       side={isYours ? 'Yours' : isIn && 'Testing'}
-      warn={worse.map((wait) => `But ${sayWait(wait)}.`).join(' ')}
+      warn={sentences([
+        ...worse.map((wait) => `But ${sayWait(wait)}.`),
+        short.length > 0 && `${sayShortage(short)}.`,
+      ])}
       notes={[
         ...better.map((wait) => `${sayWait(wait)}.`),
         ...(lost.length ? [`Takes out ${lost.join(', ')}.`] : []),

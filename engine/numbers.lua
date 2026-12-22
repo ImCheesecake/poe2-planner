@@ -292,6 +292,20 @@ function numbers.moved(after, before)
 	return found
 end
 
+-- What a change costs you: a part of a pool, or attributes, which only matter when you have too few.
+local function priceOf(key)
+	if key:find("^Req") then return "attributes" end
+	return (key:find("Cost$") or key:find("Unreserved")) and "pool" or nil
+end
+
+-- Whether a change moves more than what gems and items ask of your attributes.
+function numbers.isMoreThanNeeds(diff)
+	for id in pairs(diff) do
+		if priceOf(id) ~= "attributes" then return true end
+	end
+	return false
+end
+
 -- The name of a number for a skill with these flags.
 function numbers.nameFor(key, flags)
 	for _, each in ipairs(names[key].labels) do
@@ -313,7 +327,7 @@ function numbers.catalogue()
 		local about, name = names[key], numbers.nameFor(key, {})
 		local section = about.section and about.section:gsub('"', "")
 		if uses[name] > 1 and section and section ~= name then name = name .. ", " .. section end
-		list[index] = { key = key, name = name, section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, forever = about.forever, bar = about.bar, share = about.share }
+		list[index] = { key = key, name = name, section = about.section or "", of = about.of, digits = about.digits, unit = about.unit, scale = about.scale, better = about.better, tone = about.tone, sidebar = about.sidebar, derived = about.derived, never = about.never, reach = about.reach, forever = about.forever, bar = about.bar, share = about.share, price = priceOf(key) }
 	end
 	return list
 end

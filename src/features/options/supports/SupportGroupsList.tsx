@@ -1,7 +1,7 @@
 import { GemPicture } from '@/components/Sprite'
 import { saySituation } from '@/domain/situations'
 import type { Socket } from '@/domain/sockets'
-import { search } from '@/domain/words'
+import { search, sayShortage, sentences } from '@/domain/words'
 import type { Moves, Support } from '@/engine/types'
 import { TextCard } from '@/features/card/Card'
 import { tierOf } from '@/features/skills/SupportCard'
@@ -126,7 +126,7 @@ export function YourSupport({
 
 function SupportRow({ skill, sockets, open, support, moves }: SupportRowProps) {
   const { put, takeOut } = usePutSupport(skill, open)
-  const { id, name, clash } = support
+  const { id, name, clash, short = [] } = support
   const isYours = id === open.own?.id
   const isTested = !isYours && id === open.gem?.id
   // Two of a kind can't be on one skill, so it goes where the other one is.
@@ -139,7 +139,10 @@ function SupportRow({ skill, sockets, open, support, moves }: SupportRowProps) {
       moves={moves}
       state={isTested ? 'tested' : isYours ? 'yours' : undefined}
       side={isTested ? 'Testing' : isYours ? 'Yours, now' : tierOf(support)}
-      warn={clash && `Takes the place of ${clash}, the two can't be on one skill.`}
+      warn={sentences([
+        clash && `Takes the place of ${clash}, the two can't be on one skill.`,
+        short.length > 0 && `${sayShortage(short)}.`,
+      ])}
       notes={notesOf(support)}
       card={<TextCard look="gem" name={name} about={tierOf(support)} lines={support.lines} />}
       onPick={isYours ? (open.test ? takeOut : undefined) : pick}

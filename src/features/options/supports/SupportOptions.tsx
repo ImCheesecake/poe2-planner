@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { partsOfList, useAnswer, useAnswerInParts } from '@/build/answers'
+import { useAnswer, useAnswerInParts } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
 import { GemPicture } from '@/components/Sprite'
 import { SelectField } from '@/components/SelectField'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
-import { parseId, prefixOf } from '@/domain/numbers'
+import { parseId } from '@/domain/numbers'
 import type { Socket } from '@/domain/sockets'
 import { groupOf, without, type Test } from '@/domain/tests'
 import type { Moves } from '@/engine/types'
@@ -105,13 +105,11 @@ interface SupportListsProps {
   failed?: string
 }
 function SupportLists({ skill, sockets, open, bare, failed }: SupportListsProps) {
-  const build = useBuild()
-  const { tests } = build
+  const { tests, names } = useBuild()
   const [typed, setTyped] = useState('')
   const tier = usePage((page) => page.tier)
   const lineage = usePage((page) => page.lineage)
   const sortBy = usePage((page) => page.sortBy)
-  const [ranked] = partsOfList(build, skill, sortBy)
   const others = without(tests, open?.test)
   const all = useAnswerInParts('supports', { on: skill, out: open?.own?.id }, PARTS, {
     tests: others,
@@ -122,12 +120,14 @@ function SupportLists({ skill, sockets, open, bare, failed }: SupportListsProps)
   const listed = supports.filter(isListed(open?.own?.id, tier, lineage)).map(movesOfSupport)
   // The sets are the best by the column the supports are sorted by, so they can't change which one that is.
   const by = useSortBy(useListView(listed, { skill }))
+  // Without a column no set is better than another, and one that only costs less is no best set unless you sort by that.
+  const isRanked = !!by && (by === sortBy || !names.infoOf(by)?.price)
   // The sets take longer, so they come after the list.
   const sets = useAnswerInParts(
     'best',
     { on: skill, size: sockets.length, tier, ...(lineage && { lineage }), ...(by && { by }) },
     sockets.length,
-    { tests: bare, about: skill, lead: by, enabled: all.isDone }
+    { tests: bare, about: skill, lead: by, enabled: all.isDone && isRanked }
   )
   const error = failed ?? all.error ?? sets.error
   const rows: Moves[] = [...listed, ...(sets.answers.at(-1)?.best ?? [])]
@@ -155,11 +155,11 @@ function SupportLists({ skill, sockets, open, bare, failed }: SupportListsProps)
           <YourSupport {...{ skill, sockets, open, supports }} />
         </MeasuredWith>
       )}
-      {!typed && (
+      {!typed && isRanked && (
         <SupportSets
           {...{ skill, sockets, bare, open, sets }}
           isWaiting={!all.isDone}
-          rankedBy={by ?? (ranked && `${prefixOf(ranked)}damage`)}
+          rankedBy={by}
         />
       )}
       {open && all.isDone && (

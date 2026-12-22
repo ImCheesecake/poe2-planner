@@ -34,11 +34,15 @@ function withoutShares(ids: string[], first: string[], names: Names, diff: Recor
  * The numbers a change moves that are worth saying, in order: the ones asked for, the ones worked out here, then the ones
  * PoB2's own tooltip would show. Each once. PoB2's tooltip has nothing about some skills, like the life a remnant gives:
  * of a part of a skill it says nothing about, and nothing was asked about, it is every number of the Calcs tab that moved.
- * When it says nothing at all, it is every number that moved.
+ * When it says nothing at all, it is every number that moved. What it asks of your attributes comes only when asked for:
+ * a row says it when you have too few.
  */
 function worthSaying({ diff = {}, shown = [] }: Moves, first: string[], names: Names) {
+  const hasMoved = moved(names, diff)
+  const isWorthIt = (id: string) =>
+    hasMoved(id) && (first.includes(id) || names.infoOf(id)?.price !== 'attributes')
   const derived = Object.keys(diff).filter((id) => names.infoOf(id)?.derived)
-  const found = [...new Set([...first, ...derived, ...shown])].filter(moved(names, diff))
+  const found = [...new Set([...first, ...derived, ...shown])].filter(isWorthIt)
   const said = new Set([...found, ...first].map(names.whoseOf))
   const rest = Object.keys(diff)
     .filter(
@@ -46,7 +50,7 @@ function worthSaying({ diff = {}, shown = [] }: Moves, first: string[], names: N
         !found.includes(id) &&
         (!found.length || (names.whoseOf(id) && !said.has(names.whoseOf(id))))
     )
-    .filter(moved(names, diff))
+    .filter(isWorthIt)
     .toSorted(names.byCatalogue)
   return withoutShares([...found, ...rest], first, names, diff)
 }
