@@ -7,19 +7,16 @@ const moved = (names: Names, diff: Record<string, number>) => (id: string) => {
   return !!info && !!writeChange(info, diff[id]).text
 }
 
-/** The part of a skill a number is about, or nothing for the character. */
-const partOf = (id: string) => {
-  const { skill, minion } = parseId(id)
-  return skill ? prefixOf(skill) + (minion ? 'minion:' : '') : ''
-}
-
 const isSame = (a?: number, b?: number) =>
   a !== undefined && b !== undefined && Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b))
 
 /** A number of a part that moved exactly as one asked about of that part, like DoT DPS where all damage is over time. */
-const movedAsAsked = (diff: Record<string, number>, first: string[]) => (id: string) =>
-  !first.includes(id) &&
-  first.some((other) => partOf(other) === partOf(id) && isSame(diff[id], diff[other]))
+const movedAsAsked =
+  (diff: Record<string, number>, first: string[], names: Names) => (id: string) =>
+    !first.includes(id) &&
+    first.some(
+      (other) => names.whoseOf(other) === names.whoseOf(id) && isSame(diff[id], diff[other])
+    )
 
 /** A share of a pool that stays the same says what its amount says, so one of them goes: the one not asked for. */
 function withoutShares(ids: string[], first: string[], names: Names, diff: Record<string, number>) {
@@ -42,9 +39,13 @@ function withoutShares(ids: string[], first: string[], names: Names, diff: Recor
 function worthSaying({ diff = {}, shown = [] }: Moves, first: string[], names: Names) {
   const derived = Object.keys(diff).filter((id) => names.infoOf(id)?.derived)
   const found = [...new Set([...first, ...derived, ...shown])].filter(moved(names, diff))
-  const said = new Set([...found, ...first].map(partOf))
+  const said = new Set([...found, ...first].map(names.whoseOf))
   const rest = Object.keys(diff)
-    .filter((id) => !found.includes(id) && (!found.length || (partOf(id) && !said.has(partOf(id)))))
+    .filter(
+      (id) =>
+        !found.includes(id) &&
+        (!found.length || (names.whoseOf(id) && !said.has(names.whoseOf(id))))
+    )
     .filter(moved(names, diff))
     .toSorted(names.byCatalogue)
   return withoutShares([...found, ...rest], first, names, diff)
@@ -52,7 +53,7 @@ function worthSaying({ diff = {}, shown = [] }: Moves, first: string[], names: N
 
 /** What a change says next to the ones asked for: the numbers worth saying, less those that moved as one of them. */
 export const movesOf = (moves: Moves, first: string[], names: Names) =>
-  worthSaying(moves, first, names).filter((id) => !movedAsAsked(moves.diff ?? {}, first)(id))
+  worthSaying(moves, first, names).filter((id) => !movedAsAsked(moves.diff ?? {}, first, names)(id))
 
 /**
  * The numbers more than half of the rows that move anything move, besides these, in the order of PoB2's catalogue. Each

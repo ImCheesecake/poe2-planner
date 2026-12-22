@@ -58,6 +58,15 @@ describe('movesOf', () => {
     expect(movesOf(moves, ['Essence Drain|2|damage'], names)).toEqual(['Essence Drain|2|damage'])
   })
 
+  it('leaves out a minion number that moved as the damage of a skill that only brings minions', () => {
+    const minions = namesFrom(catalogue, [
+      { skill: 'Navira', part: 1, per: 'second', minion: true, names: {} },
+    ])
+    const diff = { 'Navira|1|damage': -23089, 'Navira|1|minion:AverageHit': -23089 }
+    const moves = { diff, shown: ['Navira|1|minion:AverageHit'] }
+    expect(movesOf(moves, ['Navira|1|damage'], minions)).toEqual(['Navira|1|damage'])
+  })
+
   it('says a number of another part that moved as much', () => {
     const diff = { 'Essence Drain|2|damage': 100, 'Essence Drain|1|AverageHit': 100 }
     const moves = { diff, shown: ['Essence Drain|1|AverageHit'] }

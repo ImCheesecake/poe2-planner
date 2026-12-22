@@ -1,4 +1,11 @@
-import { isSamePart, parseId, type NumberInfo, type PartNames, type Sidebar } from './numbers'
+import {
+  isSamePart,
+  parseId,
+  prefixOf,
+  type NumberInfo,
+  type PartNames,
+  type Sidebar,
+} from './numbers'
 import { lowerFirst, upperFirst } from './words'
 
 /** PoB2 writes names in title case. Words with more capitals, like DPS and AoE, stay as they are. */
@@ -26,6 +33,11 @@ export interface Names {
   headOf: (id: string, about?: string) => string | undefined
   /** The order of PoB2's sidebar and Calcs tab, a minion's numbers after yours. */
   byCatalogue: (a: string, b: string) => number
+  /**
+   * Whose number it is: a part of a skill, its minions apart, or nothing for the character. The damage of a skill that only
+   * brings minions is what one of them does, so it is theirs.
+   */
+  whoseOf: (id: string) => string
 }
 
 /** A part is named after its stat set, like "explosion", which PoB2 can call like its skill, or another skill of the group. */
@@ -75,7 +87,14 @@ export function namesFrom(catalogue: NumberInfo[], skills: PartNames[], you?: Si
     return (order.get(key) ?? 0) + (minion ? order.size : 0)
   }
   const byCatalogue = (a: string, b: string) => rank(a) - rank(b)
-  return { catalogue, infoOf, nameOf, sayName, sayPart, headOf, byCatalogue }
+  const whoseOf = (id: string) => {
+    const { key, skill, minion } = parseId(id)
+    if (!skill) return ''
+    const isMinions =
+      minion || (key === 'damage' && skills.find((each) => isSamePart(each, skill))?.minion)
+    return prefixOf(skill) + (isMinions ? 'minion:' : '')
+  }
+  return { catalogue, infoOf, nameOf, sayName, sayPart, headOf, byCatalogue, whoseOf }
 }
 
 /** The numbers of one part of a skill side by side, in the order their parts first come. */
