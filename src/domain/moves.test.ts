@@ -101,6 +101,16 @@ describe('commonMoves', () => {
       'Exsanguinate|1|damage',
     ])
   })
+
+  it('counts no Calcs numbers of a part with a column, also where its damage barely moved', () => {
+    const diff = {
+      'Sword Slash|1|damage': 50,
+      'Sword Slash|2|damage': 0.2,
+      'Sword Slash|2|RemnantEffectMod': 1,
+    }
+    const damage = ['Sword Slash|1|damage', 'Sword Slash|2|damage']
+    expect(commonMoves([{ diff }, { diff }], damage, names)).toEqual([])
+  })
 })
 
 describe('withoutTwins', () => {

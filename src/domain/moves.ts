@@ -30,9 +30,12 @@ export function movesOf({ diff = {}, shown = [] }: Moves, first: string[], names
   return [...found, ...rest]
 }
 
-/** The numbers more than half of the rows that move anything move, besides these, in the order of PoB2's catalogue. */
+/**
+ * The numbers more than half of the rows that move anything move, besides these, in the order of PoB2's catalogue. Each
+ * row says them as it does under these columns.
+ */
 export function commonMoves(rows: Moves[], besides: string[], names: Names) {
-  const moving = rows.map((row) => movesOf(row, [], names)).filter((ids) => ids.length)
+  const moving = rows.map((row) => movesOf(row, besides, names)).filter((ids) => ids.length)
   const counts = new Map<string, number>()
   for (const ids of moving)
     for (const id of ids) if (!besides.includes(id)) counts.set(id, (counts.get(id) ?? 0) + 1)
