@@ -49,10 +49,7 @@ export function TestName({ test, measured, diff }: TestNameProps) {
       type="button"
       title={note}
       onClick={open}
-      className={cn(
-        'max-w-full text-left hover:text-white',
-        measured?.error ? 'whitespace-normal' : 'truncate'
-      )}
+      className="min-w-0 text-left leading-tight whitespace-normal hover:text-white"
     >
       {test.name}{' '}
       <span className={cn('text-sm', measured?.error ? 'text-worse' : 'text-muted-foreground')}>
