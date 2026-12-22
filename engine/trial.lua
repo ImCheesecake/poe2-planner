@@ -3,11 +3,13 @@ lib = dofile(os.getenv("POE2_LUA") .. "/lib.lua")
 tree = dofile(os.getenv("POE2_LUA") .. "/tree.lua")
 local function own(name) return dofile(os.getenv("POE2_LUA") .. "/" .. name .. ".lua") end
 local gems, points, flasks, bases, numbers, sources = own("gems"), own("points"), own("flasks"), own("bases"), own("numbers"), own("sources")
+local measured = own("measured")
 lib.loadCharacter()
 local refresh, wear, acts = own("refresh"), own("wear"), own("acts")
 local skills, strongest = own("skills")(gems, refresh), own("strongest")(gems)
 flasks.listen()
 sources.listen()
+measured.listen()
 local dkjson = require("dkjson")
 local ATTRIBUTES = { { "Strength", "Str" }, { "Dexterity", "Dex" }, { "Intelligence", "Int" } }
 local config = build.configTab.input
@@ -355,7 +357,7 @@ local function measure()
 	-- After the refresh, because a skill that was just put in has no name before it. The main skill always gets its part, as
 	-- PoB2's own choice can be a skill that is none, like Spellslinger.
 	local _, main = findSkill()
-	if main then gems.choosePart(main, partOf(skill)) end
+	local mainPart = main and gems.choosePart(main, partOf(skill))
 	for name, part in pairs(which) do
 		local _, group = findSkill(name)
 		if group then gems.choosePart(group, part) end
@@ -370,10 +372,12 @@ local function measure()
 			local place, other = findSkill(each.skill)
 			if other and not skills.isReplaced(other) then
 				local before = partOf(each.skill)
-				gems.choosePart(other, each.part)
-				GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
-				local result = whatIf(with(override or {}, "mainSocketGroup", place))
-				for id, value in pairs(numbers.read(result, each.skill .. "|" .. each.part .. "|", damageOf(result), damageFrom(result))) do
+				local part = gems.choosePart(other, each.part)
+				local result, isGone = measured.part(function()
+					GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
+					return whatIf(with(override or {}, "mainSocketGroup", place))
+				end, other, part)
+				for id, value in pairs(isGone and {} or numbers.read(result, each.skill .. "|" .. each.part .. "|", damageOf(result), damageFrom(result))) do
 					if id:find("|", 1, true) then found[id] = value end
 				end
 				gems.choosePart(other, before)
@@ -387,11 +391,14 @@ local function measure()
 	if also[1] then output.also = alsoOf({}) end
 	calculate = function(override)
 		goOn()
+		local isOfMain = not (override and override.mainSocketGroup) or override.mainSocketGroup == build.mainSocketGroup
 		return sources.sharedBy(function()
-			-- PoB2 0.27.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
-			GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
-			local result = flasks.add(whatIf(override), override)
-			result.skillIsMissing = index == nil or nil
+			local result, isGone = measured.part(function()
+				-- PoB2 0.27.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
+				GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
+				return flasks.add(whatIf(override), override)
+			end, main, isOfMain and mainPart or nil)
+			result.skillIsMissing = (index == nil or isGone) or nil
 			if also[1] then result.also = alsoOf(override) end
 			return result
 		end)

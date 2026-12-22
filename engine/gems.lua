@@ -77,13 +77,14 @@ function gems.partsOf(group)
 	return parts
 end
 
--- Makes PoB2 measure one part of a group.
+-- Makes PoB2 measure one part of a group, and returns that part.
 function gems.choosePart(group, number)
 	local part = gems.partsOf(group)[number]
 	if not part then return end
 	if part.active then group.mainActiveSkill = part.active end
 	-- A new table, because the copy of the group that everything goes back to holds the same one.
 	if part.set and part.entry then part.entry.statSet = { [part.effect.id] = part.set } end
+	return part
 end
 
 -- The part PoB2 measures now.
