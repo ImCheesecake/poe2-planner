@@ -964,11 +964,12 @@ local function worthOfLines(raw, off, add, slot, total)
 	return lines
 end
 
--- What each item you have on gives: everything as it is against the slot left empty.
+-- What each item you have on gives: everything as it is against the slot left empty. The weapons of a set that isn't out are
+-- listed with that set.
 function OPS.worn(request)
-	local found = {}
+	local found, out = {}, tab.activeItemSet.weaponSet
 	for position, slot in ipairs(tab.orderedSlots) do
-		local item = worn(slot)
+		local item = (slot.weaponSet or out) == out and worn(slot)
 		if position % request.parts == request.part and item and item.type ~= "Flask" and item.type ~= "Charm" and isAvailable(slot) and not slot.inactive then
 			local without = inSlot(slot, nil)
 			found[#found + 1] = { slot = slot.slotName, name = nameOf(item), on = item.baseName, rarity = item.rarity:lower(), diff = moved(current, without), shown = shownOf(current, without), needed = shortages(without, current), loses = wear.loses(item, nil), unread = unreadIn(item), changesNodes = rewritesNodes(item) or nil }
