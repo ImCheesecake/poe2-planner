@@ -1,29 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import type { Pasted } from '@/stores/characters'
+import { expect, it } from 'vitest'
 import { sayAbout } from './CharacterName'
 
-const character: Pasted = {
-  id: 'code 1',
-  version: '1',
-  code: '',
-  name: 'Blood Mage',
-  class: 'Witch',
-  ascendancy: 'Blood Mage',
-  level: 55,
-  main: 'Bonestorm',
-  time: 0,
-}
-const plan = (numbers?: string[]) => ({ tests: [], skip: [], extra: [], numbers })
-
-describe('the line under a name', () => {
-  it('says the main skill you picked, or else the one the code names', () => {
-    expect(sayAbout(character, plan())).toBe('Level 55, Bonestorm')
-    expect(sayAbout(character, plan(['Exsanguinate|1|damage', 'Life']))).toBe(
-      'Level 55, Exsanguinate'
-    )
-  })
-
-  it('says only the level when nothing does damage', () => {
-    expect(sayAbout({ ...character, main: '' }, plan())).toBe('Level 55')
-  })
+it('the line under a name says the level, and the ascendancy unless that is the name', () => {
+  const character = { name: 'Lippe', class: 'Witch', ascendancy: 'Blood Mage', level: 55 }
+  expect(sayAbout(character)).toBe('Level 55 Blood Mage')
+  expect(sayAbout({ ...character, ascendancy: '' })).toBe('Level 55 Witch')
+  expect(sayAbout({ ...character, name: 'Blood Mage' })).toBe('Level 55')
 })

@@ -1,3 +1,4 @@
+import type { Caps } from '@/domain/limits'
 import type {
   NumberInfo,
   PartNames,
@@ -7,7 +8,14 @@ import type {
   SkillPart,
   Values,
 } from '@/domain/numbers'
-import type { BaseItem, ItemQuestion, ItemStat, MeasuredItem, Unique } from './item-answers'
+import type {
+  BaseItem,
+  ItemQuestion,
+  ItemStat,
+  MeasuredItem,
+  Unique,
+  WornWorth,
+} from './item-answers'
 
 /** The questions PoB2 answers, and its answers. engine/trial.lua has a function for each one. */
 
@@ -64,18 +72,20 @@ export interface OwnSkill {
   level: number
   /** Empty sockets. A PoB code doesn't say how many there are. */
   free?: number
+  /** The words of its gem, like spell and cold, and the weapons it asks for. */
+  tags?: string[]
+  weapons?: string
+  /** Whether it does damage, and the part of it PoB2 has chosen. */
+  hits?: boolean
+  part: number
   gems: { id: string; name: string; support?: boolean }[]
 }
 export interface Me {
   class: string
   ascendancy: string
   level: number
-  /** The skill the numbers start with: the build's main skill if it does damage, else the one with the most supports. */
+  /** A skill for PoB2 to measure first, when none is picked. */
   main: string
-  /** Its part the build names. */
-  mainPart?: number
-  /** Whether the build names it: the code, or the settings of an import. */
-  mainChosen: boolean
   set: number
   enemy: string
   items: Record<string, WornItem>
@@ -87,7 +97,8 @@ export interface Me {
 }
 
 export interface TreeAnswer {
-  art: [x: number, y: number]
+  /** The middle of the picture behind your ascendancy, once you have one. */
+  art?: [x: number, y: number]
   /** PoB2's names of the nodes' icons. A node has the number of its own, or -1. */
   icons: string[]
   /** PoB2's names of a node's frames when you have it, when it's on your way to a node, and else. */
@@ -168,6 +179,8 @@ export interface Numbers {
   groups: SkillGroup[]
   counted: { name: string; on: boolean }[]
   sockets: { id: number; slot: string; item?: string; on?: string }[]
+  /** The most each resistance can be. */
+  caps: Caps
   points: Record<'normal' | 'ascendancy', number> & Partial<Record<PointColour, number>>
   added: number[]
   removed: number[]
@@ -222,6 +235,11 @@ export interface SkillOption extends Moves {
 export interface NodeWorth extends Moves {
   points: number
   blocked?: boolean
+  short?: Shortage[]
+  /** The nodes on the way that give an attribute, whose +5 isn't counted. */
+  attributes?: number
+  /** Its lines PoB2 can't read. */
+  unread?: string[]
 }
 
 export interface Operations {
@@ -238,9 +256,13 @@ export interface Operations {
     { best?: SupportSet[] },
   ]
   others: [Measured & InParts & { on?: string }, { skills?: SkillOption[]; rest?: SkillOption[] }]
-  near: [Measured & InParts & { points: number; colour?: PointColour }, { near: TreeOption[] }]
   ascendancy: [Measured, { near: TreeOption[] }]
   node: [Measured & { id: number; colour?: PointColour }, NodeWorth]
+  nodes: [
+    Measured & { ids: number[]; colour?: PointColour },
+    { nodes: (NodeWorth & { id: number })[] },
+  ]
+  worn: [Measured & InParts, { worn: WornWorth[] }]
   item: [Measured & ItemQuestion, MeasuredItem]
   look: [Measured & ItemQuestion & { slot: string; all: true }, { look: ItemStat[] }]
   uniques: [

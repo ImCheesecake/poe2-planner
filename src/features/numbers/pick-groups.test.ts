@@ -50,7 +50,6 @@ const skills: SkillNumbers[] = [
 const choices = {
   names: namesFrom(catalogue, skills),
   skills,
-  main: 'Exsanguinate',
   you: { Life: 960, Ward: 0 },
   shown: ['Life'],
   picked: [],
@@ -59,14 +58,15 @@ const shown = (isAll: boolean) =>
   pickGroups({ ...choices, isAll }).map(({ title, ids }) => ({ title, ids }))
 
 describe('pickGroups', () => {
-  it("shows what PoB2's sidebar shows for the main skill, and the damage of the others that do some", () => {
+  it("shows what PoB2's sidebar shows for the character and every skill that does damage", () => {
     expect(shown(false)).toEqual([
-      { title: 'Exsanguinate', ids: ['Exsanguinate|1|damage', 'Exsanguinate|1|Speed'] },
-      { title: 'Your other skills', ids: ['Bonestorm|1|damage'] },
       { title: 'Life', ids: ['Life'] },
+      { title: 'Exsanguinate', ids: ['Exsanguinate|1|damage', 'Exsanguinate|1|Speed'] },
+      { title: 'Herald of Ice', ids: ['Herald of Ice|1|damage'] },
+      { title: 'Bonestorm', ids: ['Bonestorm|1|damage', 'Bonestorm|1|Speed'] },
     ])
   })
-  it('leaves out a part of the main skill that does no damage, unless none of them does or you picked it', () => {
+  it('leaves out a part that does no damage of a skill that does, unless you picked it', () => {
     const bolt: SkillNumbers = {
       skill: 'Exsanguinate',
       part: 2,
@@ -76,23 +76,20 @@ describe('pickGroups', () => {
       now: { 'Exsanguinate|2|damage': 0, 'Exsanguinate|2|Speed': 1 },
       shown: ['Exsanguinate|2|Speed'],
     }
-    const titles = (main: string, picked: string[] = []) =>
-      pickGroups({ ...choices, skills: [...skills, bolt], main, picked, isAll: false }).map(
+    const titles = (picked: string[] = []) =>
+      pickGroups({ ...choices, skills: [...skills, bolt], picked, isAll: false }).map(
         ({ title }) => title
       )
-    expect(titles('Exsanguinate')).not.toContain('Exsanguinate, Living Bolt (Attack)')
-    expect(titles('Exsanguinate', ['Exsanguinate|2|Speed'])).toContain(
-      'Exsanguinate, Living Bolt (Attack)'
-    )
-    expect(titles('Herald of Ice')).toContain('Herald of Ice')
+    expect(titles()).not.toContain('Exsanguinate, Living Bolt (Attack)')
+    expect(titles(['Exsanguinate|2|Speed'])).toContain('Exsanguinate, Living Bolt (Attack)')
   })
   it('shows every number of every skill on request', () => {
     expect(shown(true).map(({ title }) => title)).toEqual([
+      'Life',
+      'Ward',
       'Exsanguinate',
       'Herald of Ice',
       'Bonestorm',
-      'Life',
-      'Ward',
     ])
   })
 })

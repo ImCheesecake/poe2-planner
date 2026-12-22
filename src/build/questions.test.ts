@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { SkillNumbers } from '@/domain/numbers'
-import type { Me } from '@/engine/types'
+import type { Me, OwnSkill } from '@/engine/types'
 import type { Plan } from '@/stores/plans'
-import { flipped, mainSkillOf, partsAbout, setupOf, startingNumbers, withMain } from './questions'
+import {
+  flipped,
+  partsAbout,
+  setupOf,
+  setupOfChanges,
+  startingNumbers,
+  withSkill,
+} from './questions'
 
 const part = (skill: string, number: number, damage: number, hit = 0): SkillNumbers => ({
   skill,
@@ -61,69 +68,67 @@ const plan = (numbers?: string[], extra: string[] = []): Plan => ({
   extra,
 })
 
-const measured = (per: 'hit' | 'second', hit: number) => ({
-  prefix: 'Bonestorm|2|',
-  per: { now: per, after: per },
-  now: { 'Bonestorm|2|AverageHit': hit },
+const skill = (name: string, supports: number, hits = true, number = 1): OwnSkill => ({
+  name,
+  text: '',
+  level: 1,
+  hits,
+  part: number,
+  gems: Array.from({ length: supports }, (_, index) => ({ id: String(index), name: 'Support' })),
 })
 
-describe('the main skill', () => {
-  it('starts with the part the build names', () => {
-    expect(startingNumbers({ main: 'Bonestorm', mainPart: 2 })[0]).toBe('Bonestorm|2|damage')
-    expect(startingNumbers({ main: 'Bonestorm' })[0]).toBe('Bonestorm|1|damage')
-    expect(startingNumbers({ main: '' })[0]).toBe('TotalEHP')
-  })
-
-  it('is the first skill among your numbers, or else the one the build names', () => {
-    const start = { main: 'Bonestorm' }
-    expect(mainSkillOf(start, plan())).toBe('Bonestorm')
-    expect(mainSkillOf(start, plan(['Life', 'Exsanguinate|1|AverageHit']))).toBe('Exsanguinate')
-    expect(mainSkillOf(start, plan(['Life'], ['Unleash|1|Speed']))).toBe('Unleash')
-    expect(mainSkillOf(start, plan(['Life']))).toBe('Bonestorm')
-  })
-
-  it('starts with one hit next to damage a second, from what PoB2 measured', () => {
-    const start = { main: 'Bonestorm', mainPart: 2 }
-    expect(startingNumbers(start, measured('second', 2438)).slice(0, 3)).toEqual([
+describe('the numbers you start with', () => {
+  it('are the damage of the three skills with the most supports, then the character', () => {
+    const own = [
+      skill('Life Remnants', 5, false),
+      skill('Exsanguinate', 3),
+      skill('Mace Strike', 0),
+      skill('Snap', 1),
+      skill('Bonestorm', 4, true, 2),
+      skill('Comet', 2),
+    ]
+    expect(startingNumbers({ skills: own }).slice(0, 4)).toEqual([
       'Bonestorm|2|damage',
-      'Bonestorm|2|AverageHit',
+      'Exsanguinate|1|damage',
+      'Comet|1|damage',
       'TotalEHP',
     ])
-    expect(startingNumbers(start, measured('hit', 2438))[1]).toBe('TotalEHP')
-    expect(startingNumbers(start, measured('second', 0))[1]).toBe('TotalEHP')
-    expect(startingNumbers(start)[1]).toBe('TotalEHP')
   })
 
-  it('puts the damage of the part you pick first, in place of the damage of the one before', () => {
-    expect(withMain(['Life', 'Bonestorm|2|damage'], part('Bonestorm', 2, 8893))).toEqual([
-      'Bonestorm|2|damage',
-      'Life',
-    ])
-    expect(withMain(['Life'], part('Bonestorm', 1, 8888))).toEqual(['Bonestorm|1|damage', 'Life'])
+  it('are of any skill that does damage while none has a support', () => {
+    expect(startingNumbers({ skills: [skill('Mace Strike', 0)] })[0]).toBe('Mace Strike|1|damage')
+    expect(startingNumbers({ skills: [] })[0]).toBe('TotalEHP')
   })
+})
 
-  it('puts its hit in place of the hit before, if you had that', () => {
-    const picked = ['Bonestorm|1|damage', 'TotalEHP', 'Bonestorm|1|AverageHit', 'Life']
-    expect(withMain(picked, part('Exsanguinate', 1, 8001, 4725))).toEqual([
-      'Exsanguinate|1|damage',
-      'Exsanguinate|1|AverageHit',
-      'TotalEHP',
-      'Life',
-    ])
-    expect(withMain(picked, part('Exsanguinate', 1, 8001))).toEqual([
-      'Exsanguinate|1|damage',
-      'TotalEHP',
-      'Life',
-    ])
-    expect(withMain(['Bonestorm|1|damage', 'Life'], part('Exsanguinate', 1, 8001, 4725))).toEqual([
-      'Exsanguinate|1|damage',
-      'Life',
-    ])
-  })
+it('withSkill puts the damage of a skill in, or takes every number of it out', () => {
+  const picked = ['Bonestorm|2|damage', 'Bonestorm|2|Speed', 'Life']
+  expect(withSkill(picked, { skill: 'Exsanguinate', part: 1 })).toEqual([
+    'Bonestorm|2|damage',
+    'Bonestorm|2|Speed',
+    'Exsanguinate|1|damage',
+    'Life',
+  ])
+  expect(withSkill(picked, { skill: 'Bonestorm', part: 1 })).toEqual(['Life'])
+})
+
+it('setupOfChanges measures what you change on every skill you use, each once', () => {
+  const me = {
+    skills: [skill('Bonestorm', 3), skill('Exsanguinate', 2), skill('Unleash', 2, false)],
+  }
+  const setup = { skill: 'Bonestorm', set: 1, assume: true } as const
+  expect(setupOfChanges(setup, me).also).toEqual([{ skill: 'Exsanguinate', part: 1 }])
+  const also = [{ skill: 'Exsanguinate', part: 2 }]
+  expect(setupOfChanges({ ...setup, also }, me).also).toEqual(also)
 })
 
 describe('the switches', () => {
-  const me = { main: 'Bonestorm', set: 1, ticked: ['conditionEnemyIgnited'] } as Me
+  const me = {
+    main: 'Bonestorm',
+    skills: [skill('Bonestorm', 1)],
+    set: 1,
+    ticked: ['conditionEnemyIgnited'],
+  } as Me
   const switches = (isCode: boolean) => ({ me, plan: plan(), isCode })
   const skipOf = (isCode: boolean, mine: Partial<Plan> = {}) =>
     setupOf({ me, plan: { ...plan(), ...mine }, charms: false, isCode }).skip

@@ -6,11 +6,10 @@
 
 @custom-variant dark (&:is(.dark *));
 /* Room for your gear above the tree, and a tree that is still worth looking at. */
-@custom-variant roomy (@media (width >= theme(--breakpoint-xl)) and (height >= 1100px));
 
 @theme {
   --breakpoint-*: initial;
-  --breakpoint-sm: 40rem;
+  --breakpoint-sm: 640px;
   --breakpoint-md: 760px;
   --breakpoint-lg: 1100px;
   --breakpoint-xl: 1500px;
@@ -188,6 +187,7 @@
   max-width: 100cqw;
 }
 /* The least a finger needs. */
+/* As high as a finger needs, on a phone and on any touch screen. */
 @utility tappable {
-  @apply max-md:min-h-11;
+  @apply max-md:min-h-11 pointer-coarse:min-h-11;
 }

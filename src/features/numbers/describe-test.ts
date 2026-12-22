@@ -5,8 +5,6 @@ import { count, sayNotCounted } from '@/domain/words'
 import type { Change, Measurement } from '@/engine/types'
 
 interface About {
-  /** The skill the numbers are about. */
-  main: string
   measured?: Measurement
   /** What the test does to the damage of that skill. */
   damage?: number
@@ -36,9 +34,7 @@ function sayChange({ change, replaces }: Test, about: About) {
     case 'support': {
       const place = replaces ? `instead of ${replaces}` : 'in an empty socket'
       const waits = (about.measured?.waits ?? []).map((wait) => sayWaitAgainst(wait, about.damage))
-      return [change.skill === about.main ? place : `${place} on ${change.skill}`, ...waits].join(
-        '. '
-      )
+      return [`${place} on ${change.skill}`, ...waits].join('. ')
     }
     case 'skill':
       return change.instead

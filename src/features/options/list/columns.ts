@@ -1,5 +1,6 @@
 import { partsOfList } from '@/build/answers'
 import { useBuild } from '@/build/build'
+import { isSaidUnderRow } from '@/domain/limits'
 import { byGroup, spaced, type Names } from '@/domain/names'
 import { commonMoves, movesOf, twinsOf } from '@/domain/moves'
 import { byChange, prefixOf, skillPartsOf, writeChange, type Values } from '@/domain/numbers'
@@ -13,10 +14,11 @@ const movesIn = (names: Names, rows: Moves[]) => (id: string) => {
 }
 
 /**
- * A column for each number you picked, or put in the lists, that any of these rows moves, and one for each number most rows
- * move, so that is said once instead of under every row. A list about a skill opens with the damage of each part of it,
- * as the table opens with the main skill's. None for a number you took out. The columns of one part of a skill stand
- * together, with room between parts.
+ * A column for each number you picked, or put in the lists, that any of these rows moves, and one for each number most
+ * rows move, so that is said once instead of under every row. A list about a skill opens with the damage of each part of
+ * it. None for a number you took out. Resistances and movement speed stand under the rows until you put one in with
+ * Columns, as they would leave no room for the rest. The columns of one part of a skill stand together, with room between
+ * parts.
  */
 export function useListView(
   rows: Moves[],
@@ -29,14 +31,15 @@ export function useListView(
     ? partsOfList(build, skill)
     : skillPartsOf([...picked, ...extra]).filter((part) => part.skill === skill)
   const damage = about.skill ? parts.map((part) => `${prefixOf(part)}damage`) : []
-  const isShown = (id: string) => !hidden.includes(id)
+  const isUnderRow = (id: string) => isSaidUnderRow(id) && !extra.includes(id)
+  const isShown = (id: string) => !hidden.includes(id) && !isUnderRow(id)
   const moved = [...new Set([...damage, ...picked, ...extra])]
     .filter(isShown)
     .filter(movesIn(names, rows))
   const chosen = byGroup(moved, names)
   // Most of the rows that open the list: the ones that move a number you picked, or else all.
   const first = chosen.length ? rows.filter((row) => chosen.some(movesIn(names, [row]))) : rows
-  const most = commonMoves(first, chosen, names).filter(isShown)
+  const most = about.isOnlyChosen ? [] : commonMoves(first, chosen, names).filter(isShown)
   const twins = twinsOf([...chosen, ...most], rows, names)
   const common = most.filter((id) => !twins[id])
   const columns = byGroup([...chosen, ...common], names)

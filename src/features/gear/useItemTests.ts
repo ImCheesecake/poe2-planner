@@ -1,10 +1,9 @@
 import { looseItemQuery } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
-import { isJewel } from '@/domain/game'
 import { isItem, itemIn, makeTest, type Test } from '@/domain/tests'
 import { queryClient } from '@/engine/queries'
 import type { Change } from '@/engine/types'
-import { changePage, usePage, type PastedItem } from '@/stores/page'
+import { changePage, select, usePage, type PastedItem } from '@/stores/page'
 import { changeAllTests } from '@/stores/plans'
 
 export type ItemChange = Omit<Extract<Change, { kind: 'item' }>, 'kind'>
@@ -34,7 +33,7 @@ export function useTestItem() {
     const index = tests.findIndex(isGone)
     const others = tests.filter((test) => !isGone(test))
     changeTests(isSame ? others : others.toSpliced(index < 0 ? others.length : index, 0, next))
-    changePage({ selection: { kind: 'item', slot: change.slot, tab } })
+    select({ kind: 'item', slot: change.slot, tab })
   }
 }
 
@@ -60,7 +59,6 @@ export function usePasteItem() {
         ({ slot }) => selection?.kind === 'item' && slot === selection.slot
       )
       const slot = fits && selection?.kind === 'item' ? selection.slot : item.slot
-      if (!isJewel(slot)) changePage({ view: 'test' })
       testItem({ slot, text, off: [], add: [] }, { name: item.name, pasted: id })
     } catch (problem) {
       changePage({ note: (problem as Error).message })

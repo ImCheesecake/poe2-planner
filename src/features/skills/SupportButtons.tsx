@@ -31,7 +31,7 @@ export function SupportButtons({ skill, known }: SupportButtonsProps) {
           aria-pressed={key === open}
           onClick={numbers && (() => openSupports(skill, key))}
           className={cn(
-            'flex min-h-7.5 tappable items-center gap-1.5 rounded-full border bg-sunk py-0.5 pr-[9px] pl-1 text-sm hover:border-muted-foreground hover:text-white aria-pressed:border-primary',
+            'flex tappable min-h-7.5 items-center gap-1.5 rounded-full border bg-sunk py-0.5 pr-[9px] pl-1 text-sm hover:border-muted-foreground hover:text-white aria-pressed:border-primary',
             !gem && 'text-muted-foreground',
             test && 'border-testing text-testing aria-pressed:border-testing'
           )}

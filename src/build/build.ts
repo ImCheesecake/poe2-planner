@@ -14,7 +14,7 @@ export interface Build {
   plan: Plan
   tests: Test[]
   setup: Setup
-  /** The skill the numbers are about, with your tests. */
+  /** The skill PoB2 measures first, with your tests. */
   main: string
   /** The numbers you picked, by id, named after a skill that takes the place of yours. */
   picked: string[]
@@ -27,6 +27,8 @@ export interface Build {
   names: Names
   /** Every part of every skill, with your tests. */
   skills?: SkillNumbers[]
+  /** The same without your tests. */
+  before?: SkillNumbers[]
   /** The numbers of the character PoB2's sidebar shows. */
   you?: Sidebar
   /** The last numbers of the whole. */

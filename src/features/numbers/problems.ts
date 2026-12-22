@@ -21,20 +21,9 @@ function sayTooManyPoints({ points }: Numbers) {
   const { one, most } = POINTS[over]
   return `That is ${count(points[over] ?? 0, one)}, the game gives ${most}.`
 }
-function sayMissingDamage({ now, after, per, prefix, missing }: Numbers, { main, setup }: Build) {
-  const damage = `${prefix}damage`
-  if (missing || !(damage in now || damage in after)) return ''
-  if (!after[damage]) return `PoB2 has no damage number for ${main}.`
-  return (
-    per.now !== per.after &&
-    `PoB2 counts ${main} a ${per.after} and ${setup.skill} a ${per.now}, so there is no difference in damage.`
-  )
-}
-
 /** What to know about the whole, before the numbers. */
 export function problemsOf(build: Build) {
-  const { numbers, error, plan } = build
-  if (error) return error
+  const { numbers, plan } = build
   if (!numbers) return ''
   return sentences([
     plan.startedOver && 'This is a new import, so your tests start over.',
@@ -45,6 +34,5 @@ export function problemsOf(build: Build) {
     numbers.short.length > 0 && `${sayShortage(numbers.short)}.`,
     sayMissingSpirit(numbers),
     sayTooManyPoints(numbers),
-    sayMissingDamage(numbers, build),
   ])
 }

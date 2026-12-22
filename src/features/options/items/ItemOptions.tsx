@@ -7,6 +7,7 @@ import { itemIn, without } from '@/domain/tests'
 import { stoppedBy, wornIn } from '@/features/gear/worn'
 import { useSocketName } from '@/features/tree/tree-context'
 import { changePage } from '@/stores/page'
+import { DamageOf } from '../list/DamageOf'
 import { MeasuredWith } from '../list/MeasuredWith'
 import { OptionHeader, OptionList } from '../list/OptionList'
 import { ItemStats } from './ItemStats'
@@ -17,7 +18,7 @@ interface ItemOptionsProps {
   slot: string
   tab?: Tab
 }
-/** Everything about one slot: what else could go there, or the stats of what is in it. */
+/** Everything about one slot: the stats of what is in it, or what else could go there. */
 export function ItemOptions({ slot, tab }: ItemOptionsProps) {
   const { me, tests } = useBuild()
   const changeTests = useChangeTests()
@@ -29,7 +30,7 @@ export function ItemOptions({ slot, tab }: ItemOptionsProps) {
   const item = test?.change ?? { slot, off: [], add: [] }
   const { data } = useLooseItem({ ...item }, has)
   const name = data?.name ?? test?.name ?? worn?.name ?? ''
-  const shown: Tab = has && tab === 'stats' ? 'stats' : 'others'
+  const shown: Tab = has && tab !== 'others' ? 'stats' : 'others'
   const label = isJewel(slot) ? `Jewel socket by ${socketName(slot)}` : (labelOfSlot(slot) ?? slot)
   return (
     <OptionList>
@@ -54,11 +55,12 @@ export function ItemOptions({ slot, tab }: ItemOptionsProps) {
           value={shown}
           onChange={(next) => changePage({ selection: { kind: 'item', slot, tab: next } })}
           choices={[
-            { value: 'others', label: isJewel(slot) ? 'Other jewels' : 'Other items' },
             { value: 'stats', label: `Stats of ${name}` },
+            { value: 'others', label: isJewel(slot) ? 'Other jewels' : 'Pasted items and uniques' },
           ]}
         />
       )}
+      <DamageOf />
       <MeasuredWith tests={others}>
         {shown === 'stats' ? (
           <ItemStats

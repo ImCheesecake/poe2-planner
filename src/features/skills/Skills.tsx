@@ -3,7 +3,6 @@ import { NEW_SOCKETS, supportsIn } from '@/build/skills'
 import { PanelHeader } from '@/components/Panel'
 import { Toggle } from '@/components/ui/toggle'
 import { extraSkills, groupOf, isSkill, skillInstead } from '@/domain/tests'
-import { textOfSkill } from '@/domain/words'
 import type { OwnSkill } from '@/engine/types'
 import { TextCard } from '@/features/card/Card'
 import { openPlace } from '@/features/options/open-place'
@@ -24,7 +23,7 @@ export function Skills() {
   const known = new Set(tests.filter(isSkill).map(({ name }) => name))
   const brought = (numbers?.groups ?? []).filter((group) => group.new && !known.has(group.name))
   return (
-    <section aria-label="Skills" className="min-w-0 panel in-data-[view=tree]:hidden">
+    <section aria-label="Skills" className="min-w-0 panel">
       <PanelHeader title="Skills">
         <Toggle
           variant="outline"
@@ -77,7 +76,6 @@ function OwnSkillRow({ skill }: { skill: OwnSkill }) {
       name={name}
       side={tested ? `instead of ${skill.name}` : `Level ${skill.level || 1}`}
       isTested={!!tested}
-      text={textOfSkill(skill)}
       brings={skill.gems.filter((gem) => !gem.support).map((gem) => gem.name)}
       card={
         <TextCard

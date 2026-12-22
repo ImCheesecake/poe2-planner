@@ -29,7 +29,6 @@ export function ChooseNumbers() {
   const groups = pickGroups({
     names,
     skills,
-    main,
     you: numbers?.after ?? {},
     shown: you?.shown ?? [],
     isAll,
@@ -46,12 +45,12 @@ export function ChooseNumbers() {
 
   return (
     <Dialog onOpenChange={openOrClose}>
-      <DialogTrigger render={<Button variant="outline" />}>Choose numbers</DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" />}>Numbers</DialogTrigger>
       <DialogContent className="h-[90dvh] grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle className="text-lg">Choose your numbers</DialogTitle>
           <DialogDescription>
-            The table shows these. Every list can show them as columns and sort by them.
+            Every list has these as columns, and your character has a row for each.
           </DialogDescription>
         </DialogHeader>
         <SearchField label="Find a number" value={typed} onChange={setTyped} className="max-w-80" />
@@ -76,9 +75,9 @@ export function ChooseNumbers() {
           </div>
           <p className="pt-2 text-muted-foreground">
             The groups and names are PoB2's, for this build. The time a bar takes to fill is 100%
-            divided by PoB2's buildup a hit times hits a second. The table starts with the main
-            skill's damage, effective hit pool, life, energy shield, mana and resistances: a start,
-            not a ranking.
+            divided by PoB2's buildup a hit times hits a second. The numbers you start with are the
+            damage of up to three skills with the most supports, effective hit pool, life, energy
+            shield, mana and resistances: a start, not a ranking.
           </p>
         </div>
         <DialogFooter className="sm:justify-start">

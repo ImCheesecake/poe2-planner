@@ -1,5 +1,5 @@
 import type { Values } from '@/domain/numbers'
-import type { Moves, Shortage } from './types'
+import type { Moves, Rarity, Shortage } from './types'
 
 /** PoB2's answers about items: the ones that could go in a slot, a pasted one, and the stats one could have. */
 
@@ -51,6 +51,18 @@ export interface MeasuredItem extends Wearable, Moves {
   lines: ItemLine[]
   choices: ({ slot: string; worn?: string; points?: number } & Moves)[]
   short: Shortage[]
+}
+/** What an item you have on gives: everything as it is against its slot left empty. */
+export interface WornWorth extends Moves {
+  slot: string
+  name: string
+  on: string
+  rarity: Rarity
+  /** Attributes that are not enough without it. */
+  needed: Shortage[]
+  loses: string[]
+  /** How many of its lines PoB2 can't read. */
+  unread: number
 }
 export interface ItemStat extends Moves {
   text: string

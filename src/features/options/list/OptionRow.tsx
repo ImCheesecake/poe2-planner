@@ -1,12 +1,14 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { useBuild } from '@/build/build'
-import { ChangeText, toneClass } from '@/components/ChangeText'
+import { ChangeText } from '@/components/ChangeText'
+import { breaksOf, isSaidUnderRow } from '@/domain/limits'
 import { movesOf, saysTheSame } from '@/domain/moves'
 import { writeChange, writeValue } from '@/domain/numbers'
 import type { Moves } from '@/engine/types'
 import { pointing } from '@/stores/pointed'
 import { useMeasuredFrom, useShownColumns } from './list'
+import { MoveChip } from './MoveChips'
 
 export interface OptionRowProps {
   name: ReactNode
@@ -40,23 +42,34 @@ export interface OptionRowProps {
 /** Something you could test: what it is, and what it does to the numbers. */
 export function OptionRow(row: OptionRowProps) {
   const { name, moves = {}, state, onPick } = row
-  const { names, hidden } = useBuild()
-  const { columns, cells, twins, hasPoints, skill, isOnePart } = useShownColumns()
+  const { names, hidden, numbers } = useBuild()
+  const { columns, cells, twins, hasPoints, skill, isOnePart, isOnlyChosen } = useShownColumns()
   const { base } = useMeasuredFrom()
   const isTested = state === 'tested'
   const isYours = state === 'yours'
   const about = { card: row.card, node: row.node }
-  const said = new Set([...columns, ...hidden])
+  const breaks = base && numbers ? breaksOf(moves, base, numbers.caps) : []
+  const said = new Set([...columns, ...hidden, ...breaks.map(({ id }) => id)])
   // A part with a column is said, so its other numbers come only as far as PoB2's tooltip shows them.
   const isSaid = (id: string) =>
     said.has(id) || (!!twins[id] && saysTheSame(id, twins[id], names, moves.diff))
-  const chips = isYours ? [] : movesOf(moves, columns, names).filter((id) => !isSaid(id))
   const shows = (id: string | null) => {
     const info = id && names.infoOf(id)
     return !!info && !!writeChange(info, moves.diff?.[id]).text
   }
+  const chips = isYours
+    ? []
+    : movesOf(moves, columns, names)
+        .filter((id) => !isSaid(id))
+        .filter((id) => !isOnlyChosen || !columns.some(shows) || isSaidUnderRow(id))
   const isStill = !!row.ifStill && !!moves.diff && chips.length === 0 && !cells.some(shows)
-  const hasBelow = chips.length > 0 || isStill || !!row.warn || !!row.notes?.length || !!row.text
+  const hasBelow =
+    chips.length > 0 ||
+    breaks.length > 0 ||
+    isStill ||
+    !!row.warn ||
+    !!row.notes?.length ||
+    !!row.text
   const chipName = (id: string) => {
     if (row.own && id.startsWith(row.own)) return names.nameOf(id).name
     return skill && !isOnePart ? names.sayPart(id, skill) : names.sayName(id, skill)
@@ -113,19 +126,18 @@ export function OptionRow(row: OptionRowProps) {
       {hasBelow && (
         <span className="sticky left-(--stuck) col-[2/-1] flex max-w-(--below) flex-col gap-0.5 pb-0.5 text-sm leading-tight text-muted-foreground">
           {chips.length > 0 && (
-            <span className="flex flex-wrap gap-1">
+            <span className="flex flex-wrap gap-x-3 gap-y-0.5">
               {chips.map((id) => {
                 const change = writeChange(names.infoOf(id)!, moves.diff?.[id])
-                return (
-                  <span key={id} className={cn('rounded-full border px-2', toneClass(change.tone))}>
-                    {chipName(id)} {change.text}
-                  </span>
-                )
+                return <MoveChip key={id} name={chipName(id)} change={change} />
               })}
             </span>
           )}
           {isStill && <span>{row.ifStill}</span>}
           {row.warn && <span className="text-worse">{row.warn}</span>}
+          {breaks.length > 0 && (
+            <span className="text-worse">{breaks.map(({ text }) => text).join('. ')}.</span>
+          )}
           {row.notes?.map((note) => (
             <span key={note}>{note}</span>
           ))}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useBuild } from '@/build/build'
 import { flipped } from '@/build/questions'
 import { SelectField } from '@/components/SelectField'
@@ -10,6 +11,13 @@ import type { Numbers } from '@/engine/types'
 import { changePlan } from '@/stores/plans'
 import { useBoxesThatCount } from './boxes-that-count'
 
+const Line = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div className="flex items-center justify-between gap-3">
+    {name}
+    {children}
+  </div>
+)
+
 /** What the numbers are counted against. Every choice is PoB2's own, and each can be changed here. */
 export function Assumptions({ numbers }: { numbers: Numbers }) {
   const { character, me, plan } = useBuild()
@@ -21,30 +29,29 @@ export function Assumptions({ numbers }: { numbers: Numbers }) {
     ...numbers.counted.map(({ name, on }) => ({ name, on, label: upperFirst(saySituation(name)) })),
   ]
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground">
-      Counted against
-      <SelectField
-        label="Counted against"
-        choices={numbers.enemies.map(nameEnemy)}
-        value={plan.enemy ?? numbers.enemy}
-        onChange={(enemy) => change({ enemy })}
-      />
-      {switches.length > 0 && 'with'}
-      {switches.map(({ name, label, on }) => (
-        <Label key={name} className="gap-2 font-normal text-foreground">
-          <Switch checked={on} onCheckedChange={() => flip(name)} />
-          {label}
-        </Label>
-      ))}
-      <span className="ml-auto flex items-center gap-3 max-md:ml-0">
-        Resistance penalty
+    <div className="flex flex-col gap-1.5">
+      <Line name="Enemy">
+        <SelectField
+          label="Enemy"
+          choices={numbers.enemies.map(nameEnemy)}
+          value={plan.enemy ?? numbers.enemy}
+          onChange={(enemy) => change({ enemy })}
+        />
+      </Line>
+      <Line name="Resistances">
         <SelectField
           label="Resistance penalty"
           choices={ACTS.map((label, index) => ({ value: index + 1, label }))}
           value={plan.act ?? numbers.act}
           onChange={(act) => change({ act })}
         />
-      </span>
+      </Line>
+      {switches.map(({ name, label, on }) => (
+        <Label key={name} className="min-h-8 justify-between gap-3 leading-tight font-normal">
+          {label}
+          <Switch checked={on} onCheckedChange={() => flip(name)} />
+        </Label>
+      ))}
     </div>
   )
 }

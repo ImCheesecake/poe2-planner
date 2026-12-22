@@ -7,10 +7,8 @@ import { ItemImage } from '@/components/ItemImage'
 import { isJewel, slotInSet } from '@/domain/game'
 import { itemPicture, type ItemPicture } from '@/domain/pictures'
 import { itemIn } from '@/domain/tests'
-import { textOfItem } from '@/domain/words'
 import type { Rarity } from '@/engine/types'
 import { openPlace } from '@/features/options/open-place'
-import { useDimmed } from '@/features/tree/useDimmed'
 import { useSocketName } from '@/features/tree/tree-context'
 import { usePage } from '@/stores/page'
 import { pointing } from '@/stores/pointed'
@@ -37,7 +35,6 @@ interface Shown {
   name: string
   rarity: Rarity
   picture: ItemPicture | null
-  text: string
   runes?: string[]
   free?: number
 }
@@ -56,7 +53,6 @@ function SlotButton({ slot, label, shown, placeholder, style, className }: SlotB
   const isOpen = usePage(({ selection }) => selection?.kind === 'item' && selection.slot === slot)
   const isTested = !!itemIn(tests, slot)
   const blocker = shown && stoppedBy(numbers, slot)
-  const isDimmed = useDimmed(shown?.text)
   const says = [
     `${label}: ${shown?.name ?? 'empty'}`,
     isTested && 'you are testing this',
@@ -67,10 +63,7 @@ function SlotButton({ slot, label, shown, placeholder, style, className }: SlotB
       type="button"
       aria-label={says.filter(Boolean).join(', ')}
       aria-pressed={isOpen}
-      className={cn(
-        slotLook({ rarity: shown?.rarity, isTested, isOff: !!blocker || isDimmed }),
-        className
-      )}
+      className={cn(slotLook({ rarity: shown?.rarity, isTested, isOff: !!blocker }), className)}
       style={style}
       onClick={() => openPlace({ kind: 'item', slot })}
       {...(shown && pointing({ card: <SlotCard slot={slot} /> }))}
@@ -132,9 +125,8 @@ export function GearSlot({ id, label, style, className }: PlaceProps) {
         name: tested.name,
         rarity: tested.rarity.toLowerCase() as Rarity,
         picture: itemPicture(tested.name, tested.on),
-        text: tested.name,
       }
-    : worn && { ...worn, picture: itemPicture(worn.name, worn.on), text: textOfItem(worn) }
+    : worn && { ...worn, picture: itemPicture(worn.name, worn.on) }
   return <SlotButton {...{ slot, label, shown, style, className }} placeholder={label} />
 }
 
@@ -146,7 +138,7 @@ interface SocketProps {
 export function JewelSlot({ socket: { slot, item, on }, style }: SocketProps) {
   const socketName = useSocketName()
   const shown: Shown | undefined = item
-    ? { name: item, rarity: 'rare', picture: itemPicture(item, on), text: item }
+    ? { name: item, rarity: 'rare', picture: itemPicture(item, on) }
     : undefined
   const label = isJewel(slot) ? `Jewel socket by ${socketName(slot)}` : slot
   return <SlotButton {...{ slot, label, shown, style }} placeholder="Jewel" />

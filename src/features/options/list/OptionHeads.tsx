@@ -3,6 +3,7 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { useBuild } from '@/build/build'
 import { GroupHead } from '@/components/GroupHead'
 import { inGroups } from '@/domain/names'
+import { parseId } from '@/domain/numbers'
 import { Button } from '@/components/ui/button'
 import type { Moves } from '@/engine/types'
 import { changePage } from '@/stores/page'
@@ -33,7 +34,7 @@ export function ListColumns({ view, children }: { view: ListView; children: Reac
     <ListViewContext value={view}>
       <div
         data-columns
-        className="[--cut:--spacing(5)] [--gap:--spacing(1)] [--name:8rem] [--number:4.25rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--pad:--spacing(0.5)] @5xl:[--name:12rem]"
+        className="[--cut:--spacing(5)] [--gap:--spacing(1)] [--name:8rem] [--number:3.75rem] [--pad:--spacing(1.5)] [--space:--spacing(1)] max-md:[--pad:--spacing(0.5)] @5xl:[--name:12rem]"
         style={style}
       >
         {children}
@@ -63,6 +64,8 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
   const far = sayFarBars(useFarBars(rows))
   const groups = inGroups(columns, names)
   const ofSkills = groups.filter(({ group }) => group)
+  // Next to another skill's numbers a part alone doesn't say whose it is.
+  const isOfOne = ofSkills.every(({ ids }) => parseId(ids[0]!).skill?.skill === skill)
   const head = (id: string, name: string, label: string) => (
     <button
       key={id}
@@ -97,7 +100,11 @@ export function OptionHeads({ rows, note }: { rows: Moves[]; note?: ReactNode })
               <Fragment key={ids[0]}>
                 {index > 0 && <span />}
                 <span className="pr-(--cut) pb-0.5" style={{ gridColumn: `span ${ids.length}` }}>
-                  {group && <GroupHead>{names.headOf(ids[0]!, skill) ?? group}</GroupHead>}
+                  {group && (
+                    <GroupHead isWide={ids.length > 1}>
+                      {names.headOf(ids[0]!, isOfOne ? skill : undefined) ?? group}
+                    </GroupHead>
+                  )}
                 </span>
               </Fragment>
             ))}

@@ -15,6 +15,8 @@ export interface ListView {
   /** Numbers that say the same as a column in most rows, with that column. The rows where they differ say them. */
   twins: Record<string, string>
   hasPoints?: boolean
+  /** Only numbers you picked get a column, and a row that moves one says no other but the ones that stand under it. */
+  isOnlyChosen?: boolean
   /** The skill the rows are measured on, which they need not name. */
   skill?: string
   /** Whether they are measured on one part of it, which they need not name either. */

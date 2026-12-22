@@ -1,7 +1,6 @@
 import { useBuild } from '@/build/build'
 import { GemPicture } from '@/components/Sprite'
 import { CAUTION } from '@/domain/game'
-import type { Values } from '@/domain/numbers'
 import { saySetOut, sayShortage, sentences } from '@/domain/words'
 import type { SkillOption } from '@/engine/types'
 import { TextCard } from '@/features/card/Card'
@@ -15,22 +14,18 @@ function sayOwnDamage({ damage, per, minion }: SkillOption, isInColumn: boolean)
   return !!minion && `One of its minions does ${whole(minion)} damage a second.`
 }
 interface ListState {
-  now?: Values
   /** The weapon set the list counts with, and the one you have out. */
   listSet?: number
   chosen: number
 }
 function warningFor(
   { name, short, diff, weapons, set }: SkillOption,
-  { now, listSet, chosen }: ListState
+  { listSet, chosen }: ListState
 ) {
-  const taken = diff?.SpiritUnreserved ?? 0
-  const left = (now?.SpiritUnreserved ?? 0) + taken
   return sentences([
     !!set && !!listSet && set !== listSet && saySetOut(set, chosen, name),
     CAUTION[name] && `${CAUTION[name]}.`,
     !!short?.length && `${sayShortage(short)}.`,
-    taken < 0 && left < 0 && `You are ${whole(-left)} Spirit short.`,
     !diff && weapons && `Needs ${weapons}.`,
   ])
 }
@@ -54,7 +49,7 @@ export function SkillOptionRow({
   own,
   onPick,
 }: SkillOptionRowProps) {
-  const { numbers, setup } = useBuild()
+  const { setup } = useBuild()
   const { name, level, text } = skill
   return (
     <OptionRow
@@ -66,7 +61,7 @@ export function SkillOptionRow({
       ifStill="None of your numbers change."
       state={isTested ? 'tested' : undefined}
       side={isTested ? 'Testing' : `Level ${level}`}
-      warn={warningFor(skill, { now: numbers?.now, listSet, chosen: setup.set })}
+      warn={warningFor(skill, { listSet, chosen: setup.set })}
       text={sentences([sayOwnDamage(skill, isInColumn), text])}
       card={<TextCard look="gem" name={name} about={`Level ${level}`} lines={[text]} />}
       onPick={onPick}

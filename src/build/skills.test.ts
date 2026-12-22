@@ -6,6 +6,7 @@ const skill = (supports: number, free?: number): OwnSkill => ({
   name: 'Exsanguinate',
   text: '',
   level: 13,
+  part: 1,
   ...(free !== undefined && { free }),
   gems: Array.from({ length: supports }, (_, index) => ({
     id: `support ${index}`,

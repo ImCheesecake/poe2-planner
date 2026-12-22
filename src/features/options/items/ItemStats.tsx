@@ -37,7 +37,7 @@ export function ItemStats({ slot, item, name, test, others }: ItemStatsProps) {
   const matches = search(typed)
   const found = (look.data?.look ?? []).filter(({ text }) => !matches || matches(text))
   const rows = [...(data?.choices ?? []), ...(data?.lines ?? []), ...found]
-  const view = useListView(rows)
+  const view = useListView(rows, { isOnlyChosen: true })
   const order = useOrder(view)
   if (!data) return <Measuring>{measured.error?.message ?? 'Measuring every line.'}</Measuring>
 

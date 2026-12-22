@@ -7,8 +7,7 @@ import { wearSet } from '@/stores/page'
 import { GearSlot, JewelSlot } from './GearSlot'
 
 /** The size of a cell follows the room there is. */
-const CELLS =
-  '[--cell:34px] max-md:[--cell:38px] min-[860px]:[--cell:42px] lg:[--cell:35px] xl:[--cell:40px]'
+const CELLS = '[--cell:34px] sm:[--cell:42px] lg:[--cell:38px] xl:[--cell:36px]'
 
 export function Gear() {
   const { me, numbers, setup } = useBuild()
@@ -18,7 +17,7 @@ export function Gear() {
     .filter(([slot]) => !labelOfSlot(slot) && !slot.startsWith('Jewel '))
     .map(([, item]) => item.name)
   return (
-    <section aria-label="Gear" className="panel min-[860px]:max-lg:self-start">
+    <section aria-label="Gear" className="panel lg:max-xl:self-start">
       <PanelHeader title="Gear">
         <ToggleButtons
           label="Weapon set"

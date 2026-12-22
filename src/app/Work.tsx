@@ -1,62 +1,59 @@
-import { cn } from 'cn'
 import { useBuild } from '@/build/build'
 import { ToggleButtons } from '@/components/ToggleButtons'
-import { Gear } from '@/features/gear/Gear'
-import { YourNumbers } from '@/features/numbers/YourNumbers'
-import { PastedItems } from '@/features/gear/PastedItems'
-import { Options } from '@/features/options/Options'
-import { Skills } from '@/features/skills/Skills'
-import { Tree } from '@/features/tree/Tree'
-import { changePage, usePage, type Half } from '@/stores/page'
+import { GearView } from '@/features/gear/GearView'
+import { Changes } from '@/features/sheet/Changes'
+import { CharacterSheet } from '@/features/sheet/CharacterSheet'
+import { SkillsView } from '@/features/skills/SkillsView'
+import { TreeView } from '@/features/tree/TreeView'
+import { changePage, usePage, type Half, type View } from '@/stores/page'
 import { usePasteItems } from './usePasteAnywhere'
 
-/**
- * Mobile first: one column, your numbers on top and a switch between your build and the list. From lg your build is a
- * column next to them. On the tree your gear is next to your numbers where the window is tall and wide enough, and the
- * tree and the list share the full width under them.
- */
-const LAYOUTS = {
-  test: 'lg:grid-cols-[360px_minmax(0,1fr)] lg:[grid-template-areas:"build_table""build_list"] xl:grid-cols-[430px_minmax(0,1fr)]',
-  tree: 'lg:grid-cols-2 lg:[grid-template-areas:"table_table""map_list"] roomy:grid-cols-[430px_minmax(0,1fr)_56%] roomy:[grid-template-areas:"build_table_table""map_map_list"]',
+const VIEWS: Record<View, () => React.ReactNode> = {
+  gear: GearView,
+  skills: SkillsView,
+  tree: TreeView,
 }
 
+/**
+ * Your character stays beside whatever you change: a change to one thing breaks or mends another. On a phone a switch
+ * shows one of the two. From xl both are as high as the window and scroll by themselves, before that the page does.
+ */
 export function Work() {
   const view = usePage((page) => page.view)
   const half = usePage((page) => page.half)
-  const { numbers, error } = useBuild()
+  const { numbers } = useBuild()
   usePasteItems()
+  const View = VIEWS[view]
   return (
     <main
-      data-view={view}
       data-half={half}
-      className={cn(
-        'flex min-h-0 flex-1 flex-col gap-2.5 px-2.5 lg:grid lg:grid-rows-[auto_minmax(0,1fr)]',
-        LAYOUTS[view]
-      )}
+      className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-2.5 px-2.5 md:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)] xl:content-stretch"
     >
-      <YourNumbers className="[grid-area:table]" />
       <HalfSwitch />
-      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2.5 [grid-area:build] max-lg:in-data-[half=list]:hidden min-[860px]:max-lg:grid-cols-[430px_minmax(0,1fr)] lg:min-h-0 lg:scrolls lg:in-data-[view=tree]:hidden roomy:in-data-[view=tree]:grid">
-        <Gear />
-        <Skills />
-        <PastedItems />
+      <div className="flex flex-col gap-2.5 max-md:in-data-[half=work]:hidden md:sticky md:top-2.5 md:max-h-[calc(100dvh-1.25rem)] md:scrolls md:self-start xl:static xl:max-h-none xl:min-h-0 xl:self-stretch">
+        <Changes />
+        <CharacterSheet />
       </div>
-      <Tree className="[grid-area:map] in-data-[view=test]:hidden max-lg:in-data-[half=build]:hidden" />
-      {(numbers || error) && <Options />}
+      <div className="grid min-h-0 min-w-0 max-md:in-data-[half=sheet]:hidden">
+        {numbers || view !== 'tree' ? <View /> : null}
+      </div>
     </main>
   )
 }
 
 function HalfSwitch() {
   const half = usePage((page) => page.half)
-  const listTitle = usePage((page) => page.listTitle)
+  const { tests } = useBuild()
   return (
     <ToggleButtons<Half>
       label="What shows"
-      className="[grid-area:switch] lg:hidden"
+      className="md:hidden"
       choices={[
-        { value: 'build', label: 'Your build' },
-        { value: 'list', label: listTitle || 'The list' },
+        { value: 'work', label: 'What to change' },
+        {
+          value: 'sheet',
+          label: tests.length ? `Your character (${tests.length} tried)` : 'Your character',
+        },
       ]}
       value={half}
       onChange={(next) => changePage({ half: next })}

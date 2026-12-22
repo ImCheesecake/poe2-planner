@@ -1,21 +1,17 @@
-import { mainSkillOf } from '@/build/questions'
 import { NameAndNote } from '@/components/NameAndNote'
 import type { Character } from '@/stores/characters'
-import { usePlan, type Plan } from '@/stores/plans'
 
-/** Its level, and the main skill you picked or else the one the build names. */
-export const sayAbout = (character: Character, plan: Plan) =>
-  [`Level ${character.level}`, mainSkillOf(character, plan)].filter(Boolean).join(', ')
+type About = Pick<Character, 'name' | 'class' | 'ascendancy' | 'level'>
+/** Its level and what it is. A character without a name of its own is called after that already. */
+export function sayAbout({ name, class: base, ascendancy, level }: About) {
+  const kind = ascendancy || base
+  return kind === name ? `Level ${level}` : `Level ${level} ${kind}`
+}
 
-export function CharacterName({
+export const CharacterName = ({
   character,
   nameClass,
 }: {
   character: Character
   nameClass?: string
-}) {
-  const plan = usePlan(character.id)
-  return (
-    <NameAndNote name={character.name} note={sayAbout(character, plan)} nameClass={nameClass} />
-  )
-}
+}) => <NameAndNote name={character.name} note={sayAbout(character)} nameClass={nameClass} />

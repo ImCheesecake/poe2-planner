@@ -4,14 +4,15 @@ import { Toggle } from '@/components/ui/toggle'
 import { useBuild } from '@/build/build'
 import { shortDate } from '@/domain/words'
 import type { Character } from '@/stores/characters'
-import { changePage, usePage, type View } from '@/stores/page'
+import { openView, usePage, type View } from '@/stores/page'
 import { startAdding, startUpdating, useAdding } from './add-character'
 import { CharacterTabs } from './CharacterTabs'
 import { RemoveCharacter } from './RemoveCharacter'
 import { RenameCharacter } from './RenameCharacter'
 
 const VIEWS: { value: View; label: string }[] = [
-  { value: 'test', label: 'Skills and items' },
+  { value: 'gear', label: 'Gear' },
+  { value: 'skills', label: 'Skills' },
   { value: 'tree', label: 'Passive tree' },
 ]
 
@@ -46,7 +47,7 @@ function BuildTools() {
         size="lg"
         choices={VIEWS}
         value={view}
-        onChange={(next) => changePage({ view: next, selection: null })}
+        onChange={openView}
       />
       <span className="ml-auto flex items-center gap-2.5 text-sm text-muted-foreground max-md:ml-0">
         {character.isImport ? 'Imported' : 'Added'} {shortDate(character.time)}

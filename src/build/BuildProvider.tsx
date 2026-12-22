@@ -9,14 +9,20 @@ import type { Character } from '@/stores/characters'
 import { usePage } from '@/stores/page'
 import { usePlan } from '@/stores/plans'
 import { BuildContext, type Build } from './build'
-import { changesOf, pickedOf, setupOf, startingNumbers, usesCharm } from './questions'
+import {
+  changesOf,
+  pickedOf,
+  setupOf,
+  setupOfChanges,
+  startingNumbers,
+  usesCharm,
+} from './questions'
 
 const NOBODY: Me = {
   class: '',
   ascendancy: '',
   level: 0,
   main: '',
-  mainChosen: false,
   set: 1,
   enemy: '',
   items: {},
@@ -66,12 +72,18 @@ export function BuildProvider({
     query?.queryKey[1] === character.id ? old : undefined
 
   const numbers = useQuery({
-    ...pobQuery(character, { op: 'try', ...question }),
+    ...pobQuery(character, { op: 'try', ...question, ...setupOfChanges(setup, me) }),
     enabled: opened.isSuccess,
     placeholderData: keep,
   })
   const skills = useQuery({
     ...pobQuery(character, { op: 'numbers', ...question }),
+    enabled: opened.isSuccess,
+    placeholderData: keep,
+  })
+  // Without your tests, in the same setup: what the character sheet compares with.
+  const before = useQuery({
+    ...pobQuery(character, { op: 'numbers', ...setup, changes: [] }),
     enabled: opened.isSuccess,
     placeholderData: keep,
   })
@@ -87,8 +99,8 @@ export function BuildProvider({
       tests: plan.tests,
       setup,
       main,
-      picked: follow(pickedOf(me, plan, numbers.data)),
-      start: follow(startingNumbers(me, numbers.data)),
+      picked: follow(pickedOf(me, plan)),
+      start: follow(startingNumbers(me)),
       extra: follow(plan.extra),
       hidden: follow(plan.hidden ?? []),
       names: namesFrom(
@@ -97,11 +109,12 @@ export function BuildProvider({
         skills.data?.you
       ),
       skills: skills.data?.skills,
+      before: before.data?.skills,
       you: skills.data?.you,
       numbers: followMain(numbers.data, setup.skill, main),
       isCurrent: numbers.isSuccess && !numbers.isPlaceholderData,
       error,
     }
-  }, [character, me, plan, setup, numbers, skills.data, error])
+  }, [character, me, plan, setup, numbers, skills.data, before.data, error])
   return <BuildContext value={build}>{children}</BuildContext>
 }

@@ -6,11 +6,10 @@ import type { Selection } from '@/stores/page'
 /** How the numbers are measured. */
 export function footnotesOf({ main, numbers, setup, tests }: Build, selection: Selection | null) {
   if (!numbers) return ''
-  const { set, minion } = numbers
+  const { set } = numbers
   return sentences([
     (set > 1 || set !== setup.set) && saySetOut(set, setup.set, main),
-    minion && `The damage is what one minion of ${main} does.`,
     usesCharm(tests, selection) ? 'Your charms are in use.' : "Flasks and charms aren't counted.",
-    tests.length > 1 && "The rows overlap, so they don't add up exactly.",
+    tests.length > 1 && "What you try overlaps, so the changes don't add up exactly.",
   ])
 }

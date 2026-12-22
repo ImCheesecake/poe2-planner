@@ -12,6 +12,7 @@ import type { SkillOption } from '@/engine/types'
 import { useOpenSupports } from '@/features/skills/useOpenSupports'
 import { changePage } from '@/stores/page'
 import { useListView, useOrder, useSortBy } from './list/columns'
+import { DamageOf } from './list/DamageOf'
 import { MeasuredWith } from './list/MeasuredWith'
 import { useSetNote } from './list/set-note'
 import { ListColumns, OptionHeads } from './list/OptionHeads'
@@ -24,7 +25,7 @@ const PARTS = 8
 
 /**
  * Another skill in the place of one of yours. Each is measured on the one it replaces, as the table measures it once you
- * test it, unless that one does no damage: then on your main skill.
+ * test it, unless that one does no damage: then on the skills whose damage you picked.
  */
 export function SkillInsteadOptions({ instead }: { instead: string }) {
   const build = useBuild()
@@ -91,6 +92,7 @@ export function ExtraSkillOptions({ tested }: { tested?: string }) {
       >
         {test && <SkillLinks name={test.name} />}
       </OptionHeader>
+      <DamageOf />
       <MeasuredWith tests={others}>
         <SkillGroups
           tested={test?.name}

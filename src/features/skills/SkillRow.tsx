@@ -1,16 +1,11 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
-import { useBuild } from '@/build/build'
 import { GemPicture } from '@/components/Sprite'
-import { Badge } from '@/components/ui/badge'
-import { useDimmed } from '@/features/tree/useDimmed'
 import { pointing } from '@/stores/pointed'
 
 interface SkillRowProps {
   name: string
   side: string
-  /** Everything the search looks in. */
-  text?: string
   /** Gems that come with it and are no supports. */
   brings?: string[]
   isTested?: boolean
@@ -21,11 +16,9 @@ interface SkillRowProps {
   children?: ReactNode
 }
 export function SkillRow(props: SkillRowProps) {
-  const { name, side, text, brings = [], isTested, isGone, isOpen, onOpen, card, children } = props
-  const { main } = useBuild()
-  const isDimmed = useDimmed(text ?? name)
+  const { name, side, brings = [], isTested, isGone, isOpen, onOpen, card, children } = props
   return (
-    <li className={cn('pt-[5px] pb-2', (isGone || (isDimmed && text)) && 'opacity-28')}>
+    <li className={cn('pt-[5px] pb-2', isGone && 'opacity-28')}>
       <button
         type="button"
         aria-pressed={!!isOpen}
@@ -43,7 +36,6 @@ export function SkillRow(props: SkillRowProps) {
             </span>
           ))}
         </span>
-        {name === main && !isGone && <Badge variant="outline">Main skill</Badge>}
         <span className="ml-auto text-right text-sm text-muted-foreground">{side}</span>
       </button>
       {children}

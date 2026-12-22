@@ -1,38 +1,32 @@
-import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
 import { useLooseItems } from '@/build/answers'
 import { useBuild } from '@/build/build'
-import { ChangeText } from '@/components/ChangeText'
 import { ItemImage } from '@/components/ItemImage'
 import { NameAndNote } from '@/components/NameAndNote'
 import { Status } from '@/components/Panel'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { itemPicture } from '@/domain/pictures'
-import { movesOf } from '@/domain/moves'
-import { writeChange } from '@/domain/numbers'
-import { count, sayNotCounted, sayShortage } from '@/domain/words'
+import { count, sayNotCounted } from '@/domain/words'
 import type { MeasuredItem } from '@/engine/item-answers'
+import { Effects } from '@/features/options/list/Effects'
 import { openPlace } from '@/features/options/open-place'
-import { useDimmed } from '@/features/tree/useDimmed'
 import { changePage, usePage, type PastedItem } from '@/stores/page'
 import { pointing } from '@/stores/pointed'
 import { PastedCard } from './ItemCard'
 import { forgetItem, looksLikeItem, usePasteItem } from './useItemTests'
 
+const MOST_MOVES = 3
 const NOT_AN_ITEM = "That isn't an item. Hover one in the game and press Ctrl+C."
 
-/** What you pasted from the game, in the slot where it does most. */
+/** What you pasted from the game, each against what you wear now. */
 export function PastedItems() {
   const pasted = usePage((page) => page.pasted)
   const note = usePage((page) => page.note)
   const pasteItem = usePasteItem()
   const measured = useLooseItems(pasted.map(({ text }) => ({ text })))
   return (
-    <section
-      aria-label="Items from the game"
-      className="panel in-data-[view=tree]:hidden min-[860px]:max-lg:col-span-full"
-    >
+    <section aria-label="Items from the game" className="panel">
       <div className="mb-2 flex min-h-8 items-center">
         <h2 className="text-2xl">
           <label htmlFor="paste">Items from the game</label>
@@ -55,15 +49,7 @@ export function PastedItems() {
           Hover an item in the game, press Ctrl+C, and paste it anywhere on this page. It goes in
           its slot and stays in this list.
         </p>
-      ) : (
-        <div
-          aria-hidden
-          className="grid justify-items-end pt-1.5 pr-8.5 text-sm leading-tight text-muted-foreground"
-        >
-          <span>Damage</span>
-          <span>Survival</span>
-        </div>
-      )}
+      ) : null}
       <ul className="mt-1.5">
         {pasted.map((item, index) => (
           <PastedRow key={item.id} item={item} measured={measured[index]} />
@@ -78,7 +64,7 @@ function sayAbout(item?: MeasuredItem) {
   const unread = item.lines.filter((line) => line.unread).length
   return [
     item.type + (item.points ? `, ${count(item.points, 'point')} away` : ''),
-    item.short.length ? sayShortage(item.short) : item.tooHigh && `from level ${item.level}`,
+    !item.short.length && item.tooHigh && `from level ${item.level}`,
     sayNotCounted(unread),
   ]
     .filter(Boolean)
@@ -86,10 +72,9 @@ function sayAbout(item?: MeasuredItem) {
 }
 
 function PastedRow({ item, measured }: { item: PastedItem; measured?: MeasuredItem }) {
-  const { tests, picked, names } = useBuild()
+  const { tests, numbers } = useBuild()
   const pasteItem = usePasteItem()
-  const isDimmed = useDimmed(item.text)
-  const moved = measured ? movesOf(measured, picked, names).slice(0, 2) : []
+
   const tested = tests.find((test) => test.pasted === item.id)
   const name = measured?.name ?? item.text.match(/Rarity: .*\n(.*)/)?.[1] ?? 'Item'
   const picture = measured && itemPicture(measured.name, measured.on)
@@ -103,10 +88,7 @@ function PastedRow({ item, measured }: { item: PastedItem; measured?: MeasuredIt
             ? openPlace({ kind: 'item', slot: tested.change.slot })
             : void pasteItem(item.text)
         }
-        className={cn(
-          'grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-md px-1 py-[5px] text-left hover:bg-secondary aria-pressed:bg-accent',
-          isDimmed && 'opacity-28'
-        )}
+        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 rounded-md px-1 py-[5px] text-left hover:bg-secondary aria-pressed:bg-accent"
         {...pointing({ card: <PastedCard text={item.text} /> })}
       >
         <span className="flex size-10.5 items-center justify-center overflow-hidden rounded-[5px] border border-rare-edge bg-rare-edge/22 2xl:size-14">
@@ -116,14 +98,11 @@ function PastedRow({ item, measured }: { item: PastedItem; measured?: MeasuredIt
             <span className="text-xs text-muted-foreground">{measured?.type}</span>
           )}
         </span>
-        <NameAndNote name={name} note={sayAbout(measured)} />
-        <span className="grid justify-items-end leading-tight">
-          {moved.map((id) => (
-            <span key={id}>
-              <ChangeText change={writeChange(names.infoOf(id)!, measured?.diff?.[id])} />{' '}
-              <span className="text-muted-foreground">{names.nameOf(id).name}</span>
-            </span>
-          ))}
+        <span className="flex min-w-0 flex-col gap-1">
+          <NameAndNote name={name} note={sayAbout(measured)} />
+          {measured && numbers && (
+            <Effects change={measured} before={numbers.now} most={MOST_MOVES} />
+          )}
         </span>
       </button>
       <Button
