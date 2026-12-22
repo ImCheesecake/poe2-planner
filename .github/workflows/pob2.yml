@@ -1,0 +1,30 @@
+name: New PoB2
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      POB2: PathOfBuildingCommunity/PathOfBuilding-PoE2
+    steps:
+      - name: Open an issue when PoB2 has a newer version
+        shell: bash
+        run: |
+          ours="v$(gh api "repos/$GH_REPO/contents/pob.json" -H "Accept: application/vnd.github.raw" | jq -r .version)"
+          newest="$(gh release view --repo "$POB2" --json tagName --jq .tagName)"
+          echo "The planner has $ours, the newest is $newest"
+          if [ "$ours" = "$newest" ]; then exit 0; fi
+          title="PoB2 $newest is out"
+          known="$(gh issue list --state all --limit 200 --json title --jq '.[].title')"
+          if grep -Fxq "$title" <<< "$known"; then exit 0; fi
+          gh issue create --title "$title" --body "The planner has $ours. What changed: https://github.com/$POB2/releases/tag/$newest"
