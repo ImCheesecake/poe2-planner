@@ -3,7 +3,7 @@ lib = dofile(os.getenv("POE2_LUA") .. "/lib.lua")
 tree = dofile(os.getenv("POE2_LUA") .. "/tree.lua")
 local function own(name) return dofile(os.getenv("POE2_LUA") .. "/" .. name .. ".lua") end
 local gems, points, flasks, bases, numbers, sources = own("gems"), own("points"), own("flasks"), own("bases"), own("numbers"), own("sources")
-local measured = own("measured")
+local measured, numbering = own("measured"), own("numbering")(gems)
 lib.loadCharacter()
 local refresh, wear, acts = own("refresh"), own("wear"), own("acts")
 local skills, strongest = own("skills")(gems, refresh), own("strongest")(gems)
@@ -183,11 +183,11 @@ end
 
 local function perOf(output) return (isPerSecond(output) or isOfMinion(output)) and "second" or "hit" end
 
--- The part of a skill its numbers are about: the one asked for, or else the one PoB2 has chosen.
+-- The number of the part of a skill its numbers are about: the one asked for, or else the one PoB2 has chosen.
 local function partOf(name)
 	if which[name] then return which[name] end
 	local _, group = findSkill(name)
-	return group and gems.currentPart(group) or 1
+	return group and numbering.at(name, group, gems.currentPart(group)) or 1
 end
 local function prefixOf(name) return name .. "|" .. partOf(name) .. "|" end
 
@@ -357,10 +357,11 @@ local function measure()
 	-- After the refresh, because a skill that was just put in has no name before it. The main skill always gets its part, as
 	-- PoB2's own choice can be a skill that is none, like Spellslinger.
 	local _, main = findSkill()
-	local mainPart = main and gems.choosePart(main, partOf(skill))
+	local _, isMainGone = nil, false
+	if main then _, isMainGone = numbering.choose(skill, main, partOf(skill)) end
 	for name, part in pairs(which) do
 		local _, group = findSkill(name)
-		if group then gems.choosePart(group, part) end
+		if group and group ~= main then numbering.choose(name, group, part) end
 	end
 	local whatIf, output = build.calcsTab.calcs.getMiscCalculator(build)
 	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
@@ -372,33 +373,38 @@ local function measure()
 			local place, other = findSkill(each.skill)
 			if other and not skills.isReplaced(other) then
 				local before = partOf(each.skill)
-				local part = gems.choosePart(other, each.part)
-				local result, isGone = measured.part(function()
-					GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
-					return whatIf(with(override or {}, "mainSocketGroup", place))
-				end, other, part)
+				local part, isGone = numbering.choose(each.skill, other, each.part)
+				local result
+				if not isGone then
+					result, isGone = measured.part(function()
+						GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
+						return whatIf(with(override or {}, "mainSocketGroup", place))
+					end, other, part)
+				end
 				for id, value in pairs(isGone and {} or numbers.read(result, each.skill .. "|" .. each.part .. "|", damageOf(result), damageFrom(result))) do
 					if id:find("|", 1, true) then found[id] = value end
 				end
-				gems.choosePart(other, before)
+				numbering.choose(each.skill, other, before)
 			end
 		end
 		return found
 	end
 	flasks.add(output)
 	output.set = group and build.skillsTab:GetSocketGroupWeaponSet(group)
-	output.skillIsMissing = index == nil or nil
+	output.skillIsMissing = (index == nil or isMainGone) or nil
 	if also[1] then output.also = alsoOf({}) end
 	calculate = function(override)
 		goOn()
-		local isOfMain = not (override and override.mainSocketGroup) or override.mainSocketGroup == build.mainSocketGroup
+		local place = override and override.mainSocketGroup or build.mainSocketGroup
+		local measuredGroup = build.skillsTab.socketGroupList[place]
+		local isGoneBefore = place == build.mainSocketGroup and isMainGone
 		return sources.sharedBy(function()
 			local result, isGone = measured.part(function()
 				-- PoB2 0.27.0 leaves out the first node in the radius of a jewel when this still holds another jewel.
 				GlobalCache.cachedData.CALCULATOR.radiusJewelData = nil
 				return flasks.add(whatIf(override), override)
-			end, main, isOfMain and mainPart or nil)
-			result.skillIsMissing = (index == nil or isGone) or nil
+			end, measuredGroup, not isGoneBefore and measuredGroup and gems.chosenPart(measuredGroup) or nil)
+			result.skillIsMissing = (index == nil or isGoneBefore or isGone) or nil
 			if also[1] then result.also = alsoOf(override) end
 			return result
 		end)
@@ -554,7 +560,7 @@ local function assumed(request, id)
 end
 
 -- Puts PoB2 in the state a question is about, once for all questions about the same state.
-local now = {}
+local now, partsOfBuild = {}, {}
 local function enter(request)
 	local key = dkjson.encode({ request.skill, request.act, request.when or {}, request.changes or {}, request.set or 0, request.assume or false, request.skip or {}, request.which or {}, request.enemy or false, request.also or {} })
 	if state and state.key == key then return end
@@ -579,6 +585,8 @@ local function enter(request)
 	end
 	reset()
 	local id = skill .. act .. table.concat(request.when or {}, ",") .. (request.set or "") .. dkjson.encode(which) .. dkjson.encode(request.skip or {}) .. config.enemyIsBoss .. dkjson.encode(also)
+	-- Without tests the build numbers its parts itself.
+	numbering.use()
 	local counted = assumed(request, id)
 	for _, situation in ipairs(counted) do
 		if situation.on then
@@ -587,6 +595,8 @@ local function enter(request)
 		end
 	end
 	now[id] = now[id] or measure()
+	partsOfBuild[id] = partsOfBuild[id] or numbering.ofBuild()
+	numbering.use(partsOfBuild[id])
 	if now[id].skillIsMissing then error({ said = "PoB2 doesn't list the skill " .. skill .. "." }) end
 	-- A main hand goes first, whatever you tested first: it decides what fits in the other hand.
 	local done, later = {}, {}
@@ -660,7 +670,7 @@ local function partsWithDamage()
 	local found, before = {}, gems.currentPart(group)
 	for index, part in ipairs(gems.partsOf(group)) do
 		gems.choosePart(group, index)
-		if damageOf(calculate({})) > 0 then found[#found + 1] = { id = index, name = part.name } end
+		if damageOf(calculate({})) > 0 then found[#found + 1] = { id = numbering.at(skill, group, index), name = part.name } end
 	end
 	gems.choosePart(group, before)
 	return #found > 1 and found or nil
@@ -732,8 +742,8 @@ function OPS.try()
 	-- Measuring every part takes long, and until then the page names the main one from here.
 	local _, group = findSkill(skill)
 	local part = partOf(skill)
-	local parts = group and gems.partsOf(group) or {}
-	if parts[part] and not current.skillIsMissing then result.main = namedPart(skill, part, parts[part].name, current) end
+	local chosen = group and gems.chosenPart(group)
+	if chosen and not current.skillIsMissing then result.main = namedPart(skill, part, chosen.name, current) end
 	local start = toSet(startTree.hashList)
 	result.colours, result.points, result.sockets = {}, points.count(), {}
 	for id, node in pairs(spec.allocNodes) do
@@ -759,19 +769,22 @@ function OPS.numbers()
 		local name = group.displayLabel and group.displayLabel:match("^[^,]+")
 		local parts = gems.partsOf(group)
 		if name and parts[1] and findSkill(name) == index then
-			local before = partOf(name)
-			for part = 1, #parts do
-				gems.choosePart(group, part)
+			local before, ofSkill = partOf(name), {}
+			for place = 1, #parts do
+				gems.choosePart(group, place)
 				local output = calculate({ mainSocketGroup = index })
+				local part = numbering.at(name, group, place)
 				local prefix, now = name .. "|" .. part .. "|", {}
 				for id, value in pairs(numbers.read(output, prefix, damageOf(output), damageFrom(output))) do
 					if id:find("|", 1, true) then now[id] = value end
 				end
-				local entry, shown = namedPart(name, part, parts[part].name, output)
+				local entry, shown = namedPart(name, part, parts[place].name, output)
 				entry.now, entry.shown = now, shown
-				found[#found + 1] = entry
+				ofSkill[#ofSkill + 1] = entry
 			end
-			gems.choosePart(group, before)
+			numbering.choose(name, group, before)
+			table.sort(ofSkill, function(a, b) return a.part < b.part end)
+			for _, entry in ipairs(ofSkill) do found[#found + 1] = entry end
 		end
 	end
 	return { skills = found, you = numbers.sidebar(calculate({}), nil, {}) }
