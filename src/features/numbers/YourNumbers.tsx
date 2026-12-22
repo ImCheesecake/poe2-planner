@@ -20,7 +20,7 @@ export function YourNumbers({ className }: { className?: string }) {
     <section
       aria-label="Your numbers"
       className={cn(
-        'flex flex-col gap-2 panel [--column:5.25rem] [--name:12rem] max-md:[--column:5rem] max-md:[--name:9rem]',
+        'flex flex-col gap-2 panel [--column:5.25rem] [--name:12rem] max-md:[--column:5rem] max-md:[--name:9rem] min-[1700px]:[--name:20rem]',
         className
       )}
     >

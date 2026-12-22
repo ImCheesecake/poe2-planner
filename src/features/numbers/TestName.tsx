@@ -51,7 +51,7 @@ export function TestName({ test, measured, diff }: TestNameProps) {
       onClick={open}
       className={cn(
         'max-w-full text-left hover:text-white',
-        !measured?.error && 'max-2xl:truncate'
+        measured?.error ? 'whitespace-normal' : 'truncate'
       )}
     >
       {test.name}{' '}
