@@ -26,7 +26,8 @@ export function OptionList({ isBesideTree, isOld, children }: OptionListProps) {
       <div
         className={cn(
           '@container min-h-0 flex-1 scrolls py-2.5 pr-3.5 2xl:py-3.5 2xl:pr-5 [&>:not([data-columns])]:in-view',
-          isBesideTree && 'max-lg:max-h-175',
+          // As high as the screen, so that it scrolls itself and its heads stay in view.
+          isBesideTree ? 'max-lg:max-h-175' : 'max-lg:max-h-[calc(100dvh-1rem)]',
           isOld && 'opacity-60'
         )}
       >
