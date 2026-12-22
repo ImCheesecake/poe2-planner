@@ -38,6 +38,14 @@ describe('partsAbout', () => {
     ])
   })
 
+  it('measures every part of a skill that does no damage, like a curse in Blasphemy', () => {
+    const blasphemy = [part('Blasphemy', 1, 0), part('Blasphemy', 2, 0)]
+    expect(partsAbout([], 'Blasphemy', blasphemy)).toEqual([
+      { skill: 'Blasphemy', part: 1 },
+      { skill: 'Blasphemy', part: 2 },
+    ])
+  })
+
   it('measures a part among your numbers that does no damage', () => {
     expect(partsAbout(['Exsanguinate|2|Speed'], 'Exsanguinate', skills)).toEqual([
       { skill: 'Exsanguinate', part: 2 },

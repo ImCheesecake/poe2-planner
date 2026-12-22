@@ -44,9 +44,9 @@ local function nameOf(part)
 end
 
 -- The parts of a group PoB2 can measure, in its order: each skill in it that can hit, like the spells in Spellslinger, or else
--- the first, with the stat sets of each, like the projectile and the explosion of Bonestorm. PoB2 measures the skill the
--- group's mainActiveSkill points at, with its chosen stat set. Without PoB2's list of the group's skills, which it makes only
--- for the weapon set that is out, the stat sets of the first skill.
+-- each skill, like Blasphemy and the curse it holds, with the stat sets of each, like the projectile and the explosion of
+-- Bonestorm. PoB2 measures the skill the group's mainActiveSkill points at, with its chosen stat set. Without PoB2's list of
+-- the group's skills, which it makes only for the weapon set that is out, the stat sets of the first skill.
 function gems.partsOf(group)
 	local parts = {}
 	local function add(active, effect, entry)
@@ -57,13 +57,17 @@ function gems.partsOf(group)
 	end
 	-- PoB2 can list two skills by one name, like the two Living Lightnings of the support Living Lightning II. The first stands
 	-- for both.
-	local list, seen = group.displaySkillList or {}, {}
-	for index, active in ipairs(list) do
-		local effect = active.activeEffect.grantedEffect
-		if gems.canHit(active) and not seen[effect.name] then add(index, effect, active.activeEffect.srcInstance) end
-		seen[effect.name] = true
+	local list = group.displaySkillList or {}
+	local function addEach(isPart)
+		local seen = {}
+		for index, active in ipairs(list) do
+			local effect = active.activeEffect.grantedEffect
+			if isPart(active) and not seen[effect.name] then add(index, effect, active.activeEffect.srcInstance) end
+			seen[effect.name] = true
+		end
 	end
-	if not parts[1] and list[1] then add(1, list[1].activeEffect.grantedEffect, list[1].activeEffect.srcInstance) end
+	addEach(gems.canHit)
+	if not parts[1] then addEach(function() return true end) end
 	if not parts[1] then
 		for _, entry in ipairs(group.gemList or {}) do
 			local effect = entry.gemData and entry.gemData.grantedEffect or entry.grantedEffect

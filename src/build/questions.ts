@@ -136,14 +136,15 @@ export function setupOf({ me, plan, set, charms, isCode }: About): Setup {
 
 /**
  * The parts of a skill a list about it measures: the ones among your numbers first, then every other part that does
- * damage. PoB2 counts one part at a time, and a support can help one part and hurt another.
+ * damage, or every part of a skill that does none, like Blasphemy and its curse. PoB2 counts one part at a time, and a
+ * support can help one part and hurt another.
  */
 export function partsAbout(ids: string[], skill: string, skills: SkillNumbers[] = []): SkillPart[] {
   const yours = skillPartsOf(ids).filter((part) => part.skill === skill)
-  const hitting = skills
-    .filter((part) => part.skill === skill && doesDamage(part))
-    .map(({ part }) => ({ skill, part }))
-  return [...yours, ...hitting.filter((part) => !yours.some((each) => isSamePart(each, part)))]
+  const ofSkill = skills.filter((part) => part.skill === skill)
+  const measured = ofSkill.some(doesDamage) ? ofSkill.filter(doesDamage) : ofSkill
+  const others = measured.map(({ part }) => ({ skill, part }))
+  return [...yours, ...others.filter((part) => !yours.some((each) => isSamePart(each, part)))]
 }
 
 /** A list about one skill measures that skill, the first of the parts as PoB2's main one. */
