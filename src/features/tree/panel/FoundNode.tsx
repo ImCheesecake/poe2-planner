@@ -1,9 +1,10 @@
-import { CAUTION } from '@/domain/game'
+import { CAUTION, POINTS } from '@/domain/game'
 import { whyStill } from '@/domain/tree-lines'
 import { count, sentences } from '@/domain/words'
 import type { NodeWorth } from '@/engine/types'
 import type { Near } from '../find-nodes'
 import { nearestNotable, SOCKET } from '../model'
+import { paysWith } from '../reach'
 import { useTree } from '../tree-context'
 import { useGoToNode } from '../useGoToNode'
 import { useTestNode } from '../useTestNode'
@@ -11,10 +12,8 @@ import { NodeRow } from './NodeRow'
 
 interface FoundNodeProps extends Near {
   worth?: NodeWorth
-  /** What one point is called. */
-  point: string
 }
-export function FoundNode({ node, points, worth, point }: FoundNodeProps) {
+export function FoundNode({ node, points, worth }: FoundNodeProps) {
   const { state } = useTree()
   const testNode = useTestNode()
   const goTo = useGoToNode()
@@ -24,7 +23,7 @@ export function FoundNode({ node, points, worth, point }: FoundNodeProps) {
     <NodeRow
       id={node.id}
       name={isSocket ? `By ${nearestNotable(state!.model, node)}` : node.name}
-      cost={count(points, point)}
+      cost={count(points, POINTS[paysWith(state!.reach, node)].one)}
       lines={node.lines}
       worth={worth}
       ifStill={

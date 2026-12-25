@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAnswers } from '@/build/answers'
 import { Button } from '@/components/ui/button'
-import { colourOf, POINTS } from '@/domain/game'
+import { colourOf } from '@/domain/game'
 import { count } from '@/domain/words'
 import { DamageOf } from '@/features/options/list/DamageOf'
 import { ListNote } from '@/features/options/list/OptionList'
@@ -65,7 +65,7 @@ export function NodesFound() {
         <ul>
           {shown.flat().map((near) => (
             <li key={near.node.id}>
-              <FoundNode {...near} worth={worth.get(near.node.id)} point={POINTS[spend].one} />
+              <FoundNode {...near} worth={worth.get(near.node.id)} />
             </li>
           ))}
         </ul>

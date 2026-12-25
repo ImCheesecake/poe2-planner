@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TreeAnswer } from '@/engine/types'
-import { CLASS_START, KEYSTONE, NOTABLE, SMALL, standingsOf, treeModel } from './model'
+import { CLASS_START, KEYSTONE, NOTABLE, SMALL, SOCKET, standingsOf, treeModel } from './model'
 import { paysWith, pointsTo, reachOf, wayTo } from './reach'
 
 /**
@@ -21,11 +21,13 @@ const answer: TreeAnswer = {
     [6, 0, 200, SMALL, 0, 'After red', [], 0, -1],
     [7, 500, 500, SMALL, 0, 'Ascendant', [], 1, -1],
     [8, 600, 500, NOTABLE, 0, 'Ascendant notable', [], 1, -1],
+    [9, 300, 100, SOCKET, 0, 'Socket', [], 0, -1],
   ],
   links: [
     [1, 2],
     [2, 3],
     [3, 4],
+    [3, 9],
     [1, 5],
     [5, 6],
     [7, 8],
@@ -63,10 +65,12 @@ describe('reachOf', () => {
   it("doesn't let green points continue from a red node", () => {
     expect(pointsTo(reachOf(model, standings, 'green'), node(6))).toBeUndefined()
   })
-  it('takes keystones with normal points, also when red ones are spent', () => {
+  it('takes keystones and sockets with normal points, also when red ones are spent', () => {
     const reach = reachOf(model, standings, 'red')
     expect(pointsTo(reach, node(4))).toBe(3)
     expect(paysWith(reach, node(4))).toBe('normal')
+    expect(pointsTo(reach, node(9))).toBe(3)
+    expect(paysWith(reach, node(9))).toBe('normal')
     expect(paysWith(reach, node(3))).toBe('red')
   })
   it('walks the ascendancy apart from the tree', () => {
