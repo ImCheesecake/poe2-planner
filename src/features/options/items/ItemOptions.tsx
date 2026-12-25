@@ -2,7 +2,7 @@ import { useLooseItem, useNumbersWith } from '@/build/answers'
 import { useBuild, useChangeTests } from '@/build/build'
 import { ToggleButtons } from '@/components/ToggleButtons'
 import { Button } from '@/components/ui/button'
-import { isJewel, labelOfSlot } from '@/domain/game'
+import { isCharm, isJewel, labelOfSlot } from '@/domain/game'
 import { headOfItem } from '@/domain/words'
 import { itemIn, without } from '@/domain/tests'
 import { useTestItem } from '@/features/gear/useItemTests'
@@ -11,7 +11,7 @@ import { useSocketName } from '@/features/tree/tree-context'
 import { changePage, select, type ItemTab } from '@/stores/page'
 import { DamageOf } from '../list/DamageOf'
 import { MeasuredWith } from '../list/MeasuredWith'
-import { OptionHeader, OptionList } from '../list/OptionList'
+import { ListNote, OptionHeader, OptionList } from '../list/OptionList'
 import { InsteadOf } from './InsteadOf'
 import { ItemStats } from './ItemStats'
 import { OtherItems, useLostWithItem } from './OtherItems'
@@ -90,6 +90,11 @@ export function ItemOptions({ slot, tab, base }: ItemOptionsProps) {
         />
       )}
       <DamageOf />
+      {isCharm(slot) && (
+        <ListNote>
+          This list counts your charms as in use. Your character counts them once you test one.
+        </ListNote>
+      )}
       <MeasuredWith tests={others}>
         {shown === 'others' && <OtherItems slot={slot} others={others} worn={worn?.name} />}
         {shown === 'stats' && (

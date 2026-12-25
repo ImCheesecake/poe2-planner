@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { flaskKind, isCharm, isJewel } from '@/domain/game'
+import { flaskKind, isJewel } from '@/domain/game'
 import type { Values } from '@/domain/numbers'
 import type { Test } from '@/domain/tests'
 import { count, listed, search } from '@/domain/words'
@@ -118,9 +118,7 @@ export function OtherItems({ slot, others, worn }: OtherItemsProps) {
           ? `${bases.data?.points ? `The numbers include the ${count(bases.data.points, 'point')} to the socket. ` : ''}Stats are at their lowest roll. Unique jewels aren't in this list: paste one from the game.`
           : kind
             ? 'With what your nodes and gear do to flasks.'
-            : isCharm(slot)
-              ? 'Charms count as in use here, so the numbers are for when they are active.'
-              : next && `Nothing goes next to ${next}.`}
+            : next && `Nothing goes next to ${next}.`}
       </ListNote>
     </ListColumns>
   )

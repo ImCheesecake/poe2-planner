@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { CHARMS_IN_USE } from '@/domain/game'
 import type { SkillNumbers } from '@/domain/numbers'
+import { makeTest } from '@/domain/tests'
 import type { Me, OwnSkill } from '@/engine/types'
 import type { Plan } from '@/stores/plans'
 import {
@@ -7,7 +9,9 @@ import {
   partsAbout,
   setupOf,
   setupOfChanges,
+  setupOfList,
   startingNumbers,
+  usesCharm,
   withSkill,
 } from './questions'
 
@@ -147,5 +151,19 @@ describe('the switches', () => {
       skip: ['conditionEnemyIgnited'],
     })
     expect(flipped(switches(true), 'FullMana')).toEqual({ skip: ['FullMana'] })
+  })
+})
+
+describe('charms', () => {
+  const setup = { skill: 'Bonestorm', set: 1, assume: true } as const
+
+  it('count in a list about one, and leave the character as it is', () => {
+    expect(setupOfList(setup, 'Charm 1').when).toEqual(CHARMS_IN_USE)
+    expect(setupOfList(setup, 'Ring 1')).toBe(setup)
+    expect(usesCharm([])).toBe(false)
+  })
+  it('count for the character once one is tested', () => {
+    const change = { kind: 'item' as const, slot: 'Charm 1', off: [1], add: [] }
+    expect(usesCharm([makeTest({ name: 'Thawing Charm', change })])).toBe(true)
   })
 })

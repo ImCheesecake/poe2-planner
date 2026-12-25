@@ -5,7 +5,6 @@ import type { SkillRows } from '@/domain/sheet'
 import { Assumptions } from '@/features/numbers/Assumptions'
 import { ChooseNumbers } from '@/features/numbers/ChooseNumbers'
 import { footnotesOf } from '@/features/numbers/footnotes'
-import { usePage } from '@/stores/page'
 import { SheetRows, SheetSection } from './SheetRows'
 import { useSheet } from './useSheet'
 
@@ -25,7 +24,6 @@ const SkillDamage = ({ skill, rows }: SkillRows) => (
 export function CharacterSheet() {
   const build = useBuild()
   const { numbers, error, character } = build
-  const selection = usePage((page) => page.selection)
   const sheet = useSheet()
   return (
     <section aria-label="Your character" className="panel">
@@ -66,7 +64,7 @@ export function CharacterSheet() {
       {numbers && (
         <SheetSection title="Counted against">
           <Assumptions numbers={numbers} />
-          <p className="pt-2 text-sm text-muted-foreground">{footnotesOf(build, selection)}</p>
+          <p className="pt-2 text-sm text-muted-foreground">{footnotesOf(build)}</p>
         </SheetSection>
       )}
     </section>

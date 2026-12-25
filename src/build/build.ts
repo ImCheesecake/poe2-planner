@@ -14,6 +14,8 @@ export interface Build {
   plan: Plan
   tests: Test[]
   setup: Setup
+  /** What the lists are measured with, which can count more than your character does. */
+  listSetup: Setup
   /** The skill PoB2 measures first, with your tests. */
   main: string
   /** The numbers you picked, by id, named after a skill that takes the place of yours. */

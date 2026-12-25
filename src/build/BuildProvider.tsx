@@ -14,6 +14,7 @@ import {
   pickedOf,
   setupOf,
   setupOfChanges,
+  setupOfList,
   startingNumbers,
   usesCharm,
 } from './questions'
@@ -60,12 +61,14 @@ export function BuildProvider({
   const selection = usePage((page) => page.selection)
   const opened = useQuery(pobQuery(character, { op: 'me' }))
   const me = opened.data ?? NOBODY
-  const charms = usesCharm(plan.tests, selection)
+  const charms = usesCharm(plan.tests)
   const isCode = !character.isImport
   const setup = useMemo(
     () => setupOf({ me, plan, set, charms, isCode }),
     [me, plan, set, charms, isCode]
   )
+  const slot = selection?.kind === 'item' ? selection.slot : undefined
+  const listSetup = useMemo(() => setupOfList(setup, slot), [setup, slot])
   const question = { ...setup, changes: changesOf(plan.tests) }
   // The old numbers stay while PoB2 measures, but never those of another character.
   const keep = <T,>(old: T | undefined, query?: { queryKey: readonly unknown[] }) =>
@@ -98,6 +101,7 @@ export function BuildProvider({
       plan,
       tests: plan.tests,
       setup,
+      listSetup,
       main,
       picked: follow(pickedOf(me, plan)),
       start: follow(startingNumbers(me)),
@@ -115,6 +119,6 @@ export function BuildProvider({
       isCurrent: numbers.isSuccess && !numbers.isPlaceholderData,
       error,
     }
-  }, [character, me, plan, setup, numbers, skills.data, before.data, error])
+  }, [character, me, plan, setup, listSetup, numbers, skills.data, before.data, error])
   return <BuildContext value={build}>{children}</BuildContext>
 }

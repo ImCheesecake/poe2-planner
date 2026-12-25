@@ -13,16 +13,15 @@ import {
 } from '@/domain/numbers'
 import type { Me, Measured } from '@/engine/types'
 import type { Plan } from '@/stores/plans'
-import type { Selection } from '@/stores/page'
 
 export type Setup = Omit<Measured, 'changes'>
 
-/** Charms count as in use once you test one or look at what could go there. */
-export const usesCharm = (tests: Test[], selection: Selection | null) =>
-  [
-    selection?.kind === 'item' ? selection.slot : '',
-    ...tests.filter(isItem).map(({ change }) => change.slot),
-  ].some(isCharm)
+/** Your character counts charms as in use once you test one. */
+export const usesCharm = (tests: Test[]) =>
+  tests.filter(isItem).some(({ change }) => isCharm(change.slot))
+/** A list about a charm counts them too, and your character stays as it is while you look. */
+export const setupOfList = (setup: Setup, slot = ''): Setup =>
+  isCharm(slot) ? { ...setup, when: CHARMS_IN_USE } : setup
 
 /** The skills a new plan starts with the damage of: the ones with the most supports. A start, not a ranking. */
 const STARTING_SKILLS = 3
