@@ -14,7 +14,7 @@ local dkjson = require("dkjson")
 local ATTRIBUTES = { { "Strength", "Str" }, { "Dexterity", "Dex" }, { "Intelligence", "Int" } }
 local config = build.configTab.input
 
-local ACT = acts.start()
+local ACT, ACT_GUESS = acts.start()
 local START_SET = build.itemsTab.activeItemSet.weaponSet
 
 -- PoB2's Configuration tab shows an option only when something in the build reads it, like a support that needs the enemy
@@ -773,6 +773,7 @@ function OPS.try()
 	table.sort(result.sockets, function(a, b) return a.id < b.id end)
 	result.caps = {}
 	for _, kind in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do result.caps[kind .. "Resist"] = current[kind .. "Resist"] + current["Missing" .. kind .. "Resist"] end
+	result.actGuess = ACT_GUESS
 	result.charms = current.mods:Sum("BASE", nil, "CharmLimit")
 	for id in pairs(start) do
 		if not spec.allocNodes[id] then result.removed[#result.removed + 1] = id end

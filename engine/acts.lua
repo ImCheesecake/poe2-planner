@@ -2,6 +2,7 @@
 local acts = {}
 local config = build.configTab.input
 local ENDGAME = -60
+local MAPS = 7
 
 -- PoB2's tree says which act a reward is from only in the name of its picture, like a4tattoostr.dds. Three have none.
 local function actOf(node)
@@ -27,11 +28,15 @@ local function ofLevel()
 end
 
 -- A code can say which penalty to use. It leaves out the endgame's, because that is what PoB2 starts with, so there the level and
--- the rewards decide.
+-- the rewards decide, as they do for an import. When the level is ahead of the rewards nothing says which one is right, and the
+-- page asks. A high level without rewards is an old code from the endgame.
 function acts.start()
-	if lib.import then return ofRewards() end
 	local penalty = config.resistancePenalty
-	return penalty ~= ENDGAME and 1 - penalty / 10 or math.max(ofLevel(), ofRewards())
+	if not lib.import and penalty ~= ENDGAME then return 1 - penalty / 10 end
+	local level, rewards = ofLevel(), ofRewards()
+	if level <= rewards then return rewards end
+	if level == MAPS and (rewards == MAPS - 1 or not lib.import) then return MAPS end
+	return lib.import and rewards or level, { level = level, rewards = rewards }
 end
 
 return acts

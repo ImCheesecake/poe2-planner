@@ -167,6 +167,8 @@ export interface Numbers {
   /** The boxes ticked in the character's PoB2 settings, with PoB2's words. */
   ticked: { name: string; label: string; on: boolean }[]
   act: number
+  /** The acts its level and its quest rewards fit, when those differ and the build doesn't say which it is. */
+  actGuess?: { level: number; rewards: number }
   set: number
   sets: number
   charms: number

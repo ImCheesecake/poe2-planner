@@ -101,6 +101,9 @@ export const ACTS = [
   'Endgame, -60%',
 ]
 
+/** "Act 5", or "Endgame". */
+export const nameAct = (act: number) => ACTS[act - 1]?.split(',')[0] ?? ''
+
 /** PoB2 asks "Is the enemy a Boss?" and answers No. Here the choice says what the numbers are counted against. */
 const ENEMY_NAMES: Record<string, string> = { None: 'Not a boss' }
 export const nameEnemy = ({ value, label }: { value: string; label: string }) => ({

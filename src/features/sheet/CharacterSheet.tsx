@@ -5,6 +5,7 @@ import type { SkillRows } from '@/domain/sheet'
 import { Assumptions } from '@/features/numbers/Assumptions'
 import { ChooseNumbers } from '@/features/numbers/ChooseNumbers'
 import { footnotesOf } from '@/features/numbers/footnotes'
+import { WhichAct } from '@/features/numbers/WhichAct'
 import { SheetRows, SheetSection } from './SheetRows'
 import { useSheet } from './useSheet'
 
@@ -40,6 +41,7 @@ export function CharacterSheet() {
       {sheet && (
         <>
           <SheetSection title="Has to be enough">
+            <WhichAct />
             <SheetRows rows={sheet.limits} />
           </SheetSection>
           <SheetSection title="Staying alive">
